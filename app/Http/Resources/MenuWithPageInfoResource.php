@@ -21,7 +21,7 @@ class MenuWithPageInfoResource extends JsonResource
                 'title' => $this->page->title,
                 'blocks' => $this->page->relationLoaded('blocks') ? $this->page->blocks->map(function ($block) {
                     return [
-                        'id' => $block->id,
+                        'uuid' => $block->uuid,
                         'title' => $block->title,
                         'text' => $block->text,
                         'filePath' => $block->file ? Storage::url($block->file) : null,

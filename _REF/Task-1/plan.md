@@ -393,6 +393,37 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
   на кожному збереженні. Замінено на `Rule::unique('contacts', 'code_edrpou')->ignore($contactId)`, як у News/Menu;
   тест `test_contact_cannot_take_edrpou_code_of_another_contact` падав до виправлення.
 
+Етап 9 (сервісний шар) — по модулю за коміт. Модуль 1/8 **Feedback** — виконано разом з інфраструктурою:
+- `App\Repositories\BaseRepository` (з `BaseCrudAction`: `paginate` з пошуком/`defaultOrder`, `create`, `update`, `delete`;
+  модель і колонки пошуку — абстрактні `modelClass()`/`searchableColumns()`), `FeedbackRepository`.
+- `App\Services\BaseService` (`index` → `LengthAwarePaginator` з DTO через `Data::collect`, `show`, `create`, `update`,
+  `delete`; клас DTO — `dataClass()`), `Services\Feedback\FeedbackServiceInterface` + `FeedbackService`, singleton
+  в `AppServiceProvider::register()`. Хуки `processData`/`afterStore`/`afterUpdate` додамо в `BaseService`, коли їх
+  вимагатиме модуль (News/Page), — не «про запас».
+- `App\Data\FeedbackData` (`php artisan make:data Feedback`): `id` — `int|Optional`, тому при створенні не потрапляє в
+  `toArray()` і не затирає ключ/мітки часу.
+- Інтерфейс повертає `Data` з `@return FeedbackData`: успадкований від `BaseService` метод повертає `Data`, а PHP не
+  дозволяє інтерфейсу вимагати вужчий тип, ніж у реалізації; параметри інтерфейсу — конкретні (`FeedbackData`, `Feedback`).
+- Перехідне: менеджери приймають `Model|Data|null` (решта модулів ще передає моделі); адмінська таблиця й кнопки дій
+  читають рядок через `data_get()` — працює і з моделлю, і з DTO. Після переходу всіх модулів `Model` з менеджерів прибрати.
+- Видалено `Actions/Feedback/CrudFeedbackAction`, `StoreFeedbackAction`; текст відповіді API — у контролері.
+- Перевірено: 129 passed, Pint pass; Chrome — список/перегляд повідомлень, таблиця меню (`_` для дочірніх, publish-URL).
+
+Позаплановий етап UUID: на публічну частину не віддаємо автоінкрементні id.
+Рішення: адмінка лишається на звичайних id (доступ лише у власника); нова міграція замість правки create-міграцій;
+окремим етапом зараз; старі завантаження переносимо.
+- Міграція `2026_12_15_100000_add_uuid_to_public_models`: `uuid` (UUIDv7, `char(36)`, unique, not null) для `news`,
+  `photo_galleries`, `page_blocks` — лише моделі, чий ідентифікатор виходить на сайт; заповнення наявних рядків;
+  перенесення файлів `uploads/<таблиця>/<id>/` → `uploads/<таблиця>/<uuid>/` з оновленням `images.url`; `down()` повертає
+  файли й URL назад. Меню, контакти, повідомлення, сторінки на сайт свій id не віддають — колонку не додаємо.
+- Моделі `News`, `PhotoGallery`, `PageBlock`: `HasUuids` з `uniqueIds() = ['uuid']` — `id` лишається цілим ключем,
+  route binding адмінки не змінюється. Заодно `softDeletes` → `SoftDeletes` у `PhotoGallery` (2.4).
+- `ProcessesImagesTrait` кладе нові файли в теку за `uuid`; API блоків сторінки віддає `uuid` замість `id`, Vue
+  (`PageBlockType`, `page-info/show.vue`) — ключ і акордеон за `uuid`.
+- Перевірено: 133 passed (тест міграції up/down на SQLite), Pint, збірка; MySQL (Sail): migrate → rollback → migrate,
+  колонка `char(36) NOT NULL UNI`; жоден публічний API-ендпоінт не віддає ключ `id`.
+- UUIDv7 містить мітку часу створення (мс) — для новин/галерей це не секрет (дата публікації і так показується).
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

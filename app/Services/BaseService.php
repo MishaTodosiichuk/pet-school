@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Repositories\BaseRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Model;
+use Spatie\LaravelData\Data;
+
+/**
+ * Базовий CRUD доменного сервісу: запити робить репозиторій, назовні віддаються лише DTO.
+ */
+abstract class BaseService
+{
+    public function __construct(protected BaseRepository $repository) {}
+
+    /**
+     * @return class-string<Data>
+     */
+    abstract protected function dataClass(): string;
+
+    /**
+     * Сторінка списку з DTO замість моделей.
+     */
+    public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator
+    {
+        return ($this->dataClass())::collect($this->repository->paginate($search, $perPage));
+    }
+
+    public function show(Model $model): Data
+    {
+        return ($this->dataClass())::from($model);
+    }
+
+    public function create(Data $data): Data
+    {
+        return ($this->dataClass())::from($this->repository->create($data->toArray()));
+    }
+
+    public function update(Model $model, Data $data): Data
+    {
+        return ($this->dataClass())::from($this->repository->update($model, $data->toArray()));
+    }
+
+    public function delete(Model $model): void
+    {
+        $this->repository->delete($model);
+    }
+}

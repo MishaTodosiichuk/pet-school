@@ -2,8 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\FeedbackData;
 use App\Models\Feedback;
 use App\Models\User;
+use App\Services\Feedback\FeedbackService;
+use App\Services\Feedback\FeedbackServiceInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -49,7 +53,9 @@ class FeedbackControllerTest extends TestCase
 
         $response->assertOk();
         $feedbacks = $response->viewData('feedbacks');
+        $this->assertInstanceOf(LengthAwarePaginator::class, $feedbacks);
         $this->assertCount(1, $feedbacks);
+        $this->assertInstanceOf(FeedbackData::class, $feedbacks->first());
         $this->assertSame('find-me@example.com', $feedbacks->first()->email);
     }
 
@@ -62,6 +68,14 @@ class FeedbackControllerTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('admin.pages.feedback.show');
         $response->assertSee('Повідомлення для перевірки видалення.');
+    }
+
+    public function test_feedback_service_is_bound_as_singleton(): void
+    {
+        $service = app(FeedbackServiceInterface::class);
+
+        $this->assertInstanceOf(FeedbackService::class, $service);
+        $this->assertSame($service, app(FeedbackServiceInterface::class));
     }
 
     public function test_feedback_can_be_deleted(): void

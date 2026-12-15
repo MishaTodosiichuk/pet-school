@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Contact;
+use App\Models\Feedback;
 use App\Models\Image;
 use App\Models\Menu;
 use App\Models\News;
@@ -231,6 +232,27 @@ class PublicApiControllerTest extends TestCase
         ]);
     }
 
+    public function test_store_contact_feedback_without_phone_keeps_timestamps(): void
+    {
+        Http::fake([
+            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9]),
+        ]);
+
+        $response = $this->postJson(route('contact-feedback'), [
+            'name' => 'Без телефону',
+            'email' => 'no-phone@example.com',
+            'message' => 'Повідомлення без номера телефону.',
+            'captcha' => 'valid-captcha-string',
+        ]);
+
+        $response->assertOk();
+        $response->assertExactJson(['message' => 'Дякуємо! Ваше повідомлення отримано.']);
+
+        $feedback = Feedback::query()->where('email', 'no-phone@example.com')->firstOrFail();
+        $this->assertNull($feedback->phone);
+        $this->assertNotNull($feedback->created_at);
+    }
+
     public function test_store_contact_feedback_rejects_low_recaptcha_score(): void
     {
         Http::fake([
@@ -258,7 +280,7 @@ class PublicApiControllerTest extends TestCase
             'page_id' => $page->id,
         ]);
 
-        PageBlock::factory()->create([
+        $block = PageBlock::factory()->create([
             'page_id' => $page->id,
             'publish' => true,
             'sort_order' => 1,
@@ -268,6 +290,8 @@ class PublicApiControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonFragment(['title' => 'Про компанію']);
+        $response->assertJsonPath('page.blocks.0.uuid', $block->uuid);
+        $this->assertArrayNotHasKey('id', $response->json('page.blocks.0'));
     }
 
     public function test_get_page_info_by_slug_returns_404_if_menu_missing(): void

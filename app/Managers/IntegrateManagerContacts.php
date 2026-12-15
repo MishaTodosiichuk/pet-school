@@ -4,6 +4,7 @@ namespace App\Managers;
 
 use App\Models\Contact;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\LaravelData\Data;
 
 class IntegrateManagerContacts extends BaseIntegrateManager
 {
@@ -38,7 +39,7 @@ class IntegrateManagerContacts extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(?Model $model = null): array
+    public function getFields(Model|Data|null $model = null): array
     {
         $model = $model ?? new ($this->getModelClass());
 
@@ -95,7 +96,7 @@ class IntegrateManagerContacts extends BaseIntegrateManager
         ];
     }
 
-    public function getDynamicFields(?Model $model = null): array
+    public function getDynamicFields(Model|Data|null $model = null): array
     {
         return [];
     }

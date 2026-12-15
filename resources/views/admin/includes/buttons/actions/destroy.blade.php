@@ -1,4 +1,4 @@
-<form action="{{ route($routes['destroy'], $action['id']) }}" method="post">
+<form action="{{ route($routes['destroy'], data_get($action, 'id')) }}" method="post">
     @csrf
     @method('DELETE')
     <button type="submit" class="btn btn-danger" onclick="return confirm('Ви впевнені?')">

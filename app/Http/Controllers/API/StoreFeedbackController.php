@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Actions\Feedback\StoreFeedbackAction;
+use App\Data\FeedbackData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Feedback\StoreRequest;
+use App\Services\Feedback\FeedbackServiceInterface;
 use Illuminate\Http\JsonResponse;
 
 class StoreFeedbackController extends Controller
 {
-    public function storeFeedback(StoreFeedbackAction $action, StoreRequest $request): JsonResponse
+    public function storeFeedback(FeedbackServiceInterface $feedbackService, StoreRequest $request): JsonResponse
     {
-        return $action->storeFeedback($request->validated());
+        $feedbackService->create(FeedbackData::from($request->validated()));
+
+        return response()->json([
+            'message' => 'Дякуємо! Ваше повідомлення отримано.',
+        ], 200);
     }
 }

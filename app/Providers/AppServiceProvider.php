@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Feedback\FeedbackService;
+use App\Services\Feedback\FeedbackServiceInterface;
 use App\Services\SidebarService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
@@ -14,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(FeedbackServiceInterface::class, FeedbackService::class);
     }
 
     /**

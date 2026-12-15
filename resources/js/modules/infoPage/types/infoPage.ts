@@ -8,7 +8,7 @@ export interface PageInfoResponseType {
 }
 
 export interface PageBlockType {
-    id: number;
+    uuid: string;
     title: string | null;
     text: string | null;
     filePath: string | null;

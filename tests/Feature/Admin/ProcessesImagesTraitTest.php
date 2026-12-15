@@ -102,6 +102,22 @@ class ProcessesImagesTraitTest extends TestCase
         $this->assertTrue($gallery->images->contains($existingImage));
     }
 
+    public function test_it_stores_uploads_in_folder_named_by_uuid_not_id(): void
+    {
+        Storage::fake('public');
+
+        $gallery = PhotoGallery::factory()->create();
+
+        $this->traitDummy->processImages($gallery, [
+            'images_uploads' => [UploadedFile::fake()->image('photo.jpg')],
+        ]);
+
+        $image = Image::query()->firstOrFail();
+
+        $this->assertStringContainsString("uploads/photo_galleries/{$gallery->uuid}/", $image->url);
+        $this->assertStringNotContainsString("uploads/photo_galleries/{$gallery->id}/", $image->url);
+    }
+
     public function test_it_uses_custom_directory_name_if_provided(): void
     {
         Storage::fake('public');

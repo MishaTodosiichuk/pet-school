@@ -11,7 +11,7 @@ const pageStore = usePageStore();
 const route = useRoute();
 const {pageInfo} = storeToRefs(pageStore);
 
-const openedBlockId = ref<number | string | null>(null);
+const openedBlockId = ref<string | null>(null);
 
 const blocks = computed(() => {
     return pageInfo.value?.page?.blocks || [];
@@ -23,8 +23,8 @@ const fetchPageData = async (currentSlug: string) => {
     }
 };
 
-const toggleBlock = (id: number | string) => {
-    openedBlockId.value = openedBlockId.value === id ? null : id;
+const toggleBlock = (uuid: string) => {
+    openedBlockId.value = openedBlockId.value === uuid ? null : uuid;
 };
 
 onMounted(async () => {
@@ -49,11 +49,11 @@ watch(
         <PageBlockSingle v-if="blocks.length <= 1" :blocks="blocks"/>
 
         <div v-else class="page-blocks">
-            <template v-for="block in blocks" :key="block.id">
+            <template v-for="block in blocks" :key="block.uuid">
                 <PageBlockAccordionItem
                     :block="block"
-                    :is-opened="openedBlockId === block.id"
-                    @toggle="toggleBlock(block.id)"
+                    :is-opened="openedBlockId === block.uuid"
+                    @toggle="toggleBlock(block.uuid)"
                 />
                 <BaseLine />
             </template>

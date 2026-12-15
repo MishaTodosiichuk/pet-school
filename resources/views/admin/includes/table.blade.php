@@ -68,9 +68,9 @@
                             @if($key === 'publish')
                                 @include('admin.includes.buttons.actions.publish')
                             @elseif(isset($column['type']) && $column['type'] === 'id')
-                                {{ isset($action['parent_id']) ? '_' . $action['id'] : $action['id'] }}
+                                {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
                             @else
-                                {{ $action[$key] }}
+                                {{ data_get($action, $key) }}
                             @endif
                         </td>
                     @endforeach

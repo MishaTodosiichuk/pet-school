@@ -2,13 +2,22 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PageBlock extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
+
+    /**
+     * UUID — публічний ідентифікатор для сайту; автоінкрементний id лишається ключем для адмінки та зв'язків.
+     */
+    public function uniqueIds(): array
+    {
+        return ['uuid'];
+    }
 
     protected $table = 'page_blocks';
 

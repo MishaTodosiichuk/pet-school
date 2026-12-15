@@ -27,7 +27,7 @@ trait ProcessesImagesTrait
         foreach ($files as $file) {
             $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
 
-            $path = "uploads/{$directory}/{$model->id}";
+            $path = "uploads/{$directory}/{$model->uuid}";
             $fullPath = "{$path}/{$filename}";
 
             Storage::disk('public')->putFileAs($path, $file, $filename);

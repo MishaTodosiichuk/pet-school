@@ -4,6 +4,7 @@ namespace App\Managers;
 
 use App\Models\Page;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\LaravelData\Data;
 
 class IntegrateManagerPage extends BaseIntegrateManager
 {
@@ -35,7 +36,7 @@ class IntegrateManagerPage extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(?Model $model = null): array
+    public function getFields(Model|Data|null $model = null): array
     {
         $model = $model ?? new ($this->getModelClass());
 
@@ -50,7 +51,7 @@ class IntegrateManagerPage extends BaseIntegrateManager
         ];
     }
 
-    public function getDynamicFields(?Model $model = null): array
+    public function getDynamicFields(Model|Data|null $model = null): array
     {
         return [
             'title' => [

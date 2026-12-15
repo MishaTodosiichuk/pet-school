@@ -6,6 +6,7 @@ use App\Actions\CrudActions;
 use App\Traits\Managers\HasRelationFieldsTrait;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
+use Spatie\LaravelData\Data;
 
 abstract class BaseIntegrateManager
 {
@@ -44,16 +45,16 @@ abstract class BaseIntegrateManager
         return array_filter($routes);
     }
 
-    abstract public function getFields(?Model $model = null): array;
+    abstract public function getFields(Model|Data|null $model = null): array;
 
-    abstract public function getDynamicFields(?Model $model = null): array;
+    abstract public function getDynamicFields(Model|Data|null $model = null): array;
 
     public function getDynamicRelation(): ?string
     {
         return null;
     }
 
-    public function getBreadcrumbs(string $action = 'index', ?Model $model = null): array
+    public function getBreadcrumbs(string $action = 'index', Model|Data|null $model = null): array
     {
         $module = $this->getModuleName();
         $moduleTitle = $this->getModuleTitle();
@@ -131,7 +132,7 @@ abstract class BaseIntegrateManager
         ];
     }
 
-    public function getFormConfig(string $method = 'POST', ?Model $model = null): array
+    public function getFormConfig(string $method = 'POST', Model|Data|null $model = null): array
     {
         $module = $this->getModuleName();
 

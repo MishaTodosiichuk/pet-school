@@ -2,17 +2,13 @@
 
 namespace App\Managers;
 
-use App\Actions\CrudActions;
-use App\Traits\Managers\HasRelationFieldsTrait;
-use Illuminate\Database\Eloquent\Model;
+use App\Http\Controllers\Admin\Concerns\CrudActions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Data;
 
 abstract class BaseIntegrateManager
 {
-    use HasRelationFieldsTrait;
-
     abstract public function getModuleName(): string;
 
     abstract public function getModuleTitle(): string;
@@ -46,15 +42,15 @@ abstract class BaseIntegrateManager
         return array_filter($routes);
     }
 
-    abstract public function getFields(Model|Data|null $model = null): array;
+    abstract public function getFields(?Data $model = null): array;
 
-    abstract public function getDynamicFields(Model|Data|null $model = null): array;
+    abstract public function getDynamicFields(?Data $model = null): array;
 
     /**
      * Поле галереї (admin/includes/form/fields/images.blade.php): уже прив'язані зображення з DTO запису
      * (властивість images — колекція ImageData) і завантаження нових.
      */
-    protected function imagesField(string $label, Model|Data|null $model): array
+    protected function imagesField(string $label, ?Data $model): array
     {
         $images = data_get($model, 'images');
 
@@ -81,7 +77,7 @@ abstract class BaseIntegrateManager
         return null;
     }
 
-    public function getBreadcrumbs(string $action = 'index', Model|Data|null $model = null): array
+    public function getBreadcrumbs(string $action = 'index', ?Data $model = null): array
     {
         $module = $this->getModuleName();
         $moduleTitle = $this->getModuleTitle();
@@ -125,7 +121,7 @@ abstract class BaseIntegrateManager
         }
         if ($action === 'show') {
             $breadcrumbs[] = [
-                'title' => $model?->id,
+                'title' => data_get($model, 'id'),
                 'link' => '#',
                 'active' => true,
             ];
@@ -160,7 +156,7 @@ abstract class BaseIntegrateManager
         ]);
     }
 
-    public function getFormConfig(string $method = 'POST', Model|Data|null $model = null): array
+    public function getFormConfig(string $method = 'POST', ?Data $model = null): array
     {
         $module = $this->getModuleName();
 
@@ -169,7 +165,7 @@ abstract class BaseIntegrateManager
             $action = Route::has($routeName) ? route($routeName) : null;
         } else {
             $routeName = "admin.{$module}.update";
-            $action = Route::has($routeName) ? route($routeName, $model?->id) : null;
+            $action = Route::has($routeName) ? route($routeName, data_get($model, 'id')) : null;
         }
 
         return [

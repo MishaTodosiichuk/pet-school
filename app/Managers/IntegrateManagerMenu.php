@@ -3,9 +3,7 @@
 namespace App\Managers;
 
 use App\Data\OptionData;
-use App\Models\Menu;
 use App\Services\Menu\MenuServiceInterface;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Data;
 
@@ -28,11 +26,6 @@ class IntegrateManagerMenu extends BaseIntegrateManager
         return 'fas fa-bars';
     }
 
-    public function getModelClass(): string
-    {
-        return Menu::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
@@ -42,7 +35,7 @@ class IntegrateManagerMenu extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(Model|Data|null $model = null): array
+    public function getFields(?Data $model = null): array
     {
         return [
             'title' => [
@@ -84,7 +77,7 @@ class IntegrateManagerMenu extends BaseIntegrateManager
         ];
     }
 
-    public function getDynamicFields(Model|Data|null $model = null): array
+    public function getDynamicFields(?Data $model = null): array
     {
         return [];
     }

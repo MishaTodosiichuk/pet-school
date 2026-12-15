@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Concerns;
 
-use App\Actions\CrudActions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 

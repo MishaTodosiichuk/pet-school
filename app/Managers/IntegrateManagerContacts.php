@@ -2,8 +2,6 @@
 
 namespace App\Managers;
 
-use App\Models\Contact;
-use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerContacts extends BaseIntegrateManager
@@ -23,11 +21,6 @@ class IntegrateManagerContacts extends BaseIntegrateManager
         return 'fas fa-address-card';
     }
 
-    public function getModelClass(): string
-    {
-        return Contact::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
@@ -39,64 +32,62 @@ class IntegrateManagerContacts extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(Model|Data|null $model = null): array
+    public function getFields(?Data $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'code_edrpou' => [
                 'type' => 'string',
                 'label' => 'Код ЄДРПОУ',
                 'placeholder' => 'Введіть код',
                 'column' => 'full',
-                'value' => old('code_edrpou', $model?->code_edrpou),
+                'value' => old('code_edrpou', data_get($model, 'code_edrpou')),
             ],
             'zip_code' => [
                 'type' => 'string',
                 'label' => 'Поштовий індекс',
                 'placeholder' => 'Введіть поштовий індекс',
                 'column' => 'full',
-                'value' => old('zip_code', $model?->zip_code),
+                'value' => old('zip_code', data_get($model, 'zip_code')),
             ],
             'address' => [
                 'type' => 'string',
                 'label' => 'Адреса',
                 'placeholder' => 'Введіть адресу',
                 'column' => 'full',
-                'value' => old('address', $model?->address),
+                'value' => old('address', data_get($model, 'address')),
             ],
             'schedule' => [
                 'type' => 'string',
                 'label' => 'Графік роботи',
                 'placeholder' => 'Введіть графік роботи',
                 'column' => 'full',
-                'value' => old('schedule', $model?->schedule),
+                'value' => old('schedule', data_get($model, 'schedule')),
             ],
             'email' => [
                 'type' => 'string',
                 'label' => 'E-Mail адреса',
                 'placeholder' => 'Введіть email',
                 'column' => 'full',
-                'value' => old('email', $model?->email),
+                'value' => old('email', data_get($model, 'email')),
             ],
             'phone_number' => [
                 'type' => 'string',
                 'label' => 'Контактний телефон',
                 'placeholder' => 'Введіть телефон',
                 'column' => 'full',
-                'value' => old('phone_number', $model?->phone_number),
+                'value' => old('phone_number', data_get($model, 'phone_number')),
             ],
             'head_institution' => [
                 'type' => 'string',
                 'label' => 'Керівник установи',
                 'placeholder' => 'Введіть ПІБ',
                 'column' => 'full',
-                'value' => old('head_institution', $model?->head_institution),
+                'value' => old('head_institution', data_get($model, 'head_institution')),
             ],
         ];
     }
 
-    public function getDynamicFields(Model|Data|null $model = null): array
+    public function getDynamicFields(?Data $model = null): array
     {
         return [];
     }

@@ -505,6 +505,20 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
 - Перевірено: 158 passed, Pint; Chrome — список, форма редагування (2 блоки = БД: назви, текст, файли,
   publish, порядок), форма створення (1 порожній блок), посилання з меню на сторінку.
 
+Етап 9, крок 8/8 **чистка** — виконано:
+- Видалено `BaseCrudAction`, `BaseCrudContract` (разом із розбіжністю сигнатур з 2.4), `HasRelationFieldsTrait` і його
+  тест (6 тестів; поведінку селектів і поля зображень покривають тести модулів Menu/News/PhotoGallery).
+  Тек `app/Actions`, `app/Traits` більше немає.
+- `CrudActions` перенесено в `App\Http\Controllers\Admin\Concerns` поруч із `RedirectsAfterSave`.
+- Менеджери приймають лише DTO (`?Data`), значення читають через `data_get`; `getModelClass()` і імпорти моделей
+  з менеджерів прибрано (його використовували лише Feedback/Contacts для порожньої моделі на формі створення).
+- 2.4: `Menu::children(): HasMany`; `PhotoGallery::scopeByKey` — не `static`. Решта пунктів 2.4 закрита в модулях
+  (`$crudMenuAction`/`$menu` зникли разом з actions, API `PageController` успадковує `Controller`, перегляди
+  неопублікованої новини — 404); `softDeletes` у `PhotoGallery` уже був виправлений (`SoftDeletes`).
+- Перевірено: 152 passed (158 − 6 тестів видаленого трейту), Pint, `route:list`; Chrome — усі екрани адмінки
+  (списки, створення, редагування меню/новин/галерей/сторінок, контакт, перегляд повідомлення) 200, кнопки форм ті самі.
+- Порожні невідстежувані теки `app/Contracts/Admin/CRUD`, `app/Enums`, `app/Proxy` не чіпав (не в git).
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

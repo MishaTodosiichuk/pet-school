@@ -2,8 +2,6 @@
 
 namespace App\Managers;
 
-use App\Models\Page;
-use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerPage extends BaseIntegrateManager
@@ -23,11 +21,6 @@ class IntegrateManagerPage extends BaseIntegrateManager
         return 'fas fa-info-circle';
     }
 
-    public function getModelClass(): string
-    {
-        return Page::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
@@ -36,7 +29,7 @@ class IntegrateManagerPage extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(Model|Data|null $model = null): array
+    public function getFields(?Data $model = null): array
     {
         return [
             'title' => [
@@ -49,7 +42,7 @@ class IntegrateManagerPage extends BaseIntegrateManager
         ];
     }
 
-    public function getDynamicFields(Model|Data|null $model = null): array
+    public function getDynamicFields(?Data $model = null): array
     {
         return [
             'title' => [

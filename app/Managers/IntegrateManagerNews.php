@@ -2,8 +2,6 @@
 
 namespace App\Managers;
 
-use App\Models\News;
-use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerNews extends BaseIntegrateManager
@@ -23,11 +21,6 @@ class IntegrateManagerNews extends BaseIntegrateManager
         return 'far fa-newspaper';
     }
 
-    public function getModelClass(): string
-    {
-        return News::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
@@ -38,7 +31,7 @@ class IntegrateManagerNews extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(Model|Data|null $model = null): array
+    public function getFields(?Data $model = null): array
     {
         return [
             'title' => [
@@ -72,7 +65,7 @@ class IntegrateManagerNews extends BaseIntegrateManager
         ];
     }
 
-    public function getDynamicFields(Model|Data|null $model = null): array
+    public function getDynamicFields(?Data $model = null): array
     {
         return [];
     }

@@ -41,7 +41,7 @@ class PhotoGallery extends Model
             ->orderByPivot('sort_order', 'asc');
     }
 
-    public static function scopeByKey($query, string $key)
+    public function scopeByKey($query, string $key)
     {
         return $query->where('key', $key);
     }

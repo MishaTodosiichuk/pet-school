@@ -2,8 +2,6 @@
 
 namespace App\Managers;
 
-use App\Models\Feedback;
-use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerFeedback extends BaseIntegrateManager
@@ -23,11 +21,6 @@ class IntegrateManagerFeedback extends BaseIntegrateManager
         return 'fas fa-envelope-open';
     }
 
-    public function getModelClass(): string
-    {
-        return Feedback::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
@@ -37,43 +30,41 @@ class IntegrateManagerFeedback extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(Model|Data|null $model = null): array
+    public function getFields(?Data $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'name' => [
                 'type' => 'string',
                 'label' => 'ПІБ',
                 'placeholder' => 'Введіть код',
                 'column' => 'full',
-                'value' => old('name', $model?->name),
+                'value' => old('name', data_get($model, 'name')),
             ],
             'email' => [
                 'type' => 'string',
                 'label' => 'Електронна адреса',
                 'placeholder' => 'Введіть поштовий індекс',
                 'column' => 'full',
-                'value' => old('email', $model?->email),
+                'value' => old('email', data_get($model, 'email')),
             ],
             'phone' => [
                 'type' => 'string',
                 'label' => 'Телефон',
                 'placeholder' => 'Введіть адресу',
                 'column' => 'full',
-                'value' => old('phone', $model?->phone),
+                'value' => old('phone', data_get($model, 'phone')),
             ],
             'message' => [
                 'type' => 'string',
                 'label' => 'Повідомлення',
                 'placeholder' => 'Введіть графік роботи',
                 'column' => 'full',
-                'value' => old('message', $model?->message),
+                'value' => old('message', data_get($model, 'message')),
             ],
         ];
     }
 
-    public function getDynamicFields(Model|Data|null $model = null): array
+    public function getDynamicFields(?Data $model = null): array
     {
         return [];
     }

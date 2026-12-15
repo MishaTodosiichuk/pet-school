@@ -2,8 +2,6 @@
 
 namespace App\Managers;
 
-use App\Models\PhotoGallery;
-use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerPhotoGallery extends BaseIntegrateManager
@@ -23,11 +21,6 @@ class IntegrateManagerPhotoGallery extends BaseIntegrateManager
         return 'fas fa-images';
     }
 
-    public function getModelClass(): string
-    {
-        return PhotoGallery::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
@@ -38,7 +31,7 @@ class IntegrateManagerPhotoGallery extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(Model|Data|null $model = null): array
+    public function getFields(?Data $model = null): array
     {
         return [
             'title' => [
@@ -65,7 +58,7 @@ class IntegrateManagerPhotoGallery extends BaseIntegrateManager
         ];
     }
 
-    public function getDynamicFields(Model|Data|null $model = null): array
+    public function getDynamicFields(?Data $model = null): array
     {
         return [];
     }

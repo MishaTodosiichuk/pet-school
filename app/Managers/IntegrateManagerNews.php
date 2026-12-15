@@ -40,37 +40,35 @@ class IntegrateManagerNews extends BaseIntegrateManager
 
     public function getFields(Model|Data|null $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'title' => [
                 'type' => 'string',
                 'label' => 'Назва',
                 'placeholder' => 'Введіть назву',
                 'column' => 'main',
-                'value' => old('title', $model?->title),
+                'value' => old('title', data_get($model, 'title')),
             ],
             'slug' => [
                 'type' => 'string',
                 'label' => 'Слаг',
                 'placeholder' => 'Введіть слаг',
                 'column' => 'main',
-                'value' => old('slug', $model?->slug),
+                'value' => old('slug', data_get($model, 'slug')),
             ],
             'description' => [
                 'type' => 'text',
                 'label' => 'Опис',
                 'placeholder' => 'Введіть опис',
                 'column' => 'main',
-                'value' => old('description', $model?->description),
+                'value' => old('description', data_get($model, 'description')),
             ],
             'publish' => [
                 'type' => 'switch',
                 'label' => 'Опублікувати',
                 'column' => 'side',
-                'value' => old('publish', $model ? $model->publish : true),
+                'value' => old('publish', data_get($model, 'publish')),
             ],
-            'images' => $this->getRelationField($model, 'images', 'Галерея', 'alt', 'images', 'main'),
+            'images' => $this->imagesField('Галерея', $model),
         ];
     }
 

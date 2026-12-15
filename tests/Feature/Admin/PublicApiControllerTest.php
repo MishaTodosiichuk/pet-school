@@ -142,6 +142,19 @@ class PublicApiControllerTest extends TestCase
         $this->assertEquals(1, $news->fresh()->views_count);
     }
 
+    public function test_increment_views_of_unpublished_news_returns_404_and_keeps_counter(): void
+    {
+        $news = $this->createNewsWithRelations([
+            'slug' => 'draft-news',
+            'publish' => false,
+            'views_count' => 5,
+        ]);
+
+        $this->postJson("/api/news/{$news->slug}/views")->assertNotFound();
+
+        $this->assertSame(5, $news->fresh()->views_count);
+    }
+
     public function test_get_main_gallery_returns_success(): void
     {
         $gallery = PhotoGallery::factory()->create([

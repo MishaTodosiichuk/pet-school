@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\News\CrudNewsAction;
+use App\Data\NewsData;
+use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\News\StoreRequest;
 use App\Http\Requests\News\UpdateRequest;
@@ -10,11 +11,14 @@ use App\Http\Requests\SearchRequest;
 use App\Http\Requests\UpdatePublishRequest;
 use App\Managers\IntegrateManagerNews;
 use App\Models\News;
+use App\Services\News\NewsServiceInterface;
 
 class NewsController extends Controller
 {
+    use RedirectsAfterSave;
+
     public function __construct(
-        public CrudNewsAction $crudMenuAction,
+        public NewsServiceInterface $newsService,
         public IntegrateManagerNews $integrateManagerNews
     ) {}
 
@@ -24,7 +28,7 @@ class NewsController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs('index');
-        $news = $this->crudMenuAction->index($request->validated('query'));
+        $news = $this->newsService->index($request->validated('query'));
         $tableConfig = $this->integrateManagerNews->getTableConfig();
 
         return view('admin.pages.news.index', compact('news', 'tableConfig', 'breadcrumbs'));
@@ -47,12 +51,13 @@ class NewsController extends Controller
      */
     public function store(StoreRequest $request)
     {
-        $redirectAfter = $request->input('redirect_after');
-        $data = $request->validated();
+        $news = $this->newsService->create(
+            NewsData::from($request->safe()->except(['images', 'images_uploads'])),
+            $request->validated('images', []),
+            $request->validated('images_uploads', []),
+        );
 
-        $menu = $this->crudMenuAction->store($data);
-
-        return $this->crudMenuAction->getViewAfterAction($redirectAfter, $menu)
+        return $this->redirectAfterSave($request->input('redirect_after'), 'admin.news', $news->id)
             ->with('success', 'Новину успішно створено!');
     }
 
@@ -61,6 +66,7 @@ class NewsController extends Controller
      */
     public function edit(News $news)
     {
+        $news = $this->newsService->show($news);
         $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs('edit', $news);
 
         $formConfig = $this->integrateManagerNews->getFormConfig('patch', $news);
@@ -73,11 +79,14 @@ class NewsController extends Controller
      */
     public function update(UpdateRequest $request, News $news)
     {
-        $redirectAfter = $request->input('redirect_after');
-        $data = $request->validated();
-        $news = $this->crudMenuAction->update($news, $data);
+        $news = $this->newsService->update(
+            $news,
+            NewsData::from($request->safe()->except(['images', 'images_uploads'])),
+            $request->validated('images', []),
+            $request->validated('images_uploads', []),
+        );
 
-        return $this->crudMenuAction->getViewAfterAction($redirectAfter, $news)
+        return $this->redirectAfterSave($request->input('redirect_after'), 'admin.news', $news->id)
             ->with('success', 'Новину успішно оновлено!');
     }
 
@@ -86,7 +95,7 @@ class NewsController extends Controller
      */
     public function destroy(News $news)
     {
-        $this->crudMenuAction->destroy($news);
+        $this->newsService->delete($news);
 
         return redirect()->route('admin.news.index')
             ->with('success', 'Новину успішно видалено!');
@@ -94,8 +103,7 @@ class NewsController extends Controller
 
     public function updatePublish(UpdatePublishRequest $request, News $news)
     {
-        $data = $request->validated();
-        $this->crudMenuAction->updatePublish($news, $data);
+        $this->newsService->setPublished($news, $request->boolean('publish'));
 
         return redirect()->route('admin.news.index')
             ->with('success', 'Новину успішно оновлено!');

@@ -10,12 +10,14 @@ use App\Models\Menu;
 use App\Repositories\MenuRepository;
 use App\Repositories\PageRepository;
 use App\Services\BaseService;
+use App\Services\Concerns\GeneratesSlugFromTitle;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Spatie\LaravelData\Data;
 
 class MenuService extends BaseService implements MenuServiceInterface
 {
+    use GeneratesSlugFromTitle;
+
     public function __construct(
         private readonly MenuRepository $menuRepository,
         private readonly PageRepository $pageRepository,
@@ -28,18 +30,9 @@ class MenuService extends BaseService implements MenuServiceInterface
         return MenuData::class;
     }
 
-    /**
-     * Порожній slug будується з назви пункту.
-     */
     protected function attributes(Data $data): array
     {
-        $attributes = $data->toArray();
-
-        if (empty($attributes['slug'])) {
-            $attributes['slug'] = Str::slug($attributes['title']);
-        }
-
-        return $attributes;
+        return $this->withSlugFromTitle($data->toArray());
     }
 
     public function getPublishedTree(): Collection

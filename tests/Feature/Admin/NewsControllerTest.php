@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\NewsData;
 use App\Models\Image;
 use App\Models\News;
 use App\Models\User;
+use App\Services\News\NewsService;
+use App\Services\News\NewsServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +37,47 @@ class NewsControllerTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('admin.pages.news.index');
         $response->assertViewHas(['news', 'tableConfig', 'breadcrumbs']);
+    }
+
+    public function test_index_lists_news_as_data_objects(): void
+    {
+        News::factory()->create();
+
+        $news = $this->actingAs($this->admin)->get(route('admin.news.index'))->viewData('news');
+
+        $this->assertInstanceOf(NewsData::class, $news->first());
+    }
+
+    public function test_news_service_is_bound_as_singleton(): void
+    {
+        $service = app(NewsServiceInterface::class);
+
+        $this->assertInstanceOf(NewsService::class, $service);
+        $this->assertSame($service, app(NewsServiceInterface::class));
+    }
+
+    public function test_create_form_has_publish_off_and_empty_gallery(): void
+    {
+        $fields = $this->actingAs($this->admin)->get(route('admin.news.create'))->viewData('formConfig')['fields'];
+
+        $this->assertNull($fields['publish']['value']);
+        $this->assertSame('images[]', $fields['images']['name']);
+        $this->assertSame([], $fields['images']['value']);
+        $this->assertArrayNotHasKey('images', $fields['images']);
+    }
+
+    public function test_edit_form_shows_attached_images(): void
+    {
+        $news = News::factory()->create();
+        $image = Image::factory()->create(['url' => '/storage/uploads/news/a.jpg', 'alt' => 'Фото']);
+        $news->images()->attach($image->id);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.news.edit', $news));
+
+        $field = $response->viewData('formConfig')['fields']['images'];
+        $this->assertSame([$image->id], $field['value']);
+        $this->assertSame([['id' => $image->id, 'url' => '/storage/uploads/news/a.jpg', 'alt' => 'Фото']], $field['images']);
+        $response->assertSee('value="'.$image->id.'"', false);
     }
 
     public function test_create_page_is_displayed(): void

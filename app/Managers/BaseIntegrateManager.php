@@ -5,6 +5,7 @@ namespace App\Managers;
 use App\Actions\CrudActions;
 use App\Traits\Managers\HasRelationFieldsTrait;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Data;
 
@@ -48,6 +49,32 @@ abstract class BaseIntegrateManager
     abstract public function getFields(Model|Data|null $model = null): array;
 
     abstract public function getDynamicFields(Model|Data|null $model = null): array;
+
+    /**
+     * Поле галереї (admin/includes/form/fields/images.blade.php): уже прив'язані зображення з DTO запису
+     * (властивість images — колекція ImageData) і завантаження нових.
+     */
+    protected function imagesField(string $label, Model|Data|null $model): array
+    {
+        $images = data_get($model, 'images');
+
+        $field = [
+            'type' => 'images',
+            'label' => $label,
+            'name' => 'images[]',
+            'multiple' => true,
+            'column' => 'main',
+            'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
+        ];
+
+        if ($images instanceof Collection) {
+            $field['images'] = $images
+                ->map(fn ($image) => ['id' => $image->id, 'url' => $image->url, 'alt' => $image->alt])
+                ->all();
+        }
+
+        return $field;
+    }
 
     public function getDynamicRelation(): ?string
     {

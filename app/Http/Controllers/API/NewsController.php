@@ -2,29 +2,36 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Actions\News\GetNewsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
 use App\Http\Resources\NewsItemResource;
+use App\Http\Resources\NewsResource;
 use App\Models\News;
+use App\Services\News\NewsServiceInterface;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class NewsController extends Controller
 {
-    public function index(GetNewsAction $action, FilterRequest $request): AnonymousResourceCollection
+    public function __construct(public NewsServiceInterface $newsService) {}
+
+    public function index(FilterRequest $request): AnonymousResourceCollection
     {
-        return $action->allNews($request->validated());
+        return NewsResource::collection($this->newsService->getPublishedPage(
+            $request->validated('start-date'),
+            $request->validated('end-date'),
+        ));
     }
 
-    public function show(GetNewsAction $action, string $slug): NewsItemResource
+    public function show(string $slug): NewsItemResource
     {
-        return $action->allNewsSingle($slug);
+        return new NewsItemResource($this->newsService->getPublishedBySlug($slug));
     }
 
-    public function incrementViews(News $news, GetNewsAction $action): JsonResponse
+    public function incrementViews(Request $request, News $news): JsonResponse
     {
-        $action->incrementViews($news);
+        $this->newsService->registerView($news, $request->ip());
 
         return response()->json(['status' => '200']);
     }

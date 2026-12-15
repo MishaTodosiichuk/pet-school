@@ -461,6 +461,22 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
 - Перевірено: 144 passed, Pint; Chrome — таблиця меню (`_` для дочірніх), форма редагування (вибрані батько/сторінка,
   без самого пункту в списку батьків, посилання на сторінку, хлібні крихти), форма створення (publish вимкнено).
 
+Етап 9, модуль 5/8 **News** — виконано:
+- `NewsData` (`images` — колекція `ImageData`, лише коли завантажені), `NewsRepository` (опубліковані зі
+  зображеннями й періодом, за слагом, лічильник переглядів), `NewsServiceInterface`/`NewsService` (singleton);
+  створення/оновлення разом із прив'язкою зображень через `ImageServiceInterface::syncImages()`.
+- Правило «порожній slug → slug із назви» винесено в трейт `App\Services\Concerns\GeneratesSlugFromTitle`
+  (Menu і News, без дублювання).
+- Форма новини: поле галереї будує `BaseIntegrateManager::imagesField()` з DTO замість запиту з
+  `HasRelationFieldsTrait` (піде й у PhotoGallery); поля читаються через `data_get`, на створенні publish вимкнено.
+- Пункт 2.4 закрито частково: перегляд неопублікованої новини більше не збільшує лічильник (404);
+  ім'я `$crudMenuAction` у `NewsController` зникло разом з action. Таймаут кешу переглядів (1440 с = 24 хв)
+  збережено як є, назва константи це чесно показує; чи має бути доба — питання до власника.
+- API `/api/news` (сторінки, фільтр дат) і `/api/news-show-single/{slug}` на локальних даних побайтно ті самі.
+- Видалено `CrudNewsAction`, `GetNewsAction`.
+- Перевірено: 149 passed, Pint; Chrome — список, форма редагування (поля, 4 зображення = БД, хлібні крихти,
+  кнопки), форма створення (publish вимкнено, поле завантаження).
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

@@ -1,0 +1,373 @@
+# Task-1. Аудит відповідності проєкту правилам і план виправлень
+
+Дата аудиту: 2026-12-15. Гілка: `feat/update-frontend-architecture`.
+
+## 0. Що перевірялось і як
+
+Правила, з якими звірявся код:
+
+- `CLAUDE.md` (корінь);
+- `AGENTS.md` (корінь);
+- `.claude/frontend-guidelines.md`;
+- `.agents/skills/mandatory-code-workflow/SKILL.md`.
+
+Команди і фактичний результат:
+
+| Перевірка | Команда | Результат |
+|---|---|---|
+| Тести | `php artisan test` | **1 failed**, 1 incomplete, 105 passed (315 assertions) |
+| Код-стайл PHP | `vendor/bin/pint --test` | **fail**: порушення у ~90 файлах (`app/`, `config/`, `database/`, `routes/`, `tests/`) |
+| `declare(strict_types=1)` | `grep -rL "declare(strict_types" app` | **0 з 87** файлів `app/` мають strict types |
+| Збірка фронтенду | `npm run build` | ✓ збирається; `app-*.js` = **907 kB** (warning > 500 kB); 3× `DEPRECATION WARNING [import]` від Sass |
+| Типи TS/Vue | `npx vue-tsc --noEmit -p tsconfig.json` | 1 помилка: `TS5101` (`baseUrl` deprecated у TS 6) |
+| Баг видалення feedback | тимчасовий тест у scratchpad (не в репозиторії) | **підтверджено**: після `DELETE admin/feedback/{id}` запис не видалено (`deleted_at = null`) |
+
+Не перевірялось: робота в браузері (адаптивність, a11y, контраст), продакшн-деплой, `.github/` workflows.
+
+---
+
+## 1. Суперечності в самих правилах (виправити першими)
+
+Поки правила суперечать одне одному, перевіряти код «на відповідність» однозначно неможливо.
+Тут потрібне рішення власника проєкту. Варіант за замовчуванням позначено **(рек.)**.
+
+| # | Суперечність | Де | Пропозиція |
+|---|---|---|---|
+| 1.1 | `CLAUDE.md` посилається на `.codex/frontend-guidelines.md`, а файл лежить у `.claude/frontend-guidelines.md`; каталогу `.codex` немає | `CLAUDE.md` → «Фронтенд» | Виправити шлях на `.claude/frontend-guidelines.md` **(рек.)** |
+| 1.2 | `CLAUDE.md`: «Follow project skills from `.claude/skills`», а скіл лежить у `.agents/skills/` | `CLAUDE.md` → «Always» | Виправити шлях на `.agents/skills` або перенести скіл у `.claude/skills` **(рек.: виправити шлях)** |
+| 1.3 | Розділ «Фронтенд» у `CLAUDE.md` описує чужий стек: Blade/**PCSS**/**Alpine**, компоненти `x-front.images-gallery`, `x-ui.submit-button`, `x-front.modal`, `x-icon.*`. Жодного з них у проєкті немає. Насправді публічна частина — Vue 3 + Pinia + TS + SCSS + Element Plus, адмінка — Blade + AdminLTE (Bootstrap 4) + jQuery | `CLAUDE.md` | Переписати розділ під реальний стек (Vue/SCSS для фронту, Bootstrap/AdminLTE для адмінки) і прибрати неіснуючі компоненти **(рек.)** |
+| 1.4 | `frontend-guidelines.md`: документи з фронтенду — у `/.codex`; `AGENTS.md`: усі нові документи — у `/.claude` | обидва файли | Єдине місце — `/.claude` **(рек.)** |
+| 1.5 | Мова комітів: `CLAUDE.md` — англійська, формат `type(scope): summary (STAT-1234)` + bullets; `AGENTS.md` — «коміти й описи PR лише українською», ≤72 символи, `Refs #123` | обидва файли | Залишити один формат. Оскільки з комітів збирається changelog, **(рек.)** — формат `CLAUDE.md`, а з `AGENTS.md` прибрати розділ «Commit & Pull Request Guidelines» і слово «комміти» з «Мова комунікації». Уточнити, що робити з `(STAT-1234)`: у проєкті немає трекера з такими ключами → або `(#issue)` GitHub, або зробити ключ необов'язковим |
+| 1.6 | `CLAUDE.md` посилається на неіснуючу інфраструктуру: `.githooks/commit-msg`, `.claude/settings.json` (хуки та вимкнена атрибуція), `phpstan-baseline.neon`. Немає ні phpstan, ні hooks, `core.hooksPath` і `commit.template` не налаштовані | `CLAUDE.md` | Або створити (див. розділ 7), або прибрати згадки. **(рек.)**: створити `.githooks/commit-msg` і `.claude/settings.json`; пункт про phpstan прибрати, доки phpstan не підключено |
+| 1.7 | `CLAUDE.md` → «Ревью MR» скопійовано з іншого проєкту (lock-файли, phpstan baseline, «STAT-»). Частина пунктів (правило про scope моделі) корисна, частина нерелевантна | `CLAUDE.md` | Залишити правило про scope і шари; про phpstan — див. 1.6 |
+| 1.8 | `AGENTS.md` описує неіснуючий тулінг: `webpack.mix.js`, `npm run watch`, `npm run prod`, `npm ci`/`phpunit` (замість `php artisan test`). Проєкт на **Vite** (`npm run dev` / `npm run build`) | `AGENTS.md` → «Project Structure», «Build, Test…» | Оновити команди під Vite і `php artisan test` / `composer test` |
+| 1.9 | `AGENTS.md` вимагає генерувати сервіси через `sail artisan make:service` і DTO через `sail artisan make:laravel-data-dto` — **таких команд немає** (`php artisan list` показує лише `make:data` від spatie/laravel-data). `BaseService` теж не існує | `AGENTS.md` → «Сервісний шар» | Або написати ці генератори (stubs), або замінити в правилах на `php artisan make:data` + ручне створення сервісу за шаблоном. **(рек.)**: другий варіант, бо генератори — нова інфраструктура заради 7 сутностей |
+| 1.10 | `frontend-guidelines.md` містить сміття після генерації: `[cite: 1, 2]`, `[cite: 2]` тощо | `.claude/frontend-guidelines.md` | Видалити маркери `[cite: …]` |
+| 1.11 | `frontend-guidelines.md` → форми і сітки «на Bootstrap, якщо він підключений». На публічній частині Bootstrap не підключено (там власний SCSS + Element Plus), на auth-сторінках — Tailwind (Breeze) | `.claude/frontend-guidelines.md` | Явно розписати, що де: адмінка — Bootstrap 4/AdminLTE; публічна частина — SCSS + Element Plus; auth — див. 5.6 |
+| 1.12 | Розташування нашого документа: `AGENTS.md` вимагає класти документи агента в `/.claude`, а задача — у `_REF/Task-1/plan.md` | — | Пріоритет має явна вимога задачі; цей файл лежить там, де просить задача. У правилах варто додати виняток для `_REF/` |
+
+---
+
+## 2. Баги (виправити незалежно від рефакторингу)
+
+### 2.1 Видалення повідомлення зворотного зв'язку не працює — критично
+
+`app/Http/Controllers/Admin/FeedbackController.php:44`
+
+```php
+public function destroy(Contact $contact)
+```
+
+Маршрут — `DELETE admin/feedback/{feedback}`. Ім'я параметра `$contact` не збігається з `{feedback}`, тож неявний
+route-model binding не спрацьовує: Laravel підставляє порожній `new Contact()`, `delete()` на ньому нічого не робить,
+а користувач бачить «Повідомлення успішно видалено!». Відтворено тестом.
+
+**Виправлення:** `public function destroy(Feedback $feedback)` і `$this->crudFeedbackAction->destroy($feedback)`,
+прибрати невикористаний `use App\Models\Contact`. Додати feature-тест `admin.feedback.destroy` → `assertSoftDeleted`.
+
+### 2.2 Тест, що падає, звертається до неіснуючого маршруту
+
+`tests/Feature/Admin/PublicApiControllerTest.php:62` — `route('get-news')`. У `routes/api.php` маршрут називається
+`get.index.news`.
+
+**Виправлення:** виправити назву в тесті (поведінку API не міняти).
+
+### 2.3 Незавершені тести (`markTestIncomplete`)
+
+`PublicApiControllerTest.php:181, 224, 269`: галереї повертають 404, тест капчі пропущено.
+
+**Виправлення:** для галерей — створювати в тесті `PhotoGallery` з потрібним `key` (`main_slider` / `page_gallery`)
+і `publish = true`, тоді 404 зникне. Для капчі — `Http::fake(['www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9])])`.
+Жодного `markTestIncomplete` у підсумку.
+
+### 2.4 Дрібні дефекти, які варто закрити разом з рефакторингом модуля
+
+- `Admin/NewsController`: властивість називається `$crudMenuAction` (копіпаст з меню) — перейменувати.
+- `Admin/PhotoGalleryController::store`, `Admin/NewsController::store`: змінна `$menu` — перейменувати.
+- `API/PageController` не наслідує `App\Http\Controllers\Controller` — привести до спільного патерну.
+- `BaseCrudContract` не збігається з реалізацією: `index(string $search)` проти `?string $search`, `getViewAfterAction(string $action)` проти `?string`.
+- `PhotoGallery`: `use … softDeletes` (з малої літери), `scopeByKey` оголошено `static`.
+- `Menu::children()` без return type, `parent()` з повним FQCN замість імпорту.
+- `POST api/news/{news:slug}/views` інкрементує перегляди й неопублікованої новини.
+
+---
+
+## 3. Архітектура бекенду: сервісний шар, DTO, репозиторії
+
+Найбільший пункт. `AGENTS.md` (розділ «Сервісний шар та DTO») і `CLAUDE.md` («Правило живе в сервісі, запити — в
+репозиторії») вимагають такий ланцюжок:
+
+```
+Controller → ServiceInterface (singleton) → Service → Repository (єдине місце Eloquent) → Model
+                         ↑ повертає DTO (spatie/laravel-data), не моделі
+```
+
+### 3.1 Поточний стан
+
+| Вимога | Як зараз | Порушення |
+|---|---|---|
+| Робота з моделями лише через сервіси/репозиторії | `app/Actions/*` напряму роблять `Model::query()`, `create`, `update`, `delete`, `increment` | Немає ні сервісів, ні репозиторіїв |
+| Сервіси повертають DTO | `BaseCrudAction` повертає `Model` і `LengthAwarePaginator` моделей; `Get*Action` повертають `JsonResource` / `JsonResponse` | spatie/laravel-data встановлено (`composer.json`), але не використовується ніде |
+| Підключення за інтерфейсом | Контролери отримують конкретні класи (`CrudNewsAction`, `GetNewsAction`…) | Інтерфейсів сервісів немає (`BaseCrudContract` реалізує лише база, інжектиться не він) |
+| Усі сервіси — singleton | `AppServiceProvider::register()` порожній | Жодних біндингів |
+| HTTP поза доменом | `BaseCrudAction::getViewAfterAction()` повертає `RedirectResponse`; `StoreFeedbackAction` — `JsonResponse` з хардкод-текстом; `GetNewsAction::incrementViews` читає `request()->ip()` | Доменний шар знає про HTTP |
+| Eloquent лише в репозиторіях | `ProcessesImagesTrait` (`Image::query()->create`), `HandlesDynamicBlocksTrait` (`$model->blocks()->delete()/create()`), `HasRelationFieldsTrait` (запити + `Schema::hasColumn` на кожен рендер форми), `Admin/PageController::edit` (`$page->load('blocks')`) | Запити розкидано по трейтах, менеджерах і контролерах |
+| Scope моделі — лише простий фільтр | `scopePublished`, `scopeByKey` — прості `where` | ✓ відповідає |
+
+`SidebarService` за змістом — view composer, а не доменний сервіс; правило «для кожної моделі — сервіс» на нього
+не поширюється, але назва вводить в оману.
+
+### 3.2 Цільова структура (без вигаданих сутностей понад те, що вимагають правила)
+
+Доменні моделі: `Contact`, `Feedback`, `Image`, `Menu`, `News`, `Page` (+ `PageBlock` як агрегат сторінки),
+`PhotoGallery`. `User` — під Breeze; **(рек.)** зафіксувати в `AGENTS.md` виняток для auth-контролерів Breeze,
+інакше доведеться переписувати вендорний скафолдинг.
+
+```
+app/
+  Data/                      # DTO на spatie/laravel-data (php artisan make:data)
+    NewsData.php, MenuData.php, PageData.php, PageBlockData.php, PhotoGalleryData.php,
+    ImageData.php, ContactData.php, FeedbackData.php
+  Repositories/
+    BaseRepository.php       # з BaseCrudAction: newQuery, paginate+search, create, update, delete
+    NewsRepository.php …     # специфічні запити (published+filters, bySlug, byKey, дерево меню)
+  Services/
+    BaseService.php          # згадується в AGENTS.md: index/show/create/update/delete → DTO
+    News/NewsServiceInterface.php
+    News/NewsService.php …
+```
+
+Розташування (`app/Data`, `app/Repositories`, `app/Services/<Domain>/`) треба погодити — у правилах його не
+зафіксовано. Що з поточного коду куди переходить:
+
+| Зараз | Куди |
+|---|---|
+| `BaseCrudAction::index/store/update/destroy/search` | `BaseRepository` (запити) + `BaseService` (хуки `processData`/`afterStore`/`afterUpdate`, мапінг у DTO) |
+| `BaseCrudAction::getViewAfterAction` + `CrudActions` | Не домен: в адмін-контролер (базовий метод або trait в `Http/Controllers/Admin`) |
+| `Crud*Action::processData` (slug із title тощо) | Відповідний `*Service` (це бізнес-правило) |
+| `ProcessesImagesTrait` | `ImageService` (`attachUploads(...)`) + `ImageRepository`; сервіси новин/галерей викликають його через інтерфейс |
+| `HandlesDynamicBlocksTrait` | `PageService` (синхронізація блоків у транзакції) + `PageBlockRepository` |
+| `Get*Action` (API) | Методи `*Service`, що повертають DTO; `JsonResource` лишається в контролері |
+| `GetNewsAction::incrementViews` | `NewsService::registerView(int $newsId, string $ip)`; IP передає контролер |
+| `StoreFeedbackAction` | `FeedbackService::create(FeedbackData)`; текст відповіді — у контролері |
+| `GetMenuPageInfoAction` | `MenuService` (дані) + контролер (route/label) |
+| `HasRelationFieldsTrait` (запити) | Опції select і картинки форми — через сервіси відповідних моделей; `Schema::hasColumn` замінити явною конфігурацією в менеджері |
+| `Managers/*` | Лишаються як конфігурація UI адмінки, але без прямих запитів до БД |
+
+### 3.3 Відкриті питання до архітектури (потрібне рішення)
+
+1. **Route-model binding.** Контролери зараз отримують моделі (`edit(News $news)`), що формально суперечить
+   «контролери не працюють з моделями». Варіанти: (а) приймати `int $id` і викликати `$service->show($id)`;
+   (б) дозволити binding як виняток, але далі передавати в сервіс лише `id`. **(рек.)** — (а), так буде одноманітно.
+2. **Пагінація з DTO.** Адмінські списки використовують `LengthAwarePaginator` у Blade
+   (`admin/includes/pagination.blade.php`). spatie/laravel-data вміє `Data::collect($paginator)` → `PaginatedDataCollection`;
+   перед реалізацією звірити API з актуальною документацією v4 (Context7).
+3. **Форми адмінки** читають атрибути моделі (`$model?->title`, `old(...)`). Після переходу на DTO менеджери
+   приймають `?XxxData`, а не `?Model`.
+
+### 3.4 Як мігрувати (по модулю за MR, без «великого вибуху»)
+
+Порядок — від простого до складного; кожен крок — окремий MR із зеленими тестами:
+
+1. Інфраструктура: `BaseRepository`, `BaseService`, біндинги singleton в `AppServiceProvider` — разом із першим
+   модулем, а не окремо «про запас».
+2. `Feedback` (найпростіший, заодно закриває баг 2.1, якщо його не виправлено раніше).
+3. `Contact`.
+4. `Image` (потрібен для News/Gallery).
+5. `Menu` (дерево, nestedset).
+6. `News`.
+7. `PhotoGallery`.
+8. `Page` + `PageBlock` (файли, синхронізація блоків — найризиковіший).
+9. Видалити порожні `app/Actions/*`, `app/Contracts/BaseCrudContract.php`, трейти, що переїхали.
+
+Для кожного модуля: DTO → репозиторій → інтерфейс + сервіс → біндинг → контролери (admin + API) → менеджер →
+тести. Перед стартом модуля — feature-тести на поточну поведінку (є для Menu/News/Gallery/трейтів; для
+Contact/Feedback/Page їх треба дописати), щоб рефакторинг не змінив відповідей API і редиректів.
+
+---
+
+## 4. Код-стайл PHP
+
+| # | Проблема | Виправлення |
+|---|---|---|
+| 4.1 | `pint --test` падає у ~90 файлах | Один **окремий** MR `style: apply pint` без функціональних змін (скіл забороняє змішувати форматування з логікою). Робити **до** рефакторингу з розділу 3, щоб диффи модулів були чистими |
+| 4.2 | Жоден файл не має `declare(strict_types=1)` (AGENTS.md: «Strict types … where possible») | Додавати в кожен файл, який створюється або переписується в розділі 3. Масово в старі файли не вставляти: strict types змінюють поведінку (приведення типів), це не косметика |
+| 4.3 | Немає `pint.json` — використовується пресет за замовчуванням | Зафіксувати пресет `laravel` у `pint.json`, щоб правило було явним |
+| 4.4 | Невикористані імпорти (`StoreFeedbackController`, `API/NewsController`, `FeedbackController`, `CrudPageAction` …) | Закриваються пунктом 4.1 (`no_unused_imports`) |
+
+---
+
+## 5. Фронтенд
+
+### 5.1 Глобальна шина подій замість стану
+
+`resources/js/eventBus.ts` (mitt) використовується лише для `open-side-menu`
+(`menu/components/FixedMainMenu.vue:38` → `SideMenuModal.vue:20`). Guidelines: модалки керуються станом компонента /
+composable / Pinia, «без зайвих глобальних подій».
+
+**Виправлення:** додати `isSideMenuOpen` + `openSideMenu()`/`closeSideMenu()` у наявний `menu/stores/menuStore.ts`,
+використати в обох компонентах, видалити `eventBus.ts` і залежність `mitt`.
+
+### 5.2 Sass `@import` замість `@use`
+
+`vite.config.js` → `additionalData: '@import "@scss/variables";'`, при збірці 3× deprecation warning. Guidelines
+вимагають `@use` / `@forward`.
+
+**Виправлення:** `additionalData: '@use "@scss/variables" as *;'`, перевірити, що збірка проходить без warning і
+змінні доступні в усіх `<style lang="scss">`.
+
+### 5.3 Inline-стилі
+
+Статичні `style="…"` (порушення правила):
+
+- Vue: `app/components/MapSection.vue:40`, `menu/components/FixedMainMenu.vue:41`;
+- Blade адмінки: `admin/includes/table.blade.php:21,38,68`, `form/form-show.blade.php:15`, `form/form.blade.php:51`,
+  `form/fields/image.blade.php:17`, `form/fields/images.blade.php:28,36`, `form/fields/select.blade.php:15`,
+  `buttons/form/all-buttons.blade.php:2`, `admin/layouts/default.blade.php:166-202` (у JS-шаблонах).
+
+**Виправлення:** у Vue — scoped-класи у `<style lang="scss">` компонента. В адмінці — спершу утиліти Bootstrap 4
+(`w-100`, `position-absolute`, `text-truncate` …; **увага:** `gap-*` у Bootstrap 4 немає), решту — в один
+адмінський CSS-файл у `public/` поруч з AdminLTE.
+
+Динамічні `:style` (`menu/components/Card.vue` — відступ за рівнем вкладеності, `SocialNetworks.vue` — розміри й
+кольори з props, `Organization.vue`) — технічно обґрунтований виняток; **не чіпати**. `style="display:none"` у
+Breeze-компонентах зникне разом із 5.5.
+
+### 5.4 Великий inline SVG
+
+`app/components/SocialNetworks.vue:66-99` — 34 рядки SVG у шаблоні (guidelines: виносити в компоненти-іконки).
+
+**Виправлення:** окремий компонент іконки в `modules/app/components/` (кольори через props).
+
+### 5.5 Alpine і мертві Breeze-компоненти
+
+`resources/js/app.js` імпортує й запускає Alpine у Vue SPA. Alpine (`x-data`) використовують лише
+`components/dropdown.blade.php` і `components/modal.blade.php`, а їх ніде не підключено. Не використовуються
+також `danger-button`, `dropdown-link`, `nav-link`, `responsive-nav-link`, `secondary-button`.
+
+**Виправлення:** прибрати Alpine з `app.js` і `package.json`, видалити 7 невикористаних Blade-компонентів
+(перевірити `grep` ще раз перед видаленням).
+
+### 5.6 Auth-сторінки тягнуть увесь SPA
+
+`layouts/guest.blade.php` підключає `resources/js/app.js` (Vue + Element Plus + router, 907 kB), але `#app`
+є лише в `welcome.blade.php` → на login/register Vue монтується в нікуди. Це також єдине місце, де працює Tailwind
+(Breeze), тоді як правила кажуть «Bootstrap».
+
+**Виправлення (потрібне рішення):**
+- мінімум **(рек.)**: у `guest.blade.php` лишити тільки `resources/css/app.css`, без `app.js`;
+- далі: або залишити Tailwind лише для auth і прописати це як виняток у guidelines, або перевести auth на
+  AdminLTE/Bootstrap (як решту адмінки) і прибрати Tailwind, `@tailwindcss/forms`, `tailwind.config.js`.
+  У `package.json` також є невикористаний `@tailwindcss/vite` v4 при Tailwind v3 — прибрати в будь-якому разі.
+
+### 5.7 Розмір бандла
+
+`app-*.js` = 907 kB: глобально підключено весь Element Plus (`app.use(ElementPlus)` + повний CSS).
+
+**Виправлення (perf, не порушення правил):** імпортувати лише використані компоненти Element Plus у місцях
+використання. Нових бібліотек (unplugin-*) без погодження не додавати — guidelines це забороняють.
+
+### 5.8 TypeScript-конфіг
+
+`tsconfig.json`: `baseUrl` deprecated у TS 6 (TS5101), немає `strict`, немає скрипта перевірки типів.
+
+**Виправлення:** прибрати `baseUrl` (`paths` працюють і без нього в TS ≥ 4.1 — звірити з документацією TS 6),
+додати `"strict": true` і скрипт `"typecheck": "vue-tsc --noEmit"` (`vue-tsc` — у devDependencies; зараз його
+немає). Помилки після `strict` виправляти окремим MR.
+
+### 5.9 Структура модулів
+
+`useScheduleStore` лежить у `modules/menu/stores/scheduleStore.ts`, а використовується в
+`modules/app/components/Schedule.vue`. Guidelines: «не змішувати відповідальності модулів».
+
+**Виправлення:** перенести стор і тип `menu/types/schedule.ts` в `modules/app/` (разом з `useManageTime`, якщо його
+використовує лише розклад), оновити `index.ts`.
+
+### 5.10 Адмінка
+
+- `admin/pages/index.blade.php` — демо-дашборд AdminLTE з вигаданими цифрами («150 New Orders», «53% Bounce Rate»).
+  Це placeholder, що прямо заборонено. **Виправлення:** прибрати демо-плитки або показати реальні лічильники
+  (новини, повідомлення, галереї) через сервіси з розділу 3.
+- `admin/layouts/default.blade.php:134-230` — ~95 рядків inline jQuery з HTML-шаблонами в рядках. jQuery тут —
+  частина AdminLTE, правило «не підключати нові бібліотеки» не порушено. **(рек.)**: винести скрипт в окремий файл
+  у `public/` поруч з AdminLTE, стилі — у класи (5.3). Переписувати на Vue не потрібно.
+
+### 5.11 Хардкод текстів інтерфейсу
+
+Guidelines: «не хардкодити там, де очікуються переклади». Системи перекладів у проєкті немає, сайт одномовний →
+**(рек.)** вважати неприйнятним до запуску i18n і явно записати це в guidelines.
+
+---
+
+## 6. Тести
+
+| # | Проблема | Виправлення |
+|---|---|---|
+| 6.1 | Падає `PublicApiControllerTest` | див. 2.2 |
+| 6.2 | 3× `markTestIncomplete` | див. 2.3 |
+| 6.3 | `tests/Unit/` порожня; сервісів немає → немає unit-тестів | Під час розділу 3: unit-тести сервісів з моками репозиторіїв (саме для цього правила вимагають інтерфейси) |
+| 6.4 | Немає feature-тестів на admin `Contact`, `Feedback`, `Page` (store/update/destroy) | Дописати перед рефакторингом відповідних модулів (див. 3.4) |
+| 6.5 | Pint: `php_unit_method_casing` у тестах | Закривається 4.1 |
+| 6.6 | `phpunit.xml:26` задає `DB_DATABASE=testing`, а `.env.testing` — `:memory:`. Тому `vendor/bin/phpunit` (команда з `AGENTS.md`) створює в корені SQLite-файл `testing`, а `php artisan test` — ні | Виставити в `phpunit.xml` `DB_DATABASE=:memory:` (і `DB_CONNECTION=sqlite`), щоб обидва запуски поводились однаково |
+
+---
+
+## 7. Git, коміти, інфраструктура правил
+
+| # | Проблема | Виправлення |
+|---|---|---|
+| 7.1 | Історія комітів не відповідає жодному з форматів (`fix`, `update packages`, `Updated file request validation`) | Нова історія — за єдиним форматом після рішення 1.5. Стару історію не переписувати |
+| 7.2 | Немає `.githooks/commit-msg`, `core.hooksPath` не налаштовано | Створити хук: перевірка `type(scope): …` ≤ 120 символів, порожній другий рядок, тіло з `- `, відхилення `Co-Authored-By: Claude` / «Generated with Claude Code». У README — інструкція `git config core.hooksPath .githooks` |
+| 7.3 | Немає `.claude/settings.json` (атрибуція, хуки Claude) | Створити з вимкненою атрибуцією комітів/PR (`includeCoAuthoredBy: false` або актуальний ключ — звірити з документацією Claude Code) |
+| 7.4 | `commit.template` не налаштовано | Інструкція в README/`CLAUDE.md` (вже є, але не виконана) |
+| 7.5 | `.env.testing` у git | Містить лише тестовий `APP_KEY` і sqlite `:memory:`, тому ризик низький; залишити, але переконатися, що туди не потраплять реальні ключі (recaptcha тощо) |
+
+---
+
+## 8. Порядок виконання
+
+Кожен пункт — окремий MR. Нічого не змішувати.
+
+| Етап | Зміст | Розділи | Ризик |
+|---|---|---|---|
+| 1 | Привести правила до ладу (після рішень щодо суперечностей) | 1 | низький, лише документи |
+| 2 | Баг видалення feedback + тест | 2.1 | низький |
+| 3 | Полагодити тести (назва маршруту, incomplete → фабрики/`Http::fake`) | 2.2, 2.3 | низький |
+| 4 | `pint.json` + `pint` по всьому проєкту, лише форматування | 4.1, 4.3 | низький (механічно), великий дифф |
+| 5 | Інфраструктура комітів: `.githooks`, `.claude/settings.json` | 7.2–7.4 | низький |
+| 6 | Фронтенд, «дешеві» пункти: eventBus → store, `@use`, Alpine і мертві компоненти, guest layout без `app.js`, перенесення schedule-стора | 5.1, 5.2, 5.5, 5.6 (мін.), 5.9 | низький-середній, ручна перевірка в браузері |
+| 7 | Inline-стилі, SVG-іконка, демо-дашборд, винесення адмінського JS | 5.3, 5.4, 5.10 | середній (вигляд адмінки) |
+| 8 | Дописати feature-тести на Contact/Feedback/Page | 6.4 | низький |
+| 9 | Сервісний шар — по модулю за MR у порядку з 3.4 | 3, 4.2, 6.3, 2.4 | **високий**, найбільший обсяг |
+| 10 | TS `strict` + `typecheck`, оптимізація Element Plus | 5.7, 5.8 | середній |
+
+**Уточнення після рішень (2026-12-15):**
+
+- Етап 5 (git-хуки) об'єднано з етапом 1: Claude-хуки в `.claude/settings.json` без `.githooks/commit_changelog.mjs`
+  не працюють.
+- Етап 4 (Pint) виконується **одразу після етапу 1**, до багів: Stop-хук `stop_quality_gate.mjs` при будь-якій
+  правці PHP запускає `pint --test` по всьому проєкту, і без форматування кожна PHP-правка блокується.
+- Підсумковий порядок: 1+5 → 4 → 2 → 3 → 6 → 7 → 8 → 9 → 10. Кожен етап — окремий коміт розробника в IDE; після
+  кожного етапу Claude зупиняється.
+- До етапу 6 додається: `tailwind.config.js` → `content` += `./resources/js/**/*.vue` (рішення 6 з розділу 9).
+
+Статус: етап 1+5 — виконано.
+
+Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
+(після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
+desktop і мобільній ширині.
+
+## 9. Рішення, потрібні від власника проєкту
+
+1. Створюємо hooks/settings чи прибираємо згадки з `CLAUDE.md` (1.6); phpstan — підключати чи прибрати з правил.
+Створюємо hooks/settings, я їх додав
+2. Генератори `make:service` / `make:laravel-data-dto` — писати чи замінити на `make:data` + шаблон (1.9).
+заміни
+3. Route-model binding в адмін-контролерах — `int $id` чи виняток (3.3.1).
+Коли передаємо id з фронта, то робимо через Route-model binding
+4. Розташування `app/Data`, `app/Repositories`, `app/Services/<Domain>` (3.2).
+Правильно
+5. Breeze/`User` — виняток із сервісного шару? (3.2)
+Ні, він має включати всі правила
+6. Auth-сторінки: залишаємо Tailwind чи переводимо на Bootstrap/AdminLTE (5.6).
+Залишаємо Tailwind, дописуємо в документі, що використовуємо Tailwind де це можливо, в випадках де не можна, використовуємо препроцесор, якщо компонент не має стилів які в блоці `<style>...</style>` то такий блок прибираємо з файлу

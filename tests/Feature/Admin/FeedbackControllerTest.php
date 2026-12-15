@@ -29,6 +29,41 @@ class FeedbackControllerTest extends TestCase
         ]);
     }
 
+    public function test_index_page_is_displayed(): void
+    {
+        $this->createFeedback('first@example.com');
+
+        $response = $this->actingAs($this->admin)->get(route('admin.feedback.index'));
+
+        $response->assertOk();
+        $response->assertViewIs('admin.pages.feedback.index');
+        $response->assertSee('first@example.com');
+    }
+
+    public function test_index_can_search_feedback(): void
+    {
+        $this->createFeedback('find-me@example.com');
+        $this->createFeedback('other@example.com');
+
+        $response = $this->actingAs($this->admin)->get(route('admin.feedback.index', ['query' => 'find-me']));
+
+        $response->assertOk();
+        $feedbacks = $response->viewData('feedbacks');
+        $this->assertCount(1, $feedbacks);
+        $this->assertSame('find-me@example.com', $feedbacks->first()->email);
+    }
+
+    public function test_show_page_displays_message(): void
+    {
+        $feedback = $this->createFeedback('show@example.com');
+
+        $response = $this->actingAs($this->admin)->get(route('admin.feedback.show', $feedback));
+
+        $response->assertOk();
+        $response->assertViewIs('admin.pages.feedback.show');
+        $response->assertSee('Повідомлення для перевірки видалення.');
+    }
+
     public function test_feedback_can_be_deleted(): void
     {
         $feedback = $this->createFeedback('delete-me@example.com');

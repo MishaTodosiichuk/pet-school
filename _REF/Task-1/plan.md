@@ -386,6 +386,13 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
   кнопка динамічних блоків сторінки, карта контактів (450px, радіус 12px), іконки «НЗ», sticky-меню; консоль без помилок
   коду (лише `RefererNotAllowedMapError` Google Maps — обмеження API-ключа для `localhost`). Мобільна ширина не перевірена.
 
+Етап 8 (feature-тести Contact/Feedback/Page) — виконано: `ContactControllerTest` (6), `PageControllerTest` (7),
+`FeedbackControllerTest` + список, пошук, перегляд (3); `php artisan test` — 127 passed, Pint pass. Знахідка етапу:
+- `Contact/UpdateRequest` — правило `'unique:contacts,code_edrpou'.$contactId` склеювалось у колонку `code_edrpou1`
+  (без коми): у SQLite перевірка мовчки завжди проходила й чужий код падав 500 на unique-індексі, у MySQL — SQL-помилка
+  на кожному збереженні. Замінено на `Rule::unique('contacts', 'code_edrpou')->ignore($contactId)`, як у News/Menu;
+  тест `test_contact_cannot_take_edrpou_code_of_another_contact` падав до виправлення.
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

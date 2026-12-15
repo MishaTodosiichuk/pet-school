@@ -4,6 +4,7 @@ namespace App\Http\Requests\Contact;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRequest extends FormRequest
 {
@@ -25,7 +26,7 @@ class UpdateRequest extends FormRequest
         $contactId = $this->route('contact')->id ?? $this->route('contact');
 
         return [
-            'code_edrpou' => ['required', 'string', 'max:10', 'min:5', 'unique:contacts,code_edrpou'.$contactId],
+            'code_edrpou' => ['required', 'string', 'max:10', 'min:5', Rule::unique('contacts', 'code_edrpou')->ignore($contactId)],
             'zip_code' => ['required', 'string', 'max:10', 'min:5'],
             'address' => ['required', 'string', 'max:150', 'min:10'],
             'schedule' => ['required', 'string', 'max:100', 'min:5'],

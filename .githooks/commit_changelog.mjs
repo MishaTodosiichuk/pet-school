@@ -12,7 +12,8 @@ const SUBJECT_PATTERN = new RegExp(`^(${TYPES.join("|")})(\\([^()\\s][^()]*\\))?
 const SKIPPED_SUBJECT_PATTERN = /^(Merge |Revert "|fixup! |squash! |amend! )/;
 const TRAILER_PATTERN = /^[A-Za-z][A-Za-z-]*: \S/;
 const BULLET_PATTERN = /^- \S.{9,}$/;
-const AI_ATTRIBUTION_PATTERN = /^co-authored-by:.*(claude|anthropic)/im;
+// Any AI attribution is forbidden (CLAUDE.md), not only the Co-Authored-By trailer.
+const AI_ATTRIBUTION_PATTERN = /^co-authored-by:.*(claude|anthropic)|generated (with|by) \[?claude|noreply@anthropic\.com/im;
 
 export const FORMAT_EXAMPLE = `type(scope): short summary of the change (task name)
 
@@ -38,7 +39,7 @@ export function validateCommitMessage(text) {
 
     // Applies to every commit, merges and fixups included.
     if (AI_ATTRIBUTION_PATTERN.test(lines.join("\n"))) {
-        return ['Remove the "Co-Authored-By: Claude / Anthropic" trailer: AI attribution is forbidden in commits'];
+        return ['Remove the AI attribution (Co-Authored-By trailer, "Generated with" line or anthropic address): it is forbidden in commits'];
     }
 
     if (SKIPPED_SUBJECT_PATTERN.test(subject)) {

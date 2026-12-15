@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { getChangedFiles as gitChangedFiles } from "./changed_files.mjs";
 
 const IS_WINDOWS = process.platform === "win32";
 
@@ -66,16 +67,7 @@ function getChangedFiles(root) {
         return [];
     }
 
-    const result = run("git", ["diff", "--name-only"], root, 20000);
-
-    if (result.status !== 0) {
-        return [];
-    }
-
-    return result.output
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
+    return gitChangedFiles(root) || [];
 }
 
 function hasAnyExtension(files, extensions) {

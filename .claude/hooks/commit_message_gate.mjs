@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {spawnSync} from "node:child_process";
 import {pathToFileURL} from "node:url";
+import {getChangedFiles} from "./changed_files.mjs";
 
 const MESSAGE_FILE_NAME = "claude-commit-msg.txt";
 
@@ -49,10 +50,7 @@ if (!root || !gitDir) {
 }
 
 // Tracked changes and untracked files alike; renames report the new path.
-const changedFiles = (git(["status", "--porcelain", "--untracked-files=all"], root) || "")
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .map((line) => line.slice(3).split(" -> ").pop().replace(/^"|"$/g, ""));
+const changedFiles = getChangedFiles(root) || [];
 
 if (changedFiles.length === 0) {
     process.exit(0);

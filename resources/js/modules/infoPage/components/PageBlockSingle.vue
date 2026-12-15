@@ -125,77 +125,75 @@ const isPdf = computed(() => {
         overflow-wrap: break-word;
         word-break: break-word;
 
-        :deep {
-            span {
-                overflow-wrap: break-word;
-                word-break: break-word;
+        :deep(span) {
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        :deep(p) {
+            margin-bottom: $space-3;
+
+            &:last-child {
+                margin-bottom: 0;
+            }
+        }
+
+        :deep(br) {
+            display: block;
+            content: "";
+            margin-top: $space-1;
+        }
+
+        :deep(ul) {
+            list-style-type: disc;
+            margin-left: $space-5;
+            margin-bottom: $space-4;
+            padding-left: $space-2;
+
+            li {
+                margin-bottom: $space-2;
+            }
+        }
+
+        :deep(ol) {
+            list-style-type: decimal;
+            margin-left: $space-5;
+            margin-bottom: $space-4;
+            padding-left: $space-2;
+
+            li {
+                margin-bottom: $space-2;
+            }
+        }
+
+        :deep(table) {
+            width: 100%;
+            border-collapse: collapse;
+            margin: $space-4 0;
+            font-size: $font-size-sm;
+            background: $color-white;
+            border-radius: 4px;
+            overflow: hidden;
+
+            th, td {
+                border: 1px solid $color-gray-300;
+                padding: $space-3 $space-4;
+                text-align: left;
+                vertical-align: middle;
             }
 
-            p {
-                margin-bottom: $space-3;
-
-                &:last-child {
-                    margin-bottom: 0;
-                }
+            th {
+                background-color: $color-gray-100;
+                font-weight: 600;
+                color: $color-gray-700;
             }
 
-            br {
-                display: block;
-                content: "";
-                margin-top: $space-1;
+            tr:nth-child(even) {
+                background-color: #fcfcfd;
             }
 
-            ul {
-                list-style-type: disc;
-                margin-left: $space-5;
-                margin-bottom: $space-4;
-                padding-left: $space-2;
-
-                li {
-                    margin-bottom: $space-2;
-                }
-            }
-
-            ol {
-                list-style-type: decimal;
-                margin-left: $space-5;
-                margin-bottom: $space-4;
-                padding-left: $space-2;
-
-                li {
-                    margin-bottom: $space-2;
-                }
-            }
-
-            table {
-                width: 100%;
-                border-collapse: collapse;
-                margin: $space-4 0;
-                font-size: $font-size-sm;
-                background: $color-white;
-                border-radius: 4px;
-                overflow: hidden;
-
-                th, td {
-                    border: 1px solid $color-gray-300;
-                    padding: $space-3 $space-4;
-                    text-align: left;
-                    vertical-align: middle;
-                }
-
-                th {
-                    background-color: $color-gray-100;
-                    font-weight: 600;
-                    color: $color-gray-700;
-                }
-
-                tr:nth-child(even) {
-                    background-color: #fcfcfd;
-                }
-
-                tr:hover {
-                    background-color: #f8fafc;
-                }
+            tr:hover {
+                background-color: #f8fafc;
             }
         }
     }

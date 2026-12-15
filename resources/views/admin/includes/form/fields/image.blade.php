@@ -12,9 +12,8 @@
         @if(isset($field['value']))
             <div class="col-12">
                 <img src="{{ asset($field['value']) }}"
-                     class="img-thumbnail w-100"
-                     alt=""
-                     style="height: 150px; object-fit: cover;">
+                     class="img-thumbnail w-100 img-preview-lg"
+                     alt="">
             </div>
         @endif
     </div>

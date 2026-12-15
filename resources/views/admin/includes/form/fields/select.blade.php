@@ -11,8 +11,7 @@
     <select
         name="{{ $name }}"
         id="{{ $id }}"
-        class="form-control select2-init @error($name) is-invalid @enderror"
-        style="width: 100%;"
+        class="form-control select2-init w-100 @error($name) is-invalid @enderror"
         {{ $isMultiple ? 'multiple' : '' }}
     >
         @if(!$isMultiple)

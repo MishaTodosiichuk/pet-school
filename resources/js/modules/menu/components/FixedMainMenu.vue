@@ -38,7 +38,7 @@ onBeforeUnmount(() => {
                         <i class="fas fa-bars" @click="menuStore.openSideMenu()"></i>
                     </div>
                     <div class="sticky-menu-block__right">
-                        <TopNavbar style="width: fit-content; padding: 0;"/>
+                        <TopNavbar class="!w-fit !p-0"/>
                     </div>
                 </div>
 

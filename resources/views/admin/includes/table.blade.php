@@ -18,7 +18,7 @@
 
         <div class="card-tools">
             <form action="{{ $search['action'] }}" method="GET">
-                <div class="input-group input-group-sm" style="width: 250px;">
+                <div class="input-group input-group-sm admin-search">
                     <input type="text"
                            name="query"
                            class="form-control float-right"
@@ -35,7 +35,7 @@
     </div>
 
     <div class="card-body p-0">
-        <table class="table table-head-fixed text-nowrap" style="table-layout: fixed; width: 100%;">
+        <table class="table table-head-fixed text-nowrap table-fixed w-100">
             <thead>
             <tr>
                 @foreach($columns as $key => $column)
@@ -64,8 +64,7 @@
             @foreach($items as $action)
                 <tr>
                     @foreach($columns as $key => $column)
-                        <td class="{{ $column['class'] ?? '' }}"
-                            style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        <td class="text-truncate {{ $column['class'] ?? '' }}">
                             @if($key === 'publish')
                                 @include('admin.includes.buttons.actions.publish')
                             @elseif(isset($column['type']) && $column['type'] === 'id')

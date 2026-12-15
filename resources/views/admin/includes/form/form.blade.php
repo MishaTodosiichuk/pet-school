@@ -47,8 +47,7 @@
 
                         <button
                             type="button"
-                            class="btn btn-sm btn-success d-flex align-items-center justify-content-center"
-                            style="width: 32px; height: 32px;"
+                            class="btn btn-sm btn-success d-flex align-items-center justify-content-center btn-square-sm"
                             id="add-page-block"
                         >
                             <i class="fas fa-plus"></i>

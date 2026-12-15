@@ -24,6 +24,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFour();
 
-        View::composer('admin.includes.sidebar', SidebarService::class);
+        View::composer(['admin.includes.sidebar', 'admin.pages.index'], SidebarService::class);
     }
 }

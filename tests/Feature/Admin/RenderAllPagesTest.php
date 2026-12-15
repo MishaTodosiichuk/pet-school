@@ -25,4 +25,18 @@ class RenderAllPagesTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_home_shows_section_tiles_instead_of_demo_content(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.home'));
+
+        $response->assertOk();
+        $response->assertSee(route('admin.news.index'), false);
+        $response->assertSee(route('admin.feedback.index'), false);
+        $response->assertSee('Новини');
+        $response->assertDontSee('New Orders');
+        $response->assertDontSee('Brad Diesel');
+        $response->assertSee('css/admin.css', false);
+        $response->assertSee('js/admin.js', false);
+    }
 }

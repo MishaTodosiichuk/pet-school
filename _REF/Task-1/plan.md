@@ -368,6 +368,24 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
 - `infoPage/components/PageBlockSingle.vue:128` — вкладений `:deep { … }` дає 14 попереджень Vue компілятора
   (`:deep` як комбінатор застарів). Існувало й до етапу; виправити на `:deep(…)` разом з етапом 7.
 
+Етап 7 (inline-стилі, SVG, демо адмінки, inline JS) — виконано (5.3, 5.4, 5.10, `:deep`):
+- Адмінка: inline-стилі Blade-партіалів замінено класами Bootstrap 4 (`w-100`, `h-auto`, `text-truncate`) і класами
+  нового `public/css/admin.css`; ширини колонок таблиці (`style="width: …"` з PHP-змінних) лишились — значення динамічні.
+- У вендорний `public/dist/css/adminlte.min.css` колись дописали власні правила (`logout-*`, `custom-card-header`, колір
+  `custom-switch`); вендорний файл повернуто до оригіналу AdminLTE 3.1.0, правила перенесено в `public/css/admin.css`.
+- Inline-скрипт layout (Summernote, прев'ю файлів) винесено в `public/js/admin.js`; функцію `syncInputAndPreview`, обробник
+  `.remove-file` і `fileStorage` видалено — `fileStorage` ніде не заповнювався, тому цей код ніколи не спрацьовував.
+- Демо AdminLTE прибрано: дропдауни «повідомлень/сповіщень» у шапці, плитки з вигаданими цифрами на головній; головна
+  показує плитки-посилання на розділи з того ж `SidebarService`, що й сайдбар. Реальні лічильники — на етапі 9 через сервіси.
+- Vue: inline-стилі `MapSection`/`FixedMainMenu` → Tailwind; SVG «НЗ» винесено з `SocialNetworks` у `NzUaIcon.vue`;
+  динамічні `:style` із пропсів (розмір іконок, відступ за рівнем меню, розміри логотипу) лишились — значення з даних.
+- `PageBlockSingle.vue`: `:deep { … }` → `:deep(span)`, `:deep(p)` …; скомпільовані селектори ті самі
+  (`.description[data-v-…] p`), попереджень Vue компілятора більше немає.
+- Перевірено: `php artisan test` 111 passed, Pint pass, `npm run build` без попереджень `:deep`; Chrome (desktop):
+  головна адмінки, список і форма новини (Summernote, прев'ю нового файлу додається й видаляється), select2 у меню,
+  кнопка динамічних блоків сторінки, карта контактів (450px, радіус 12px), іконки «НЗ», sticky-меню; консоль без помилок
+  коду (лише `RefererNotAllowedMapError` Google Maps — обмеження API-ключа для `localhost`). Мобільна ширина не перевірена.
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

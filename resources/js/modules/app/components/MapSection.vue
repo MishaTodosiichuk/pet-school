@@ -37,7 +37,7 @@ onUnmounted(() => {
         <GoogleMap
             :api-key="mapKey"
             map-id="DEMO_MAP_ID"
-            style="width: 100%; height: 450px; border-radius: 12px; overflow: hidden;"
+            class="w-full h-[450px] rounded-xl overflow-hidden"
             :center="center"
             :zoom="15"
             :options="mapOptions"

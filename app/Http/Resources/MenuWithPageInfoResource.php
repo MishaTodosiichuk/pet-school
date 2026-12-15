@@ -2,32 +2,31 @@
 
 namespace App\Http\Resources;
 
+use App\Data\MenuData;
+use App\Data\PageBlockData;
+use App\Data\PageData;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @mixin MenuData
+ */
 class MenuWithPageInfoResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     *
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
             'title' => $this->title,
-            'page' => $this->relationLoaded('page') && $this->page ? [
+            'page' => $this->page instanceof PageData ? [
                 'title' => $this->page->title,
-                'blocks' => $this->page->relationLoaded('blocks') ? $this->page->blocks->map(function ($block) {
-                    return [
-                        'uuid' => $block->uuid,
-                        'title' => $block->title,
-                        'text' => $block->text,
-                        'filePath' => $block->file ? Storage::url($block->file) : null,
-                        'published' => $this->created_at->format('d.m.Y H:i'),
-                    ];
-                })->toArray() : [],
+                'blocks' => $this->page->blocks->map(fn (PageBlockData $block) => [
+                    'uuid' => $block->uuid,
+                    'title' => $block->title,
+                    'text' => $block->text,
+                    'filePath' => $block->file ? Storage::url($block->file) : null,
+                    'published' => $this->created_at->format('d.m.Y H:i'),
+                ])->all(),
             ] : null,
         ];
     }

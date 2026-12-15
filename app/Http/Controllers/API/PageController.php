@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Actions\Page\GetPageInfoBySlugAction;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\MenuWithPageInfoResource;
+use App\Services\Page\PageServiceInterface;
 
-class PageController
+class PageController extends Controller
 {
-    public function getPageInfoBySlug(string $slug, GetPageInfoBySlugAction $action): array
+    public function getPageInfoBySlug(string $slug, PageServiceInterface $pageService): array
     {
-        return $action->getPageInfoBySlug($slug);
+        return (new MenuWithPageInfoResource($pageService->getInfoByMenuSlug($slug)))->resolve();
     }
 }

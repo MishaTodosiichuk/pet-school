@@ -64,11 +64,8 @@
                             if (!empty($oldDynamicItems)) {
                                 $dynamicItems = collect($oldDynamicItems);
                             } elseif ($dynamicRelation && isset($model)) {
-                                if (method_exists($model, $dynamicRelation)) {
-                                    $dynamicItems = $model->{$dynamicRelation}()->orderBy('sort_order')->get();
-                                } else {
-                                    $dynamicItems = collect();
-                                }
+                                // DTO запису: колекція блоків уже впорядкована за sort_order
+                                $dynamicItems = collect(data_get($model, $dynamicRelation));
                             } else {
                                 $dynamicItems = collect();
                             }

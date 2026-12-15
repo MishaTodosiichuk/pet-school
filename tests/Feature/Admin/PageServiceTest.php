@@ -2,30 +2,25 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\PageData;
 use App\Models\Page;
 use App\Models\PageBlock;
-use App\Traits\HandlesDynamicBlocksTrait;
+use App\Services\Page\PageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-class HandlesDynamicBlocksTraitTest extends TestCase
+class PageServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private object $traitDummy;
-
-    protected function setUp(): void
+    /**
+     * Зберігає сторінку з тією ж назвою й надісланими блоками — як форма редагування.
+     */
+    private function saveBlocks(Page $page, array $blocks): void
     {
-        parent::setUp();
-
-        $this->traitDummy = new class
-        {
-            use HandlesDynamicBlocksTrait {
-                syncBlocksWithDelete as public;
-            }
-        };
+        app(PageServiceInterface::class)->update($page, PageData::from(['title' => $page->title]), $blocks);
     }
 
     public function test_it_creates_new_blocks_with_uploaded_files_and_sort_order(): void
@@ -52,7 +47,7 @@ class HandlesDynamicBlocksTraitTest extends TestCase
             ],
         ];
 
-        $this->traitDummy->syncBlocksWithDelete($page, $data);
+        $this->saveBlocks($page, $data['blocks']);
 
         $this->assertDatabaseCount('page_blocks', 2);
 
@@ -94,7 +89,7 @@ class HandlesDynamicBlocksTraitTest extends TestCase
 
         $data = ['blocks' => []];
 
-        $this->traitDummy->syncBlocksWithDelete($page, $data);
+        $this->saveBlocks($page, $data['blocks']);
 
         $this->assertDatabaseCount('page_blocks', 0);
 
@@ -128,7 +123,7 @@ class HandlesDynamicBlocksTraitTest extends TestCase
             ],
         ];
 
-        $this->traitDummy->syncBlocksWithDelete($page, $data);
+        $this->saveBlocks($page, $data['blocks']);
         $this->assertDatabaseCount('page_blocks', 1);
 
         $currentBlock = PageBlock::first();
@@ -168,7 +163,7 @@ class HandlesDynamicBlocksTraitTest extends TestCase
             ],
         ];
 
-        $this->traitDummy->syncBlocksWithDelete($page, $data);
+        $this->saveBlocks($page, $data['blocks']);
 
         $currentBlock = PageBlock::query()->first();
 

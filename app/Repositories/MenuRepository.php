@@ -34,6 +34,17 @@ class MenuRepository extends BaseRepository
     }
 
     /**
+     * Пункт меню за слагом зі сторінкою та її опублікованими блоками; ModelNotFoundException (404), якщо такого немає.
+     */
+    public function findBySlugWithPublishedPageBlocksOrFail(string $slug): Menu
+    {
+        return $this->query()
+            ->where('slug', $slug)
+            ->with(['page.blocks' => fn ($query) => $query->published()->orderBy('sort_order')])
+            ->firstOrFail();
+    }
+
+    /**
      * @return Collection<int, Menu>
      */
     public function allExcept(?int $id): Collection

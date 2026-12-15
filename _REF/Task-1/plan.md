@@ -489,6 +489,22 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
 - Перевірено: 153 passed, Pint; Chrome — список, обидві форми редагування (зображення в порядку БД, хлібні
   крихти), форма створення.
 
+Етап 9, модуль 7/8 **Page + PageBlock** — виконано:
+- `PageData`, `PageBlockData`, `PageServiceInterface`/`PageService` (singleton). Синхронізацію блоків
+  (`HandlesDynamicBlocksTrait`) перенесено в `PageService` без зміни поведінки (файли прибраних/замінених блоків
+  видаляються з диска); запити до блоків — у `PageRepository`. Трейт видалено, його тест перенесено
+  в `PageServiceTest` (ті самі 4 сценарії через сервіс).
+- Публічний ендпоінт `page-info-by-slug`: `PageService::getInfoByMenuSlug()` +
+  `MenuRepository::findBySlugWithPublishedPageBlocksOrFail()`; `MenuData` отримав `created_at` і `page`
+  (лише коли завантажені). API `PageController` тепер успадковує `Controller` (пункт 2.4).
+- Форма: `form.blade.php` бере динамічні блоки з DTO (`data_get($model, 'blocks')`) замість запиту з шаблону.
+- API на локальних даних: усі 90 слагів меню побайтно ті самі; неіснуючий slug — той самий 404.
+- Видалено `CrudPageAction`, `GetPageInfoBySlugAction`, `HandlesDynamicBlocksTrait`.
+- Відкрите питання до власника: `published` кожного блоку в API — дата створення пункту меню, а не блоку
+  (поведінку збережено, сайт її показує).
+- Перевірено: 158 passed, Pint; Chrome — список, форма редагування (2 блоки = БД: назви, текст, файли,
+  publish, порядок), форма створення (1 порожній блок), посилання з меню на сторінку.
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

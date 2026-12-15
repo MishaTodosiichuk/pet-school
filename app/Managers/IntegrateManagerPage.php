@@ -38,15 +38,13 @@ class IntegrateManagerPage extends BaseIntegrateManager
 
     public function getFields(Model|Data|null $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'title' => [
                 'type' => 'string',
                 'label' => 'Назва',
                 'placeholder' => 'Введіть назву',
                 'column' => 'full',
-                'value' => old('title', $model?->title),
+                'value' => old('title', data_get($model, 'title')),
             ],
         ];
     }

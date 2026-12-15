@@ -13,6 +13,7 @@ use App\Models\PhotoGallery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PublicApiControllerTest extends TestCase
@@ -317,6 +318,33 @@ class PublicApiControllerTest extends TestCase
         $response->assertJsonFragment(['title' => 'Про компанію']);
         $response->assertJsonPath('page.blocks.0.uuid', $block->uuid);
         $this->assertArrayNotHasKey('id', $response->json('page.blocks.0'));
+    }
+
+    public function test_get_page_info_by_slug_returns_only_published_blocks_in_sort_order_and_null_for_deleted_page(): void
+    {
+        $page = Page::factory()->create(['title' => 'Статут']);
+        $menu = Menu::factory()->create(['title' => 'Документи', 'slug' => 'dokumenty', 'page_id' => $page->id]);
+        $second = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Другий', 'publish' => true, 'sort_order' => 2, 'file' => null]);
+        $first = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Перший', 'publish' => true, 'sort_order' => 1, 'file' => 'page-blocks/statut.pdf']);
+        PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Чернетка', 'publish' => false, 'sort_order' => 0]);
+
+        $response = $this->getJson(route('get-page-info-by-slug', ['slug' => 'dokumenty']));
+
+        $response->assertExactJson([
+            'title' => 'Документи',
+            'page' => [
+                'title' => 'Статут',
+                'blocks' => [
+                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::url('page-blocks/statut.pdf'), 'published' => $menu->created_at->format('d.m.Y H:i')],
+                    ['uuid' => $second->uuid, 'title' => 'Другий', 'text' => $second->text, 'filePath' => null, 'published' => $menu->created_at->format('d.m.Y H:i')],
+                ],
+            ],
+        ]);
+
+        $page->delete();
+
+        $this->getJson(route('get-page-info-by-slug', ['slug' => 'dokumenty']))
+            ->assertExactJson(['title' => 'Документи', 'page' => null]);
     }
 
     public function test_get_page_info_by_slug_returns_404_if_menu_missing(): void

@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Page\CrudPageAction;
+use App\Data\PageData;
+use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Page\StoreRequest;
 use App\Http\Requests\Page\UpdateRequest;
 use App\Http\Requests\SearchRequest;
 use App\Managers\IntegrateManagerPage;
 use App\Models\Page;
+use App\Services\Page\PageServiceInterface;
 
 class PageController extends Controller
 {
+    use RedirectsAfterSave;
+
     public function __construct(
-        public CrudPageAction $crudPageAction,
+        public PageServiceInterface $pageService,
         public IntegrateManagerPage $integrateManagerPage
     ) {}
 
@@ -23,7 +27,7 @@ class PageController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs('index');
-        $pages = $this->crudPageAction->index($request->validated('query'));
+        $pages = $this->pageService->index($request->validated('query'));
         $tableConfig = $this->integrateManagerPage->getTableConfig();
 
         return view('admin.pages.page.index', compact('pages', 'tableConfig', 'breadcrumbs'));
@@ -46,12 +50,12 @@ class PageController extends Controller
      */
     public function store(StoreRequest $request)
     {
+        $page = $this->pageService->create(
+            PageData::from($request->safe()->except('blocks')),
+            $request->validated('blocks', []),
+        );
 
-        $redirectAfter = $request->input('redirect_after');
-        $data = $request->validated();
-        $page = $this->crudPageAction->store($data);
-
-        return $this->crudPageAction->getViewAfterAction($redirectAfter, $page)
+        return $this->redirectAfterSave($request->input('redirect_after'), 'admin.page', $page->id)
             ->with('success', 'Сторінку успішно створено!');
     }
 
@@ -60,7 +64,7 @@ class PageController extends Controller
      */
     public function edit(Page $page)
     {
-        $page->load('blocks');
+        $page = $this->pageService->show($page);
         $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs('edit', $page);
 
         $formConfig = $this->integrateManagerPage->getFormConfig('patch', $page);
@@ -78,11 +82,13 @@ class PageController extends Controller
      */
     public function update(UpdateRequest $request, Page $page)
     {
-        $redirectAfter = $request->input('redirect_after');
-        $data = $request->validated();
-        $page = $this->crudPageAction->update($page, $data);
+        $page = $this->pageService->update(
+            $page,
+            PageData::from($request->safe()->except('blocks')),
+            $request->validated('blocks', []),
+        );
 
-        return $this->crudPageAction->getViewAfterAction($redirectAfter, $page)
+        return $this->redirectAfterSave($request->input('redirect_after'), 'admin.page', $page->id)
             ->with('success', 'Сторінку успішно оновлено!');
     }
 
@@ -91,7 +97,7 @@ class PageController extends Controller
      */
     public function destroy(Page $page)
     {
-        $this->crudPageAction->destroy($page);
+        $this->pageService->delete($page);
 
         return redirect()->route('admin.page.index')
             ->with('success', 'Сторінку успішно видалено!');

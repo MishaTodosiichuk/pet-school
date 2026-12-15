@@ -2,8 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\PageBlockData;
+use App\Data\PageData;
 use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\User;
+use App\Services\Page\PageService;
+use App\Services\Page\PageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,6 +23,49 @@ class PageControllerTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->create();
+    }
+
+    public function test_index_lists_pages_as_data_objects(): void
+    {
+        Page::factory()->create();
+
+        $pages = $this->actingAs($this->admin)->get(route('admin.page.index'))->viewData('pages');
+
+        $this->assertInstanceOf(PageData::class, $pages->first());
+    }
+
+    public function test_page_service_is_bound_as_singleton(): void
+    {
+        $service = app(PageServiceInterface::class);
+
+        $this->assertInstanceOf(PageService::class, $service);
+        $this->assertSame($service, app(PageServiceInterface::class));
+    }
+
+    public function test_edit_form_renders_all_blocks_in_sort_order(): void
+    {
+        $page = Page::factory()->create();
+        PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Другий блок', 'publish' => false, 'sort_order' => 1, 'file' => 'page-blocks/b.pdf']);
+        PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Перший блок', 'publish' => true, 'sort_order' => 0]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.page.edit', $page));
+
+        $response->assertOk();
+        $this->assertSame(['Перший блок', 'Другий блок'], $response->viewData('model')->blocks->pluck('title')->all());
+        $this->assertContainsOnlyInstancesOf(PageBlockData::class, $response->viewData('model')->blocks);
+        $response->assertSeeInOrder(['value="Перший блок"', 'value="Другий блок"'], false);
+        $response->assertSee('name="blocks[1][old_file]" value="page-blocks/b.pdf"', false);
+    }
+
+    public function test_edit_form_of_page_without_blocks_renders_one_empty_block(): void
+    {
+        $page = Page::factory()->create();
+
+        $response = $this->actingAs($this->admin)->get(route('admin.page.edit', $page));
+
+        $response->assertOk();
+        $response->assertSee('name="blocks[0][title]"', false);
+        $response->assertDontSee('name="blocks[1][title]"', false);
     }
 
     public function test_page_can_be_created_with_blocks(): void

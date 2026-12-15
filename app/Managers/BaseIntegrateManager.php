@@ -91,7 +91,7 @@ abstract class BaseIntegrateManager
 
         if ($action === 'edit') {
             $breadcrumbs[] = [
-                'title' => $model?->title,
+                'title' => data_get($model, 'title'),
                 'link' => '#',
                 'active' => true,
             ];
@@ -111,7 +111,7 @@ abstract class BaseIntegrateManager
     {
         $module = $this->getModuleName();
 
-        return [
+        return array_filter([
             CrudActions::SAVE => [
                 'label' => 'Зберегти',
                 'value' => CrudActions::SAVE,
@@ -120,16 +120,17 @@ abstract class BaseIntegrateManager
                 'label' => 'Зберегти та закрити',
                 'value' => CrudActions::SAVE_AND_CLOSE,
             ],
-            CrudActions::SAVE_AND_NEW => [
+            // Модуль без створення (наприклад, контакти) не отримує кнопку «Зберегти та створити новий».
+            CrudActions::SAVE_AND_NEW => Route::has("admin.{$module}.create") ? [
                 'label' => 'Зберегти та створити новий',
                 'value' => CrudActions::SAVE_AND_NEW,
-            ],
+            ] : null,
             CrudActions::CLOSE => [
                 'label' => 'Закрити',
                 'value' => CrudActions::CLOSE,
                 'link' => route("admin.{$module}.index"),
             ],
-        ];
+        ]);
     }
 
     public function getFormConfig(string $method = 'POST', Model|Data|null $model = null): array

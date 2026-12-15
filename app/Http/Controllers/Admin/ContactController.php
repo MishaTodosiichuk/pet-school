@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Contact\CrudContactAction;
+use App\Data\ContactData;
+use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Contact\UpdateRequest;
 use App\Http\Requests\SearchRequest;
 use App\Managers\IntegrateManagerContacts;
 use App\Models\Contact;
+use App\Services\Contact\ContactServiceInterface;
 
 class ContactController extends Controller
 {
+    use RedirectsAfterSave;
+
     public function __construct(
-        public CrudContactAction $crudContactAction,
+        public ContactServiceInterface $contactService,
         public IntegrateManagerContacts $integrateManagerContacts
     ) {}
 
@@ -22,7 +26,7 @@ class ContactController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerContacts->getBreadcrumbs('index');
-        $contacts = $this->crudContactAction->index($request->validated('query'));
+        $contacts = $this->contactService->index($request->validated('query'));
         $tableConfig = $this->integrateManagerContacts->getTableConfig();
 
         return view('admin.pages.contact.index', compact('contacts', 'tableConfig', 'breadcrumbs'));
@@ -33,6 +37,7 @@ class ContactController extends Controller
      */
     public function edit(Contact $contact)
     {
+        $contact = $this->contactService->show($contact);
         $breadcrumbs = $this->integrateManagerContacts->getBreadcrumbs('edit', $contact);
 
         $formConfig = $this->integrateManagerContacts->getFormConfig('patch', $contact);
@@ -45,11 +50,9 @@ class ContactController extends Controller
      */
     public function update(UpdateRequest $request, Contact $contact)
     {
-        $redirectAfter = $request->input('redirect_after');
-        $data = $request->validated();
-        $contact = $this->crudContactAction->update($contact, $data);
+        $contact = $this->contactService->update($contact, ContactData::from($request->validated()));
 
-        return $this->crudContactAction->getViewAfterAction($redirectAfter, $contact)
+        return $this->redirectAfterSave($request->input('redirect_after'), 'admin.contact', $contact->id)
             ->with('success', 'Контакти успішно оновлено!');
     }
 }

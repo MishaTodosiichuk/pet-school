@@ -424,6 +424,21 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
   колонка `char(36) NOT NULL UNI`; жоден публічний API-ендпоінт не віддає ключ `id`.
 - UUIDv7 містить мітку часу створення (мс) — для новин/галерей це не секрет (дата публікації і так показується).
 
+Етап 9, модуль 2/8 **Contact** — виконано:
+- `ContactData` (`make:data`), `ContactRepository` (+ `first()`), `ContactServiceInterface`/`ContactService` (singleton);
+  доменний метод `getInstitutionContact()` — контактна картка закладу для API; `ContactResource` і JSON без змін.
+- Редирект після збереження винесено з `BaseCrudAction::getViewAfterAction` у трейт
+  `Http/Controllers/Admin/Concerns/RedirectsAfterSave`; контролери інших модулів переходять на нього разом зі своїм модулем.
+- Баг: форма контактів показувала «Зберегти та створити новий», а маршруту `admin.contact.create` немає — після
+  збереження 500 (`RouteNotFoundException`), хоча дані вже записано. `getFormActions()` додає кнопку лише за наявності
+  маршруту `create`, трейт редиректу без нього веде до списку. Тести падали до виправлення.
+- Хлібні крихти редагування читають назву через `data_get()` (у DTO немає `title`, модель мовчки давала `null`).
+- Видалено `CrudContactAction`, `GetContactAction` і невикористовуваний `Contact/StoreRequest` (маршруту store немає).
+- Знахідки, не виправлені (поза модулем або потребують рішення): хлібна крихта редагування контактів порожня (у контакту
+  немає `title`); `GET api/get-contact-info` без жодного запису контактів дає 500 — у закладу запис завжди є (сид).
+- Перевірено: 137 passed, Pint; Chrome — список/форма контактів (кнопки save і save-and-close, поля), у новин
+  save-and-new лишився, API контактів — ті самі 7 полів.
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

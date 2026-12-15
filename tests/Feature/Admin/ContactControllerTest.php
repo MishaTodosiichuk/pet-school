@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\ContactData;
 use App\Models\Contact;
 use App\Models\User;
+use App\Services\Contact\ContactService;
+use App\Services\Contact\ContactServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -49,6 +52,42 @@ class ContactControllerTest extends TestCase
             'address' => 'вул. Шкільна, 1, с. Васловівці',
             'email' => 'school@example.com',
         ]);
+    }
+
+    public function test_save_and_new_redirects_to_list_because_contacts_cannot_be_created(): void
+    {
+        $contact = Contact::factory()->create();
+
+        $response = $this->actingAs($this->admin)->patch(
+            route('admin.contact.update', $contact),
+            $this->validPayload(['redirect_after' => 'save-and-new'])
+        );
+
+        $response->assertRedirect(route('admin.contact.index'));
+        $this->assertDatabaseHas('contacts', ['id' => $contact->id, 'code_edrpou' => '12345678']);
+    }
+
+    public function test_edit_form_has_no_save_and_new_button(): void
+    {
+        $contact = Contact::factory()->create();
+
+        $response = $this->actingAs($this->admin)->get(route('admin.contact.edit', $contact));
+
+        $response->assertOk();
+        $response->assertDontSee('value="save-and-new"', false);
+        $response->assertSee('value="save"', false);
+    }
+
+    public function test_save_redirects_back_to_edit_form(): void
+    {
+        $contact = Contact::factory()->create();
+
+        $response = $this->actingAs($this->admin)->patch(
+            route('admin.contact.update', $contact),
+            $this->validPayload(['redirect_after' => 'save'])
+        );
+
+        $response->assertRedirect(route('admin.contact.edit', $contact));
     }
 
     public function test_contact_can_keep_its_own_edrpou_code(): void
@@ -105,7 +144,16 @@ class ContactControllerTest extends TestCase
         $response->assertOk();
         $contacts = $response->viewData('contacts');
         $this->assertCount(1, $contacts);
+        $this->assertInstanceOf(ContactData::class, $contacts->first());
         $this->assertSame('33333333', $contacts->first()->code_edrpou);
+    }
+
+    public function test_contact_service_is_bound_as_singleton(): void
+    {
+        $service = app(ContactServiceInterface::class);
+
+        $this->assertInstanceOf(ContactService::class, $service);
+        $this->assertSame($service, app(ContactServiceInterface::class));
     }
 
     public function test_guest_cannot_update_contact(): void

@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Actions\Contact\GetContactAction;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ContactResource;
+use App\Services\Contact\ContactServiceInterface;
 
 class ContactController extends Controller
 {
-    public function getContact(GetContactAction $action): ContactResource
+    public function getContact(ContactServiceInterface $contactService): ContactResource
     {
-        return $action->getContact();
+        return new ContactResource($contactService->getInstitutionContact());
     }
 }

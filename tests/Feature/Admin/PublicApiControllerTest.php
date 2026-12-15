@@ -197,6 +197,10 @@ class PublicApiControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonFragment(['email' => 'info@company.com']);
+        $this->assertSame(
+            ['code_edrpou', 'zip_code', 'address', 'schedule', 'email', 'phone_number', 'head_institution'],
+            array_keys($response->json('data'))
+        );
     }
 
     public function test_get_random_images_returns_success(): void

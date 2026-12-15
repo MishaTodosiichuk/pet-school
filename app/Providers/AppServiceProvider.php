@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Contact\ContactService;
+use App\Services\Contact\ContactServiceInterface;
 use App\Services\Feedback\FeedbackService;
 use App\Services\Feedback\FeedbackServiceInterface;
 use App\Services\SidebarService;
@@ -16,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(ContactServiceInterface::class, ContactService::class);
         $this->app->singleton(FeedbackServiceInterface::class, FeedbackService::class);
     }
 

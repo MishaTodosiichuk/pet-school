@@ -1,1 +1,1 @@
-export { useNewsStore } from './newsStore'
+export { useContactStore } from './contactStore'

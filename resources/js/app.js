@@ -1,8 +1,9 @@
 import './bootstrap';
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import ElementPlus from 'element-plus'
-import 'element-plus/dist/index.css'
+// Компоненти Element Plus імпортуються в місцях використання разом зі своїми стилями. Стилі кнопки — глобально:
+// шаблони ставлять класи el-button на звичайні <button>/<a>.
+import 'element-plus/es/components/button/style/css'
 
 import router from "./router/router";
 
@@ -13,6 +14,5 @@ const app = createApp(App)
 
 app.use(pinia)
 app.use(router)
-app.use(ElementPlus)
 
 app.mount('#app')

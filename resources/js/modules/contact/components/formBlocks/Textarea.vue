@@ -7,7 +7,7 @@ withDefaults(defineProps<{
     errors?: string | string[]
     maxLength?: number
 }>(), {
-    error: [],
+    errors: '',
     maxLength: 2000
 })
 
@@ -15,7 +15,7 @@ const countChar = computed(() => model.value.length)
 </script>
 
 <template>
-    <div class="form-group" :class="{ 'has-error': error }">
+    <div class="form-group" :class="{ 'has-error': errors }">
         <label for="message">Текст повідомлення <span>*</span></label>
 
         <div class="textarea-wrapper">

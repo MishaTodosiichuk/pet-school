@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {ref, onMounted, onBeforeUnmount} from 'vue'
 import {ArrowUp} from "@element-plus/icons-vue"
+import {ElIcon} from 'element-plus'
+import 'element-plus/es/components/icon/style/css'
 
 const isVisible = ref(false)
 let lastScrollTop: number = 0

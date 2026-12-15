@@ -11,10 +11,9 @@ const mapOptions = {
     zoomControl: true,
 }
 
+// grecaptcha і recaptchaSiteKey оголошено в useRecaptcha.ts
 declare global {
     interface Window {
-        grecaptcha: any;
-        recaptchaSiteKey: string;
         mapApiKey: string;
     }
 }
@@ -22,7 +21,9 @@ declare global {
 const mapKey = window.mapApiKey;
 
 onMounted(async () => {
-    await loadRecaptcha(window.recaptchaSiteKey);
+    if (window.recaptchaSiteKey) {
+        await loadRecaptcha(window.recaptchaSiteKey);
+    }
 });
 
 onUnmounted(() => {

@@ -1,4 +1,4 @@
-import {PageInfoResponseType, PageInfoType} from "@/modules/infoPage/types/pageInfo";
+import {PageInfoResponseType, PageInfoType} from "@/modules/infoPage/types";
 
 export interface MenuType {
     title: string,

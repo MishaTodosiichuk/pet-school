@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {ref, onMounted, onBeforeUnmount, nextTick, watch} from 'vue'
 import {ArrowDown} from '@element-plus/icons-vue'
+import {ElIcon} from 'element-plus'
+import 'element-plus/es/components/icon/style/css'
 import type {PageBlockType} from '@/modules/infoPage/types'
 
 const props = defineProps<{

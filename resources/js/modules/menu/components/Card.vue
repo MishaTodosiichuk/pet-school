@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {ArrowRight} from '@element-plus/icons-vue'
+import {ElIcon} from 'element-plus'
+import 'element-plus/es/components/icon/style/css'
 import {computed, inject, watch, type Ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {MenuType} from "@/modules/menu/types"

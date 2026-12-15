@@ -17,4 +17,5 @@ export interface formDataType {
     email: string,
     phone: string,
     message: string,
+    captcha: string,
 }

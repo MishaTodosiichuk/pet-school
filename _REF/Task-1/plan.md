@@ -519,6 +519,31 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
   (списки, створення, редагування меню/новин/галерей/сторінок, контакт, перегляд повідомлення) 200, кнопки форм ті самі.
 - Порожні невідстежувані теки `app/Contracts/Admin/CRUD`, `app/Enums`, `app/Proxy` не чіпав (не в git).
 
+Етап 10 (5.7, 5.8) — виконано (після `npm install` dev-сервер Vite треба перезапустити: його кеш залежностей застаріває, нові імпорти → 504):
+- `tsconfig.json`: прибрано `baseUrl` (TS5101), шляхи `paths` з префіксом `./` (за release notes TS 6.0),
+  `strict: true`, `skipLibCheck: true` (інакше ~130 помилок із `.d.ts` бібліотек: `google` у vue3-google-map,
+  `GlobalComponents` в Element Plus). `vue-tsc` ^3.4.1 у devDependencies, скрипт `npm run typecheck`.
+- `npm run typecheck` після `strict` дав 15 помилок у нашому коді — виправлено в цьому ж етапі (хук завершення
+  вимагає зеленого typecheck), тепер 0:
+  - `useRecaptcha.ts`: `useNotify` без виклику → `useNotify()` (раніше збій капчі давав TypeError замість сповіщення);
+  - `MapSection.vue`: прибрано дубль оголошень `Window.grecaptcha`/`recaptchaSiteKey` (джерело — `useRecaptcha.ts`),
+    капча вантажиться лише за наявного ключа (раніше — скрипт з `render=undefined`);
+  - `formBlocks/Textarea.vue`: `error` → `errors` (клас `has-error` на полі повідомлення ніколи не вмикався),
+    за замовчуванням `errors: ''` як у `FormGroup.vue`;
+  - `formDataType` отримав `captcha` (форма його вже надсилала);
+  - `contact/stores/index.ts`, `infoPage/stores/index.ts` реекспортували неіснуючий `newsStore` → свої сторі;
+    `infoPage/composables/index.ts` реекспортував неіснуючі файли й ніде не імпортувався — видалено;
+    `menu/types/menu.ts` імпортував неіснуючий `infoPage/types/pageInfo` → `infoPage/types`.
+- Element Plus: прибрано `app.use(ElementPlus)` і повний CSS; `ElNotification`, `ElPagination`, `ElDatePicker`,
+  `ElIcon` імпортуються в місцях використання разом із `element-plus/es/components/*/style/css` (без нових плагінів).
+  Стилі кнопки — глобально в `app.js`: шаблони ставлять класи `el-button` на звичайні кнопки/посилання (5 файлів).
+- Розмір: JS `app` 862 → 512 kB (gzip 276 → 171), CSS Element Plus 367 → 110 kB.
+- Перевірено в Chrome (desktop): новини — кнопка «OK», календар діапазону дат, пагінація, «Показати ще»;
+  контакти — кнопка форми, CSS сповіщень, капча вантажиться з ключем; інформаційна сторінка — акордеон з іконками;
+  404 — кнопка; головна — кнопка «вгору». Консоль без помилок, крім `RefererNotAllowedMapError` Google Maps
+  (ключ карти не дозволяє localhost — налаштування ключа, не код). Стан помилки поля повідомлення в браузері
+  не відтворювався (потрібна відправка форми з капчею).
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

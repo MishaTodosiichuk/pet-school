@@ -6,7 +6,6 @@ use App\Actions\Feedback\CrudFeedbackAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchRequest;
 use App\Managers\IntegrateManagerFeedback;
-use App\Models\Contact;
 use App\Models\Feedback;
 
 class FeedbackController extends Controller
@@ -40,9 +39,9 @@ class FeedbackController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Contact $contact)
+    public function destroy(Feedback $feedback)
     {
-        $this->crudFeedbackAction->destroy($contact);
+        $this->crudFeedbackAction->destroy($feedback);
 
         return redirect()->route('admin.feedback.index')
             ->with('success', 'Повідомлення успішно видалено!');

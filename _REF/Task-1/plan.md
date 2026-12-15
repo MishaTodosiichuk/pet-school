@@ -355,6 +355,7 @@ Guidelines: «не хардкодити там, де очікуються пер
 українську; етап 3 (тести) — виконано разом із 6.6: `php artisan test` і `vendor/bin/phpunit` — 108 passed,
 0 failed/incomplete/skipped. Під час етапу знайдено, що тест головної галереї проходив фіктивно (404 → запасний URL →
 SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` без `RefreshDatabase` залежали від стану файлу `testing`.
+Етап 2 (баг видалення feedback) — виконано: `destroy(Feedback $feedback)`, тест `FeedbackControllerTest`; 110 passed.
 
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на

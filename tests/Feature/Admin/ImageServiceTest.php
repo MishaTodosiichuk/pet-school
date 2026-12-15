@@ -2,30 +2,29 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\ImageData;
 use App\Models\Image;
+use App\Models\News;
 use App\Models\PhotoGallery;
-use App\Traits\ProcessesImagesTrait;
+use App\Services\Image\ImageService;
+use App\Services\Image\ImageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-class ProcessesImagesTraitTest extends TestCase
+class ImageServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private object $traitDummy;
+    private ImageServiceInterface $imageService;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->traitDummy = new class
-        {
-            use ProcessesImagesTrait {
-                processImages as public;
-            }
-        };
+        $this->imageService = app(ImageServiceInterface::class);
     }
 
     public function test_it_processes_and_stores_uploaded_images_correctly(): void
@@ -39,10 +38,7 @@ class ProcessesImagesTraitTest extends TestCase
         $file1 = UploadedFile::fake()->image('avatar.jpg');
         $file2 = UploadedFile::fake()->image('banner.png');
 
-        $this->traitDummy->processImages($gallery, [
-            'images_uploads' => [$file1, $file2],
-            'images' => [],
-        ]);
+        $this->imageService->syncImages($gallery, [], [$file1, $file2]);
 
         $this->assertDatabaseCount('images', 2);
 
@@ -70,10 +66,7 @@ class ProcessesImagesTraitTest extends TestCase
         $gallery->images()->attach([$image1->id, $image2->id, $image3->id]);
         $this->assertCount(3, $gallery->fresh()->images);
 
-        $this->traitDummy->processImages($gallery, [
-            'images_uploads' => [],
-            'images' => [$image1->id, $image2->id],
-        ]);
+        $this->imageService->syncImages($gallery, [$image1->id, $image2->id], []);
 
         $gallery->refresh();
         $this->assertCount(2, $gallery->images);
@@ -92,10 +85,7 @@ class ProcessesImagesTraitTest extends TestCase
 
         $newFile = UploadedFile::fake()->image('new_photo.jpg');
 
-        $this->traitDummy->processImages($gallery, [
-            'images_uploads' => [$newFile],
-            'images' => [$existingImage->id],
-        ]);
+        $this->imageService->syncImages($gallery, [$existingImage->id], [$newFile]);
 
         $gallery->refresh();
         $this->assertCount(2, $gallery->images);
@@ -108,9 +98,7 @@ class ProcessesImagesTraitTest extends TestCase
 
         $gallery = PhotoGallery::factory()->create();
 
-        $this->traitDummy->processImages($gallery, [
-            'images_uploads' => [UploadedFile::fake()->image('photo.jpg')],
-        ]);
+        $this->imageService->syncImages($gallery, [], [UploadedFile::fake()->image('photo.jpg')]);
 
         $image = Image::query()->firstOrFail();
 
@@ -118,19 +106,33 @@ class ProcessesImagesTraitTest extends TestCase
         $this->assertStringNotContainsString("uploads/photo_galleries/{$gallery->id}/", $image->url);
     }
 
-    public function test_it_uses_custom_directory_name_if_provided(): void
+    public function test_it_attaches_uploads_to_news_in_news_folder(): void
     {
         Storage::fake('public');
 
-        $gallery = PhotoGallery::factory()->create();
-        $file = UploadedFile::fake()->image('custom.jpg');
+        $news = News::factory()->create(['title' => 'Свято школи']);
 
-        $this->traitDummy->processImages($gallery, [
-            'images_uploads' => [$file],
-        ], 'custom_gallery_folder');
+        $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('event.jpg')]);
 
-        $image = Image::query()->first();
+        $image = $news->fresh()->images->sole();
+        $this->assertStringContainsString("uploads/news/{$news->uuid}/", $image->url);
+        $this->assertSame('Свято школи', $image->alt);
+    }
 
-        $this->assertStringContainsString('uploads/custom_gallery_folder/', $image->url);
+    public function test_random_images_are_data_objects(): void
+    {
+        Image::factory()->count(12)->create();
+
+        $images = $this->imageService->getRandomImages();
+
+        $this->assertInstanceOf(Collection::class, $images);
+        $this->assertCount(10, $images);
+        $this->assertContainsOnlyInstancesOf(ImageData::class, $images);
+    }
+
+    public function test_image_service_is_bound_as_singleton(): void
+    {
+        $this->assertInstanceOf(ImageService::class, $this->imageService);
+        $this->assertSame($this->imageService, app(ImageServiceInterface::class));
     }
 }

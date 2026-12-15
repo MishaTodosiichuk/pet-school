@@ -6,6 +6,8 @@ use App\Services\Contact\ContactService;
 use App\Services\Contact\ContactServiceInterface;
 use App\Services\Feedback\FeedbackService;
 use App\Services\Feedback\FeedbackServiceInterface;
+use App\Services\Image\ImageService;
+use App\Services\Image\ImageServiceInterface;
 use App\Services\SidebarService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
@@ -20,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ContactServiceInterface::class, ContactService::class);
         $this->app->singleton(FeedbackServiceInterface::class, FeedbackService::class);
+        $this->app->singleton(ImageServiceInterface::class, ImageService::class);
     }
 
     /**

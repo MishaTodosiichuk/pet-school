@@ -4,14 +4,12 @@ namespace App\Actions\PhotoGallery;
 
 use App\Actions\BaseCrudAction;
 use App\Models\PhotoGallery;
-use App\Traits\ProcessesImagesTrait;
+use App\Services\Image\ImageServiceInterface;
 use Illuminate\Database\Eloquent\Model;
 
 class CrudPhotoGalleryAction extends BaseCrudAction
 {
-    use ProcessesImagesTrait;
-
-    public function __construct()
+    public function __construct(private readonly ImageServiceInterface $imageService)
     {
         parent::__construct(
             routePrefix: 'admin.gallery',
@@ -22,11 +20,11 @@ class CrudPhotoGalleryAction extends BaseCrudAction
 
     protected function afterStore(Model $model, array $data): void
     {
-        $this->processImages($model, $data);
+        $this->imageService->syncImages($model, $data['images'] ?? [], $data['images_uploads'] ?? []);
     }
 
     protected function afterUpdate(Model $model, array $data): void
     {
-        $this->processImages($model, $data);
+        $this->imageService->syncImages($model, $data['images'] ?? [], $data['images_uploads'] ?? []);
     }
 }

@@ -439,6 +439,13 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
 - Перевірено: 137 passed, Pint; Chrome — список/форма контактів (кнопки save і save-and-close, поля), у новин
   save-and-new лишився, API контактів — ті самі 7 полів.
 
+Етап 9, модуль 3/8 **Image** — виконано: `ImageData`, `ImageRepository` (`random`, `syncToOwner`),
+`ImageServiceInterface`/`ImageService` (singleton) з `getRandomImages()` і `syncImages(News|PhotoGallery, …)`.
+`CrudNewsAction`/`CrudPhotoGalleryAction` отримують сервіс через інтерфейс (до переїзду своїх модулів).
+Видалено `ProcessesImagesTrait` (разом із невикористовуваним параметром власної теки й гілкою «images як колекція») і
+`GetImageAction`; `ProcessesImagesTraitTest` → `ImageServiceTest`. Запити поля картинок форми (`HasRelationFieldsTrait`)
+переїдуть із News/PhotoGallery. Перевірено: 139 passed, Pint, `api/random-images` — 10 зображень, ті самі поля.
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

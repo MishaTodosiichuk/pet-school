@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Models\Image;
+use App\Models\News;
+use App\Models\PhotoGallery;
+use Illuminate\Database\Eloquent\Collection;
+
+class ImageRepository extends BaseRepository
+{
+    protected function modelClass(): string
+    {
+        return Image::class;
+    }
+
+    /**
+     * @return Collection<int, Image>
+     */
+    public function random(int $limit): Collection
+    {
+        return $this->query()->inRandomOrder()->limit($limit)->get();
+    }
+
+    /**
+     * Замінює набір зображень власника переданими id.
+     *
+     * @param  list<int>  $imageIds
+     */
+    public function syncToOwner(News|PhotoGallery $owner, array $imageIds): void
+    {
+        $owner->images()->sync($imageIds);
+    }
+}

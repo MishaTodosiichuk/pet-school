@@ -22,9 +22,9 @@ class NewsService extends BaseService implements NewsServiceInterface
     use GeneratesSlugFromTitle;
 
     /**
-     * Скільки секунд повторний перегляд з того самого IP не зараховується (Cache::put приймає секунди: 24 хвилини).
+     * Скільки годин повторний перегляд з того самого IP не зараховується.
      */
-    private const VIEW_COOLDOWN_SECONDS = 1440;
+    private const VIEW_COOLDOWN_HOURS = 24;
 
     public function __construct(
         private readonly NewsRepository $newsRepository,
@@ -92,7 +92,7 @@ class NewsService extends BaseService implements NewsServiceInterface
 
         if (! Cache::has($key)) {
             $this->newsRepository->incrementViews($news);
-            Cache::put($key, true, self::VIEW_COOLDOWN_SECONDS);
+            Cache::put($key, true, now()->addHours(self::VIEW_COOLDOWN_HOURS));
         }
     }
 }

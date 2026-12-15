@@ -7,6 +7,7 @@ use App\Data\PageBlockData;
 use App\Data\PageData;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -25,7 +26,7 @@ class MenuWithPageInfoResource extends JsonResource
                     'title' => $block->title,
                     'text' => $block->text,
                     'filePath' => $block->file ? Storage::url($block->file) : null,
-                    'published' => $this->created_at->format('d.m.Y H:i'),
+                    'published' => $block->created_at instanceof Carbon ? $block->created_at->format('d.m.Y H:i') : null,
                 ])->all(),
             ] : null,
         ];

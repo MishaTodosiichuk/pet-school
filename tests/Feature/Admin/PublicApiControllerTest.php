@@ -143,6 +143,22 @@ class PublicApiControllerTest extends TestCase
         $this->assertEquals(1, $news->fresh()->views_count);
     }
 
+    public function test_repeated_view_from_same_ip_is_counted_again_only_after_a_day(): void
+    {
+        $news = $this->createNewsWithRelations(['slug' => 'daily-views', 'views_count' => 0]);
+
+        $this->postJson("/api/news/{$news->slug}/views")->assertOk();
+        $this->assertSame(1, $news->fresh()->views_count);
+
+        $this->travel(23)->hours();
+        $this->postJson("/api/news/{$news->slug}/views")->assertOk();
+        $this->assertSame(1, $news->fresh()->views_count);
+
+        $this->travel(2)->hours();
+        $this->postJson("/api/news/{$news->slug}/views")->assertOk();
+        $this->assertSame(2, $news->fresh()->views_count);
+    }
+
     public function test_increment_views_of_unpublished_news_returns_404_and_keeps_counter(): void
     {
         $news = $this->createNewsWithRelations([
@@ -322,8 +338,10 @@ class PublicApiControllerTest extends TestCase
 
     public function test_get_page_info_by_slug_returns_only_published_blocks_in_sort_order_and_null_for_deleted_page(): void
     {
+        $this->travelTo(now()->subYear());
         $page = Page::factory()->create(['title' => 'Статут']);
-        $menu = Menu::factory()->create(['title' => 'Документи', 'slug' => 'dokumenty', 'page_id' => $page->id]);
+        Menu::factory()->create(['title' => 'Документи', 'slug' => 'dokumenty', 'page_id' => $page->id]);
+        $this->travelBack();
         $second = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Другий', 'publish' => true, 'sort_order' => 2, 'file' => null]);
         $first = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Перший', 'publish' => true, 'sort_order' => 1, 'file' => 'page-blocks/statut.pdf']);
         PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Чернетка', 'publish' => false, 'sort_order' => 0]);
@@ -335,8 +353,8 @@ class PublicApiControllerTest extends TestCase
             'page' => [
                 'title' => 'Статут',
                 'blocks' => [
-                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::url('page-blocks/statut.pdf'), 'published' => $menu->created_at->format('d.m.Y H:i')],
-                    ['uuid' => $second->uuid, 'title' => 'Другий', 'text' => $second->text, 'filePath' => null, 'published' => $menu->created_at->format('d.m.Y H:i')],
+                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::url('page-blocks/statut.pdf'), 'published' => $first->created_at->format('d.m.Y H:i')],
+                    ['uuid' => $second->uuid, 'title' => 'Другий', 'text' => $second->text, 'filePath' => null, 'published' => $second->created_at->format('d.m.Y H:i')],
                 ],
             ],
         ]);

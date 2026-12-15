@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Data;
 
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
@@ -27,7 +26,6 @@ class MenuData extends Data
         public int|null|Optional $page_id,
         #[DataCollectionOf(MenuData::class)]
         public Collection|Optional $children,
-        public Carbon|null|Optional $created_at,
         public PageData|null|Optional $page,
     ) {}
 }

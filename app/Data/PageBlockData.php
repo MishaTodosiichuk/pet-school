@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use Illuminate\Support\Carbon;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Optional;
 
@@ -20,5 +21,6 @@ class PageBlockData extends Data
         public ?string $file,
         public bool $publish,
         public int $sort_order,
+        public Carbon|null|Optional $created_at,
     ) {}
 }

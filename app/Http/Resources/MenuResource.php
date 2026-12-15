@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Spatie\LaravelData\Optional;
 
 class MenuResource extends JsonResource
 {
@@ -17,7 +18,8 @@ class MenuResource extends JsonResource
         return [
             'title' => $this->title,
             'slug' => $this->slug,
-            'children' => MenuResource::collection($this->whenLoaded('children')),
+            // Дочірні пункти є лише в пунктів верхнього рівня (MenuData::$children — Optional, якщо не завантажені).
+            'children' => $this->when(! $this->children instanceof Optional, fn () => MenuResource::collection($this->children)),
         ];
     }
 }

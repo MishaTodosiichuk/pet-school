@@ -2,12 +2,17 @@
 
 namespace App\Managers;
 
+use App\Data\OptionData;
 use App\Models\Menu;
+use App\Services\Menu\MenuServiceInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerMenu extends BaseIntegrateManager
 {
+    public function __construct(private readonly MenuServiceInterface $menuService) {}
+
     public function getModuleName(): string
     {
         return 'menus';
@@ -39,15 +44,13 @@ class IntegrateManagerMenu extends BaseIntegrateManager
 
     public function getFields(Model|Data|null $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'title' => [
                 'type' => 'string',
                 'label' => 'Назва',
                 'placeholder' => 'Введіть назву',
                 'column' => 'main',
-                'value' => old('title', $model?->title),
+                'value' => old('title', data_get($model, 'title')),
             ],
 
             'slug' => [
@@ -55,18 +58,28 @@ class IntegrateManagerMenu extends BaseIntegrateManager
                 'label' => 'Слаг',
                 'placeholder' => 'Введіть слаг',
                 'column' => 'main',
-                'value' => old('slug', $model?->slug),
+                'value' => old('slug', data_get($model, 'slug')),
             ],
 
-            'parent_id' => $this->getRelationField($model, 'parent', 'Батьківський елемент'),
+            'parent_id' => $this->selectField(
+                'parent_id',
+                'Батьківський елемент',
+                data_get($model, 'parent_id'),
+                $this->menuService->getParentOptions(data_get($model, 'id')),
+            ),
 
-            'page_id' => $this->getRelationField($model, 'page', 'Сторінка'),
+            'page_id' => $this->selectField(
+                'page_id',
+                'Сторінка',
+                data_get($model, 'page_id'),
+                $this->menuService->getPageOptions(),
+            ),
 
             'publish' => [
                 'type' => 'switch',
                 'label' => 'Опублікувати',
                 'column' => 'side',
-                'value' => old('publish', $model ? $model->publish : true),
+                'value' => old('publish', data_get($model, 'publish')),
             ],
         ];
     }
@@ -74,5 +87,23 @@ class IntegrateManagerMenu extends BaseIntegrateManager
     public function getDynamicFields(Model|Data|null $model = null): array
     {
         return [];
+    }
+
+    /**
+     * Поле select з одним значенням (admin/includes/form/fields/select.blade.php).
+     *
+     * @param  Collection<int, OptionData>  $options
+     */
+    private function selectField(string $name, string $label, ?int $value, Collection $options): array
+    {
+        return [
+            'type' => 'select',
+            'label' => $label,
+            'name' => $name,
+            'multiple' => false,
+            'column' => 'side',
+            'value' => old($name, $value),
+            'options' => $options,
+        ];
     }
 }

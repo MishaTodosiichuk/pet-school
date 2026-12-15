@@ -6,6 +6,7 @@ namespace App\Repositories;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -48,6 +49,19 @@ abstract class BaseRepository
         }
 
         return $query->paginate($perPage)->withQueryString();
+    }
+
+    public function find(int $id): ?Model
+    {
+        return $this->query()->find($id);
+    }
+
+    /**
+     * @param  list<string>  $columns
+     */
+    public function all(array $columns = ['*']): Collection
+    {
+        return $this->query()->get($columns);
     }
 
     public function create(array $attributes): Model

@@ -446,6 +446,21 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
 `GetImageAction`; `ProcessesImagesTraitTest` → `ImageServiceTest`. Запити поля картинок форми (`HasRelationFieldsTrait`)
 переїдуть із News/PhotoGallery. Перевірено: 139 passed, Pint, `api/random-images` — 10 зображень, ті самі поля.
 
+Етап 9, модуль 4/8 **Menu** — виконано:
+- `MenuData` (необов'язкові поля — `Optional`: відсутні в запиті не змінюють БД; `children` — лише коли завантажені),
+  `OptionData` (опції select форм), `MenuRepository`, `PageRepository` (для опцій сторінок і перевірки прив'язаної
+  сторінки; `PageService` з'явиться з модулем Page), `MenuServiceInterface`/`MenuService` (singleton).
+- `BaseService`: хук `attributes()` (Menu: порожній slug → slug із назви) і `setPublished()` (піде й у News/Gallery);
+  `BaseRepository`: `find()`, `all()`.
+- Форма меню будує select «Батьківський елемент»/«Сторінка» через сервіс (`getParentOptions`, `getPageOptions`) замість
+  `HasRelationFieldsTrait` (трейт лишається для картинок News/Gallery); посилання «Перейти на інформаційну сторінку» —
+  `findLinkedPageId()` + маршрут у контролері (замість `GetMenuPageInfoAction`).
+- API меню: `getPublishedTree()`; `MenuResource` читає DTO; відповідь `/api/menu` на локальних даних ідентична старій.
+  Тест `test_get_menu_returns_success_and_correct_structure` перевіряв лише статус — тепер точну структуру.
+- Видалено `CrudMenuAction`, `GetMenuAction`, `GetMenuPageInfoAction`.
+- Перевірено: 144 passed, Pint; Chrome — таблиця меню (`_` для дочірніх), форма редагування (вибрані батько/сторінка,
+  без самого пункту в списку батьків, посилання на сторінку, хлібні крихти), форма створення (publish вимкнено).
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

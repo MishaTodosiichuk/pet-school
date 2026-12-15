@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Actions\Menu\GetMenuAction;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\MenuResource;
+use App\Services\Menu\MenuServiceInterface;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MenuController extends Controller
 {
-    public function getMenu(GetMenuAction $action): AnonymousResourceCollection
+    public function getMenu(MenuServiceInterface $menuService): AnonymousResourceCollection
     {
-        return $action->handle();
+        return MenuResource::collection($menuService->getPublishedTree());
     }
 }

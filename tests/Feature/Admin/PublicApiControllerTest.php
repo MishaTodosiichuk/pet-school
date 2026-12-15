@@ -40,11 +40,19 @@ class PublicApiControllerTest extends TestCase
 
     public function test_get_menu_returns_success_and_correct_structure(): void
     {
-        Menu::factory()->count(3)->create(['publish' => true]);
+        $root = Menu::factory()->create(['title' => 'Про заклад', 'slug' => 'pro-zaklad', 'publish' => true]);
+        Menu::factory()->create(['title' => 'Історія', 'slug' => 'istoriia', 'publish' => true, 'parent_id' => $root->id]);
+        Menu::factory()->create(['title' => 'Чернетка', 'slug' => 'chernetka', 'publish' => false, 'parent_id' => $root->id]);
+        Menu::factory()->create(['title' => 'Прихований', 'slug' => 'prykhovanyi', 'publish' => false]);
 
         $response = $this->getJson(route('get-menu'));
 
         $response->assertStatus(200);
+        $response->assertExactJson(['data' => [[
+            'title' => 'Про заклад',
+            'slug' => 'pro-zaklad',
+            'children' => [['title' => 'Історія', 'slug' => 'istoriia']],
+        ]]]);
     }
 
     public function test_get_news_returns_published_news(): void

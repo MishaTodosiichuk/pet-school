@@ -8,6 +8,8 @@ use App\Services\Feedback\FeedbackService;
 use App\Services\Feedback\FeedbackServiceInterface;
 use App\Services\Image\ImageService;
 use App\Services\Image\ImageServiceInterface;
+use App\Services\Menu\MenuService;
+use App\Services\Menu\MenuServiceInterface;
 use App\Services\SidebarService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
@@ -23,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ContactServiceInterface::class, ContactService::class);
         $this->app->singleton(FeedbackServiceInterface::class, FeedbackService::class);
         $this->app->singleton(ImageServiceInterface::class, ImageService::class);
+        $this->app->singleton(MenuServiceInterface::class, MenuService::class);
     }
 
     /**

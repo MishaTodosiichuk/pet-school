@@ -81,4 +81,70 @@ class AddUuidToPublicModelsTest extends TestCase
         $this->assertTrue(Str::isUuid($news->uuid));
         $this->assertTrue($news->getIncrementing());
     }
+
+    public function test_up_on_migrated_database_changes_nothing(): void
+    {
+        Storage::fake('public');
+        $news = News::factory()->create();
+        Storage::disk('public')->put("uploads/news/{$news->uuid}/photo.jpg", 'image');
+        $image = Image::factory()->create(['url' => "/storage/uploads/news/{$news->uuid}/photo.jpg"]);
+
+        $this->migration()->up();
+
+        $this->assertSame($news->uuid, $news->fresh()->uuid);
+        $this->assertSame("/storage/uploads/news/{$news->uuid}/photo.jpg", $image->fresh()->url);
+        Storage::disk('public')->assertExists("uploads/news/{$news->uuid}/photo.jpg");
+        $this->assertTrue(Schema::hasIndex('news', ['uuid'], 'unique'));
+    }
+
+    public function test_up_finishes_after_a_run_that_failed_halfway(): void
+    {
+        Storage::fake('public');
+        $migration = $this->migration();
+        $migration->down();
+
+        $newsId = DB::table('news')->insertGetId([
+            'title' => 'Новина', 'slug' => 'novyna', 'description' => 'Опис', 'publish' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $galleryId = DB::table('photo_galleries')->insertGetId([
+            'title' => 'Галерея', 'key' => 'main_slider', 'publish' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        // Попередній запуск: колонка лише в news, uuid уже видано, файл перенесено, але URL оновити не встиг
+        Schema::table('news', fn ($table) => $table->uuid('uuid')->nullable()->after('id'));
+        $uuid = (string) Str::uuid7();
+        DB::table('news')->where('id', $newsId)->update(['uuid' => $uuid]);
+        Storage::disk('public')->put("uploads/news/{$uuid}/photo.jpg", 'image');
+        $imageId = DB::table('images')->insertGetId([
+            'url' => "/storage/uploads/news/{$newsId}/photo.jpg", 'disk' => 'public',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $migration->up();
+
+        $this->assertSame($uuid, DB::table('news')->where('id', $newsId)->value('uuid'));
+        $this->assertTrue(Str::isUuid(DB::table('photo_galleries')->where('id', $galleryId)->value('uuid')));
+        $this->assertSame("/storage/uploads/news/{$uuid}/photo.jpg", DB::table('images')->where('id', $imageId)->value('url'));
+        Storage::disk('public')->assertExists("uploads/news/{$uuid}/photo.jpg");
+        foreach (['news', 'photo_galleries', 'page_blocks'] as $table) {
+            $this->assertTrue(Schema::hasIndex($table, ['uuid'], 'unique'), $table);
+        }
+    }
+
+    public function test_rerun_does_not_treat_uuid_folder_as_id_of_another_record(): void
+    {
+        Storage::fake('public');
+        // MySQL порівнює 19 = '0190…' як істину (числовий префікс рядка), тож без перевірки на цифри файли новини
+        // з UUID-текою переїхали б у теку новини з id 19
+        News::factory()->create(['id' => 19]);
+        $news = News::factory()->create(['uuid' => '01900000-0000-7000-8000-000000000000']);
+        Storage::disk('public')->put("uploads/news/{$news->uuid}/photo.jpg", 'image');
+        $image = Image::factory()->create(['url' => "/storage/uploads/news/{$news->uuid}/photo.jpg"]);
+
+        $this->migration()->up();
+
+        $this->assertSame("/storage/uploads/news/{$news->uuid}/photo.jpg", $image->fresh()->url);
+        Storage::disk('public')->assertExists("uploads/news/{$news->uuid}/photo.jpg");
+    }
 }

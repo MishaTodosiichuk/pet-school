@@ -55,4 +55,24 @@ class EmailVerificationTest extends TestCase
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
+
+    public function test_already_verified_email_is_not_verified_again(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()->subDay()]);
+        $verifiedAt = $user->email_verified_at;
+
+        Event::fake();
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->email)]
+        );
+
+        $this->actingAs($user)->get($verificationUrl)
+            ->assertRedirect(route('admin.home', absolute: false).'?verified=1');
+
+        Event::assertNotDispatched(Verified::class);
+        $this->assertEquals($verifiedAt, $user->fresh()->email_verified_at);
+    }
 }

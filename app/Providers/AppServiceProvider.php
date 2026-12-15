@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use App\Services\Contact\ContactService;
@@ -17,6 +19,8 @@ use App\Services\Page\PageServiceInterface;
 use App\Services\PhotoGallery\PhotoGalleryService;
 use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
 use App\Services\SidebarService;
+use App\Services\User\UserService;
+use App\Services\User\UserServiceInterface;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -35,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(NewsServiceInterface::class, NewsService::class);
         $this->app->singleton(PhotoGalleryServiceInterface::class, PhotoGalleryService::class);
         $this->app->singleton(PageServiceInterface::class, PageService::class);
+        $this->app->singleton(UserServiceInterface::class, UserService::class);
     }
 
     /**

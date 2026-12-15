@@ -7,7 +7,6 @@ namespace App\Services\Feedback;
 use App\Data\FeedbackData;
 use App\Models\Feedback;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Spatie\LaravelData\Data;
 
 interface FeedbackServiceInterface
 {
@@ -16,15 +15,9 @@ interface FeedbackServiceInterface
      */
     public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator;
 
-    /**
-     * @return FeedbackData
-     */
-    public function show(Feedback $feedback): Data;
+    public function show(Feedback $feedback): FeedbackData;
 
-    /**
-     * @return FeedbackData
-     */
-    public function create(FeedbackData $data): Data;
+    public function create(FeedbackData $data): FeedbackData;
 
     public function delete(Feedback $feedback): void;
 }

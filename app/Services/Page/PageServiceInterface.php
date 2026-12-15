@@ -4,14 +4,35 @@ declare(strict_types=1);
 
 namespace App\Services\Page;
 
-use App\Data\MenuData;
+use App\Data\OptionData;
 use App\Data\PageData;
 use App\Models\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Spatie\LaravelData\Data;
+use Illuminate\Support\Collection;
 
 interface PageServiceInterface
 {
+    /**
+     * Розширення документів, які можна прикріпити до блоку. Файл зберігається саме з таким розширенням, а не з
+     * угаданим за вмістом: docx/xlsx PHP часто розпізнає як application/zip.
+     */
+    public const BLOCK_FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
+
+    /**
+     * Фактичні MIME-типи цих документів за вмістом (finfo): pdf, doc/xls (зокрема контейнер CDFV2), docx/xlsx
+     * (application/zip — так часто розпізнаються справжні docx/xlsx). HTML, SVG і PHP сюди не входять.
+     */
+    public const BLOCK_FILE_MIME_TYPES = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.ms-excel',
+        'application/vnd.ms-office',
+        'application/CDFV2',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/zip',
+    ];
+
     /**
      * @return LengthAwarePaginator<int, PageData>
      */
@@ -19,32 +40,35 @@ interface PageServiceInterface
 
     /**
      * Сторінка з усіма її блоками (для форми редагування).
-     *
-     * @return PageData
      */
-    public function show(Page $page): Data;
+    public function show(Page $page): PageData;
 
     /**
      * Створює сторінку з динамічними блоками (дані блоків — як у формі: title, text, publish, sort_order, file).
      *
      * @param  list<array<string, mixed>>  $blocks
-     * @return PageData
      */
-    public function create(PageData $data, array $blocks = []): Data;
+    public function create(PageData $data, array $blocks = []): PageData;
 
     /**
      * Оновлює сторінку та її блоки: блок з id цієї сторінки оновлюється на місці (created_at і uuid не змінюються),
      * блок без id створюється, а прибрані блоки видаляються; файли прибраних або замінених блоків видаляються з диска.
      *
      * @param  list<array<string, mixed>>  $blocks
-     * @return PageData
      */
-    public function update(Page $page, PageData $data, array $blocks = []): Data;
+    public function update(Page $page, PageData $data, array $blocks = []): PageData;
 
     public function delete(Page $page): void;
 
     /**
-     * Пункт меню за слагом з його сторінкою й опублікованими блоками для сайту; 404, якщо пункту немає.
+     * Сторінки, які можна прив'язати до пункту меню.
+     *
+     * @return Collection<int, OptionData>
      */
-    public function getInfoByMenuSlug(string $slug): MenuData;
+    public function getOptions(): Collection;
+
+    /**
+     * Id сторінки, якщо вона існує (не видалена), інакше null.
+     */
+    public function findExistingId(?int $pageId): ?int;
 }

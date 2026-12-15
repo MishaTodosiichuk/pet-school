@@ -4,6 +4,7 @@ namespace App\Http\Requests\PhotoGallery;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRequest extends FormRequest
 {
@@ -26,7 +27,7 @@ class UpdateRequest extends FormRequest
 
         return [
             'title' => ['required', 'string', 'max:150', 'min:3'],
-            'key' => ['required', 'string', 'max:150', 'min:3', 'unique:photo_galleries,key,'.$galleryId],
+            'key' => ['required', 'string', 'max:150', 'min:3', Rule::unique('photo_galleries', 'key')->ignore($galleryId)],
             'publish' => ['nullable', 'boolean'],
 
             'images' => ['nullable', 'array'],

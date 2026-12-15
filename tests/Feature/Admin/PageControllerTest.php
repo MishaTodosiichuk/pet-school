@@ -4,13 +4,17 @@ namespace Tests\Feature\Admin;
 
 use App\Data\PageBlockData;
 use App\Data\PageData;
+use App\Http\Controllers\Admin\CrudActions;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\User;
 use App\Services\Page\PageService;
 use App\Services\Page\PageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use ZipArchive;
 
 class PageControllerTest extends TestCase
 {
@@ -54,7 +58,8 @@ class PageControllerTest extends TestCase
         $this->assertSame(['Перший блок', 'Другий блок'], $response->viewData('model')->blocks->pluck('title')->all());
         $this->assertContainsOnlyInstancesOf(PageBlockData::class, $response->viewData('model')->blocks);
         $response->assertSeeInOrder(['value="Перший блок"', 'value="Другий блок"'], false);
-        $response->assertSee('name="blocks[1][old_file]" value="page-blocks/b.pdf"', false);
+        $response->assertSee('href="'.Storage::url('page-blocks/b.pdf').'"', false);
+        $response->assertDontSee('[old_file]', false);
         $response->assertSee('name="blocks[0][id]" value="'.$first->id.'"', false);
         $response->assertSee('name="blocks[1][id]" value="'.$second->id.'"', false);
         $response->assertDontSee('name="blocks[__INDEX__][id]"', false);
@@ -79,7 +84,7 @@ class PageControllerTest extends TestCase
                 ['title' => 'Статут', 'text' => '<p>Текст статуту</p>', 'publish' => true],
                 ['title' => 'Кошторис', 'text' => '<p>Текст кошторису</p>'],
             ],
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.page.index'));
@@ -107,7 +112,7 @@ class PageControllerTest extends TestCase
                 ['id' => $kept->id, 'title' => 'Наявний блок, оновлений', 'publish' => true, 'sort_order' => 0],
                 ['title' => 'Новий блок', 'text' => '<p>Оновлений текст</p>', 'publish' => true, 'sort_order' => 1],
             ],
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.page.index'));
@@ -126,7 +131,7 @@ class PageControllerTest extends TestCase
 
         $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
             'title' => 'Сторінка без блоків',
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ])->assertSessionHasNoErrors();
 
         $this->assertSame(0, $page->blocks()->count());
@@ -136,7 +141,7 @@ class PageControllerTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->post(route('admin.page.store'), [
             'title' => '',
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertSessionHasErrors('title');
@@ -175,5 +180,133 @@ class PageControllerTest extends TestCase
         $this->post(route('admin.page.store'), ['title' => 'Гостьова сторінка'])->assertRedirect('/login');
 
         $this->assertDatabaseCount('pages', 0);
+    }
+
+    /**
+     * Справжній завантажений файл: фейки UploadedFile::fake() визначають MIME за іменем, а перевірка йде за вмістом.
+     */
+    private function uploadedFileWithContent(string $clientName, string $content): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'page-block-');
+        file_put_contents($path, $content);
+
+        return new UploadedFile($path, $clientName, null, null, true);
+    }
+
+    /**
+     * Документ .docx, який finfo розпізнає як application/zip (так буває зі справжніми docx/xlsx: залежить від того,
+     * як програма запакувала архів).
+     */
+    private function docxDetectedAsZip(): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'page-block-');
+
+        $zip = new ZipArchive;
+        $zip->open($path, ZipArchive::OVERWRITE);
+        $zip->addFromString('docProps/app.xml', '<Properties/>');
+        $zip->close();
+
+        return new UploadedFile($path, 'statut.docx', null, null, true);
+    }
+
+    public function test_create_form_is_shown_again_with_entered_blocks_after_validation_error(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.create'))
+            ->followingRedirects()
+            ->post(route('admin.page.store'), [
+                'title' => 'ab',
+                'blocks' => [['title' => 'Статут', 'publish' => '1', 'sort_order' => '0']],
+                'redirect_after' => 'save',
+            ]);
+
+        $response->assertOk();
+        $response->assertSee('value="Статут"', false);
+        $response->assertDontSee('name="blocks[0][id]"', false);
+        $this->assertDatabaseCount('pages', 0);
+    }
+
+    public function test_edit_form_keeps_block_ids_and_new_blocks_after_validation_error(): void
+    {
+        $page = Page::factory()->create();
+        $kept = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Наявний', 'sort_order' => 0]);
+
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), [
+                'title' => 'ab',
+                'blocks' => [
+                    ['id' => $kept->id, 'title' => 'Наявний', 'sort_order' => '0'],
+                    ['title' => 'Новий', 'sort_order' => '1'],
+                ],
+                'redirect_after' => 'save',
+            ]);
+
+        $response->assertOk();
+        $response->assertSee('name="blocks[0][id]" value="'.$kept->id.'"', false);
+        $response->assertSee('value="Новий"', false);
+        $response->assertDontSee('name="blocks[1][id]"', false);
+    }
+
+    public function test_block_file_with_html_or_svg_content_named_as_document_is_rejected(): void
+    {
+        Storage::fake('public');
+
+        foreach ([
+            '<html><body><script>alert(document.domain)</script></body></html>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+        ] as $content) {
+            $this->actingAs($this->admin)->post(route('admin.page.store'), [
+                'title' => 'Документи',
+                'blocks' => [['title' => 'Статут', 'file' => $this->uploadedFileWithContent('statut.pdf', $content)]],
+                'redirect_after' => 'save',
+            ])->assertSessionHasErrors('blocks.0.file');
+        }
+
+        $this->assertDatabaseCount('pages', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_block_documents_are_accepted_and_stored_with_their_own_extension(): void
+    {
+        Storage::fake('public');
+
+        $docx = $this->docxDetectedAsZip();
+        $this->assertSame('application/zip', $docx->getMimeType());
+
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => [
+                ['title' => 'PDF', 'file' => $this->uploadedFileWithContent('statut.pdf', "%PDF-1.4\n%%EOF")],
+                ['title' => 'DOCX', 'file' => $docx],
+            ],
+            'redirect_after' => 'save',
+        ])->assertSessionHasNoErrors();
+
+        $files = Page::query()->firstOrFail()->blocks()->pluck('file', 'title');
+
+        $this->assertStringEndsWith('.pdf', $files['PDF']);
+        $this->assertStringEndsWith('.docx', $files['DOCX']);
+        Storage::disk('public')->assertExists([$files['PDF'], $files['DOCX']]);
+    }
+
+    public function test_update_rejects_the_same_block_id_twice(): void
+    {
+        $page = Page::factory()->create();
+        $first = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Перший']);
+        $second = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Другий']);
+
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
+            'title' => $page->title,
+            'blocks' => [
+                ['id' => $first->id, 'title' => 'Перший'],
+                ['id' => $first->id, 'title' => 'Підмінений'],
+            ],
+            'redirect_after' => 'save',
+        ])->assertSessionHasErrors(['blocks.0.id', 'blocks.1.id']);
+
+        $this->assertSame('Перший', $first->fresh()->title);
+        $this->assertNotNull($second->fresh());
     }
 }

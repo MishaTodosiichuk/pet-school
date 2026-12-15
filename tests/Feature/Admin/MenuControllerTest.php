@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Data\MenuData;
+use App\Http\Controllers\Admin\CrudActions;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\User;
@@ -132,7 +133,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => $page->id,
             'publish' => true,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -165,7 +166,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => $parentMenu->id,
             'page_id' => $page->id,
             'publish' => true,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -185,7 +186,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => null,
             'publish' => true,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -212,7 +213,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => $page->id,
             'publish' => false,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));

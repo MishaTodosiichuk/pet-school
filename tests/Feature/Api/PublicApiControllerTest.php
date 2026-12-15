@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Admin;
+namespace Tests\Feature\Api;
 
 use App\Models\Contact;
 use App\Models\Feedback;
@@ -11,7 +11,6 @@ use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -121,41 +120,19 @@ class PublicApiControllerTest extends TestCase
         $response->assertStatus(404);
     }
 
-    public function test_increment_news_views_updates_database_and_uses_cache(): void
-    {
-        Cache::spy();
-
-        $news = $this->createNewsWithRelations([
-            'slug' => 'test-news-views',
-            'views_count' => 0,
-        ]);
-
-        $response = $this->postJson("/api/news/{$news->slug}/views");
-
-        $response->assertStatus(200);
-        $response->assertJson(['status' => '200']);
-        $this->assertEquals(1, $news->fresh()->views_count);
-
-        $cacheKey = 'viewed_news_'.$news->id.'_127.0.0.1';
-        Cache::shouldReceive('has')->with($cacheKey)->andReturn(true);
-
-        $this->postJson("/api/news/{$news->slug}/views");
-        $this->assertEquals(1, $news->fresh()->views_count);
-    }
-
     public function test_repeated_view_from_same_ip_is_counted_again_only_after_a_day(): void
     {
         $news = $this->createNewsWithRelations(['slug' => 'daily-views', 'views_count' => 0]);
 
-        $this->postJson("/api/news/{$news->slug}/views")->assertOk();
+        $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
         $this->assertSame(1, $news->fresh()->views_count);
 
         $this->travel(23)->hours();
-        $this->postJson("/api/news/{$news->slug}/views")->assertOk();
+        $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
         $this->assertSame(1, $news->fresh()->views_count);
 
         $this->travel(2)->hours();
-        $this->postJson("/api/news/{$news->slug}/views")->assertOk();
+        $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
         $this->assertSame(2, $news->fresh()->views_count);
     }
 
@@ -241,13 +218,16 @@ class PublicApiControllerTest extends TestCase
         );
     }
 
-    public function test_get_random_images_returns_success(): void
+    public function test_get_random_images_returns_ten_distinct_images(): void
     {
-        Image::factory()->count(5)->create();
+        Image::factory()->count(12)->create();
 
         $response = $this->getJson(route('get-random-images'));
 
-        $response->assertStatus(200);
+        $response->assertOk();
+        $response->assertJsonCount(10, 'data');
+        $response->assertJsonStructure(['data' => ['*' => ['url', 'alt', 'width', 'height']]]);
+        $this->assertCount(10, array_unique(array_column($response->json('data'), 'url')));
     }
 
     public function test_store_contact_feedback_saves_data_and_validates(): void

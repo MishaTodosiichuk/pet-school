@@ -27,5 +27,3 @@ Route::get('random-images', [ImageController::class, 'getRandomImage'])->name('g
 Route::post('contact-feedback', [StoreFeedbackController::class, 'storeFeedback'])->name('contact-feedback');
 
 Route::get('page-info-by-slug/{slug}', [PageController::class, 'getPageInfoBySlug'])->name('get-page-info-by-slug');
-
-Route::middleware('auth:sanctum')->group(function () {});

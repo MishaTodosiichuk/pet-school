@@ -7,6 +7,8 @@ namespace App\Services\Contact;
 use App\Data\ContactData;
 use App\Repositories\ContactRepository;
 use App\Services\BaseService;
+use Illuminate\Database\Eloquent\Model;
+use Spatie\LaravelData\Data;
 
 class ContactService extends BaseService implements ContactServiceInterface
 {
@@ -18,6 +20,17 @@ class ContactService extends BaseService implements ContactServiceInterface
     protected function dataClass(): string
     {
         return ContactData::class;
+    }
+
+    // Базові CRUD-методи перевизначено лише заради конкретного типу повернення: PHP перевіряє, що віддається ContactData.
+    public function show(Model $model): ContactData
+    {
+        return parent::show($model);
+    }
+
+    public function update(Model $model, Data $data): ContactData
+    {
+        return parent::update($model, $data);
     }
 
     public function getInstitutionContact(): ?ContactData

@@ -7,7 +7,6 @@ namespace App\Services\Contact;
 use App\Data\ContactData;
 use App\Models\Contact;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Spatie\LaravelData\Data;
 
 interface ContactServiceInterface
 {
@@ -16,15 +15,9 @@ interface ContactServiceInterface
      */
     public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator;
 
-    /**
-     * @return ContactData
-     */
-    public function show(Contact $contact): Data;
+    public function show(Contact $contact): ContactData;
 
-    /**
-     * @return ContactData
-     */
-    public function update(Contact $contact, ContactData $data): Data;
+    public function update(Contact $contact, ContactData $data): ContactData;
 
     /**
      * Контактна картка закладу для публічного сайту (у закладу один запис контактів).

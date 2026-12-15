@@ -31,6 +31,15 @@ class ImageRepository extends BaseRepository
      */
     public function syncToOwner(News|PhotoGallery $owner, array $imageIds): void
     {
-        $owner->images()->sync($imageIds);
+        if ($owner instanceof News) {
+            $owner->images()->sync($imageIds);
+
+            return;
+        }
+
+        // Галерея показує зображення за pivot sort_order: позиція в списку і є порядок
+        $owner->images()->sync(
+            collect($imageIds)->values()->mapWithKeys(fn (int $id, int $position) => [$id => ['sort_order' => $position]])->all()
+        );
     }
 }

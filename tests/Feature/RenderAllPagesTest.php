@@ -2,73 +2,34 @@
 
 namespace Tests\Feature;
 
-use App\Models\Menu;
 use App\Models\News;
-use App\Models\Page;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Публічні сторінки рендерить Vue: Laravel на будь-яку адресу віддає оболонку SPA (welcome), а дані сторінки
+ * приходять з API і перевіряються в PublicApiControllerTest. Тут перевіряється лише сама оболонка.
+ */
 class RenderAllPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_render_home(): void
+    public function test_public_addresses_are_served_by_spa_shell(): void
     {
-        $response = $this->get('/');
-
-        $response->assertStatus(200);
+        foreach (['/', '/news', '/news/any-slug', '/gallery', '/contacts', '/page/any-slug'] as $path) {
+            $this->get($path)
+                ->assertOk()
+                ->assertViewIs('welcome')
+                ->assertSee('<body id="app">', false);
+        }
     }
 
-    public function test_render_news(): void
+    public function test_spa_shell_does_not_swallow_api_routes(): void
     {
-        News::factory()->create(['publish' => true]);
+        $news = News::factory()->create(['slug' => 'draft-news', 'publish' => false]);
 
-        $response = $this->get('/news');
+        $this->get("/news/{$news->slug}")->assertOk()->assertViewIs('welcome');
 
-        $response->assertStatus(200);
-    }
-
-    public function test_render_news_show(): void
-    {
-        $slug = 'test-news-slug';
-
-        News::factory()->create([
-            'slug' => $slug,
-            'publish' => true,
-        ]);
-
-        $response = $this->get("/news/{$slug}");
-
-        $response->assertStatus(200);
-    }
-
-    public function test_render_gallery(): void
-    {
-        $response = $this->get('/gallery');
-
-        $response->assertStatus(200);
-    }
-
-    public function test_render_contacts(): void
-    {
-        $response = $this->get('/contacts');
-
-        $response->assertStatus(200);
-    }
-
-    public function test_render_page_info(): void
-    {
-        $menuSlug = 'about-us';
-
-        $page = Page::factory()->create();
-        Menu::factory()->create([
-            'slug' => $menuSlug,
-            'page_id' => $page->id,
-            'publish' => true,
-        ]);
-
-        $response = $this->get("/page/{$menuSlug}");
-
-        $response->assertStatus(200);
+        $this->getJson(route('get.show.news', ['slug' => $news->slug]))->assertNotFound();
     }
 }

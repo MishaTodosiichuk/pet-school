@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Managers;
 
 use Spatie\LaravelData\Data;
@@ -36,28 +38,28 @@ class IntegrateManagerFeedback extends BaseIntegrateManager
             'name' => [
                 'type' => 'string',
                 'label' => 'ПІБ',
-                'placeholder' => 'Введіть код',
+                'placeholder' => 'Введіть ПІБ',
                 'column' => 'full',
                 'value' => old('name', data_get($model, 'name')),
             ],
             'email' => [
                 'type' => 'string',
                 'label' => 'Електронна адреса',
-                'placeholder' => 'Введіть поштовий індекс',
+                'placeholder' => 'Введіть електронну адресу',
                 'column' => 'full',
                 'value' => old('email', data_get($model, 'email')),
             ],
             'phone' => [
                 'type' => 'string',
                 'label' => 'Телефон',
-                'placeholder' => 'Введіть адресу',
+                'placeholder' => 'Введіть телефон',
                 'column' => 'full',
                 'value' => old('phone', data_get($model, 'phone')),
             ],
             'message' => [
                 'type' => 'string',
                 'label' => 'Повідомлення',
-                'placeholder' => 'Введіть графік роботи',
+                'placeholder' => 'Введіть повідомлення',
                 'column' => 'full',
                 'value' => old('message', data_get($model, 'message')),
             ],

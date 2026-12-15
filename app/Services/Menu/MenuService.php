@@ -8,9 +8,9 @@ use App\Data\MenuData;
 use App\Data\OptionData;
 use App\Models\Menu;
 use App\Repositories\MenuRepository;
-use App\Repositories\PageRepository;
 use App\Services\BaseService;
 use App\Services\Concerns\GeneratesSlugFromTitle;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Data;
 
@@ -20,7 +20,6 @@ class MenuService extends BaseService implements MenuServiceInterface
 
     public function __construct(
         private readonly MenuRepository $menuRepository,
-        private readonly PageRepository $pageRepository,
     ) {
         parent::__construct($menuRepository);
     }
@@ -28,6 +27,22 @@ class MenuService extends BaseService implements MenuServiceInterface
     protected function dataClass(): string
     {
         return MenuData::class;
+    }
+
+    // Базові CRUD-методи перевизначено лише заради конкретного типу повернення: PHP перевіряє, що віддається MenuData.
+    public function show(Model $model): MenuData
+    {
+        return parent::show($model);
+    }
+
+    public function create(Data $data): MenuData
+    {
+        return parent::create($data);
+    }
+
+    public function update(Model $model, Data $data): MenuData
+    {
+        return parent::update($model, $data);
     }
 
     protected function attributes(Data $data): array
@@ -51,19 +66,8 @@ class MenuService extends BaseService implements MenuServiceInterface
             ->toBase();
     }
 
-    public function getPageOptions(): Collection
+    public function getWithPublishedPageBySlug(string $slug): MenuData
     {
-        return $this->pageRepository->all(['id', 'title'])
-            ->map(fn ($page) => new OptionData(id: $page->id, display_name: "{$page->id} | {$page->title}"))
-            ->toBase();
-    }
-
-    public function findLinkedPageId(Menu $menu): ?int
-    {
-        if ($menu->page_id === null) {
-            return null;
-        }
-
-        return $this->pageRepository->find($menu->page_id)?->id;
+        return MenuData::from($this->menuRepository->findBySlugWithPublishedPageBlocksOrFail($slug));
     }
 }

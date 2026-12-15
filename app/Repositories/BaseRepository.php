@@ -41,11 +41,25 @@ abstract class BaseRepository
         if (! empty($search)) {
             $query->where(function (Builder $query) use ($search) {
                 foreach ($this->searchableColumns() as $column) {
+                    // id — ціле число: шукаємо точний збіг і лише за числовим запитом (LIKE по integer не переноситься між СУБД)
+                    if ($column === 'id') {
+                        if (ctype_digit($search)) {
+                            $query->orWhere('id', (int) $search);
+                        }
+
+                        continue;
+                    }
+
                     $query->orWhere($column, 'LIKE', "%{$search}%");
                 }
             });
-        } elseif (method_exists($query->getModel(), 'defaultOrder')) {
+        }
+
+        // Дерево меню (nestedset) — у своєму порядку; решта списків — за id, щоб пагінація була стабільною
+        if (empty($search) && method_exists($query->getModel(), 'defaultOrder')) {
             $query->defaultOrder();
+        } else {
+            $query->orderBy('id');
         }
 
         return $query->paginate($perPage)->withQueryString();

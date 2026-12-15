@@ -38,7 +38,9 @@ class ImageService extends BaseService implements ImageServiceInterface
         $directory = "uploads/{$owner->getTable()}/{$owner->uuid}";
 
         foreach ($uploads as $file) {
-            $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+            // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем x.html
+            // інакше ліг би як .html і відкривався б на домені сайту.
+            $filename = Str::uuid().'.'.$file->extension();
 
             Storage::disk('public')->putFileAs($directory, $file, $filename);
 

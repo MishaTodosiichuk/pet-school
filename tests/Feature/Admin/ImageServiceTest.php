@@ -135,4 +135,23 @@ class ImageServiceTest extends TestCase
         $this->assertInstanceOf(ImageService::class, $this->imageService);
         $this->assertSame($this->imageService, app(ImageServiceInterface::class));
     }
+
+    public function test_uploaded_image_extension_comes_from_its_content_not_from_client_name(): void
+    {
+        Storage::fake('public');
+
+        $news = News::factory()->create();
+
+        // Справжній PNG: фейк UploadedFile::fake()->image() визначав би тип за іменем x.html.
+        $path = tempnam(sys_get_temp_dir(), 'image-');
+        imagepng(imagecreatetruecolor(4, 4), $path);
+        file_put_contents($path, '<script>alert(document.domain)</script>', FILE_APPEND);
+
+        $this->imageService->syncImages($news, [], [new UploadedFile($path, 'x.html', null, null, true)]);
+
+        $image = $news->fresh()->images->sole();
+
+        $this->assertStringEndsWith('.png', $image->url);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $image->url));
+    }
 }

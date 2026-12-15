@@ -8,7 +8,6 @@ use App\Data\PhotoGalleryData;
 use App\Models\PhotoGallery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
-use Spatie\LaravelData\Data;
 
 interface PhotoGalleryServiceInterface
 {
@@ -29,26 +28,22 @@ interface PhotoGalleryServiceInterface
 
     /**
      * Галерея з її зображеннями (для форми редагування).
-     *
-     * @return PhotoGalleryData
      */
-    public function show(PhotoGallery $gallery): Data;
+    public function show(PhotoGallery $gallery): PhotoGalleryData;
 
     /**
      * Створює галерею й прив'язує до неї вибрані наявні та нові завантажені зображення в заданому порядку.
      *
      * @param  list<int>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
-     * @return PhotoGalleryData
      */
-    public function create(PhotoGalleryData $data, array $keptImageIds = [], array $uploads = []): Data;
+    public function create(PhotoGalleryData $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData;
 
     /**
      * @param  list<int>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
-     * @return PhotoGalleryData
      */
-    public function update(PhotoGallery $gallery, PhotoGalleryData $data, array $keptImageIds = [], array $uploads = []): Data;
+    public function update(PhotoGallery $gallery, PhotoGalleryData $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData;
 
     public function delete(PhotoGallery $gallery): void;
 

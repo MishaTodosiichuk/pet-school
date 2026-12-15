@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
 use App\Data\MenuData;
@@ -12,6 +14,7 @@ use App\Http\Requests\UpdatePublishRequest;
 use App\Managers\IntegrateManagerMenu;
 use App\Models\Menu;
 use App\Services\Menu\MenuServiceInterface;
+use App\Services\Page\PageServiceInterface;
 
 class MenuController extends Controller
 {
@@ -19,6 +22,7 @@ class MenuController extends Controller
 
     public function __construct(
         public MenuServiceInterface $menuService,
+        public PageServiceInterface $pageService,
         public IntegrateManagerMenu $integrateManagerMenu
     ) {}
 
@@ -62,8 +66,8 @@ class MenuController extends Controller
      */
     public function edit(Menu $menu)
     {
-        $pageId = $this->menuService->findLinkedPageId($menu);
         $menu = $this->menuService->show($menu);
+        $pageId = $this->pageService->findExistingId($menu->page_id);
         $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs('edit', $menu);
 
         $formConfig = $this->integrateManagerMenu->getFormConfig('patch', $menu);

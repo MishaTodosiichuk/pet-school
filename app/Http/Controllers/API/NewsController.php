@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -8,9 +10,9 @@ use App\Http\Resources\NewsItemResource;
 use App\Http\Resources\NewsResource;
 use App\Models\News;
 use App\Services\News\NewsServiceInterface;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 
 class NewsController extends Controller
 {
@@ -29,10 +31,10 @@ class NewsController extends Controller
         return new NewsItemResource($this->newsService->getPublishedBySlug($slug));
     }
 
-    public function incrementViews(Request $request, News $news): JsonResponse
+    public function incrementViews(Request $request, News $news): Response
     {
         $this->newsService->registerView($news, $request->ip());
 
-        return response()->json(['status' => '200']);
+        return response()->noContent();
     }
 }

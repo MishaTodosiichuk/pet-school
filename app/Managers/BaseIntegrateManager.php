@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Managers;
 
-use App\Http\Controllers\Admin\Concerns\CrudActions;
+use App\Http\Controllers\Admin\CrudActions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Data;
@@ -174,9 +176,7 @@ abstract class BaseIntegrateManager
             'actions' => $this->getFormActions(),
             'fields' => $this->getFields($model),
             'dynamicFields' => $this->getDynamicFields($model),
-            'dynamicRelation' => method_exists($this, 'getDynamicRelation')
-                ? $this->getDynamicRelation()
-                : null,
+            'dynamicRelation' => $this->getDynamicRelation(),
         ];
     }
 

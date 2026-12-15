@@ -43,12 +43,12 @@ class NewsService extends BaseService implements NewsServiceInterface
         return $this->withSlugFromTitle($data->toArray());
     }
 
-    public function show(Model $model): Data
+    public function show(Model $model): NewsData
     {
         return NewsData::from($this->newsRepository->withImages($model));
     }
 
-    public function create(Data $data, array $keptImageIds = [], array $uploads = []): Data
+    public function create(Data $data, array $keptImageIds = [], array $uploads = []): NewsData
     {
         $news = $this->newsRepository->create($this->attributes($data));
 
@@ -57,7 +57,7 @@ class NewsService extends BaseService implements NewsServiceInterface
         return NewsData::from($news);
     }
 
-    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): Data
+    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): NewsData
     {
         $news = $this->newsRepository->update($model, $this->attributes($data));
 
@@ -90,9 +90,10 @@ class NewsService extends BaseService implements NewsServiceInterface
 
         $key = "viewed_news_{$news->id}_{$ip}";
 
-        if (! Cache::has($key)) {
+        // add() кладе ключ, лише якщо його ще немає, і робить це атомарно: два одночасні запити з однієї IP
+        // не зарахують два перегляди
+        if (Cache::add($key, true, now()->addHours(self::VIEW_COOLDOWN_HOURS))) {
             $this->newsRepository->incrementViews($news);
-            Cache::put($key, true, now()->addHours(self::VIEW_COOLDOWN_HOURS));
         }
     }
 }

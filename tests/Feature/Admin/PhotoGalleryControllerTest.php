@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Data\PhotoGalleryData;
+use App\Http\Controllers\Admin\CrudActions;
 use App\Models\Image;
 use App\Models\PhotoGallery;
 use App\Models\User;
@@ -63,7 +64,7 @@ class PhotoGalleryControllerTest extends TestCase
         $response = $this->actingAs($this->admin)->post(route('admin.gallery.store'), [
             'title' => 'Home Slider',
             'key' => 'home_slider',
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.gallery.index'));
@@ -84,7 +85,7 @@ class PhotoGalleryControllerTest extends TestCase
         $response = $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery->id), [
             'title' => 'New Gallery',
             'key' => 'new_key',
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.gallery.index'));
@@ -122,7 +123,7 @@ class PhotoGalleryControllerTest extends TestCase
             'title' => 'Gallery with images',
             'key' => 'event_gallery',
             'images_uploads' => $files,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.gallery.index'));
@@ -191,7 +192,7 @@ class PhotoGalleryControllerTest extends TestCase
             'title' => 'Sorted Gallery',
             'key' => 'sorted_gallery',
             'images' => [$image2->id, $image1->id],
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $gallery = PhotoGallery::query()->where('key', 'sorted_gallery')->first();
@@ -225,7 +226,7 @@ class PhotoGalleryControllerTest extends TestCase
             'key' => $gallery->key,
             'images' => [$image2->id],
             'images_uploads' => [$newFile],
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.gallery.index'));
@@ -313,5 +314,39 @@ class PhotoGalleryControllerTest extends TestCase
         $this->get(route('admin.gallery.edit', $gallery->id))->assertRedirect('/login');
         $this->post(route('admin.gallery.store'), [])->assertRedirect('/login');
         $this->delete(route('admin.gallery.destroy', $gallery->id))->assertRedirect('/login');
+    }
+
+    public function test_gallery_keeps_images_in_submitted_order(): void
+    {
+        $gallery = PhotoGallery::factory()->create();
+        [$a, $b, $c] = Image::factory()->count(3)->create()->all();
+        $gallery->images()->attach([$a->id, $b->id, $c->id]);
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery), [
+            'title' => $gallery->title,
+            'key' => $gallery->key,
+            'images' => [$c->id, $a->id, $b->id],
+            'redirect_after' => CrudActions::SAVE,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame([$c->id, $a->id, $b->id], $gallery->fresh()->images->pluck('id')->all());
+        $this->assertSame(
+            [$c->id => 0, $a->id => 1, $b->id => 2],
+            $gallery->fresh()->images->mapWithKeys(fn (Image $image) => [$image->id => $image->pivot->sort_order])->all()
+        );
+    }
+
+    public function test_gallery_can_be_saved_with_its_own_key(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['key' => 'main_slider']);
+        PhotoGallery::factory()->create(['key' => 'page_gallery']);
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery), [
+            'title' => 'Слайдер', 'key' => 'main_slider', 'redirect_after' => CrudActions::SAVE,
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery), [
+            'title' => 'Слайдер', 'key' => 'page_gallery', 'redirect_after' => CrudActions::SAVE,
+        ])->assertSessionHasErrors('key');
     }
 }

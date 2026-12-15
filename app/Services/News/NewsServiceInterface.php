@@ -8,7 +8,6 @@ use App\Data\NewsData;
 use App\Models\News;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
-use Spatie\LaravelData\Data;
 
 interface NewsServiceInterface
 {
@@ -19,26 +18,22 @@ interface NewsServiceInterface
 
     /**
      * Новина з її зображеннями (для форми редагування).
-     *
-     * @return NewsData
      */
-    public function show(News $news): Data;
+    public function show(News $news): NewsData;
 
     /**
      * Створює новину й прив'язує до неї вибрані наявні та нові завантажені зображення.
      *
      * @param  list<int>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
-     * @return NewsData
      */
-    public function create(NewsData $data, array $keptImageIds = [], array $uploads = []): Data;
+    public function create(NewsData $data, array $keptImageIds = [], array $uploads = []): NewsData;
 
     /**
      * @param  list<int>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
-     * @return NewsData
      */
-    public function update(News $news, NewsData $data, array $keptImageIds = [], array $uploads = []): Data;
+    public function update(News $news, NewsData $data, array $keptImageIds = [], array $uploads = []): NewsData;
 
     public function delete(News $news): void;
 

@@ -40,7 +40,7 @@ class MenuRepository extends BaseRepository
     {
         return $this->query()
             ->where('slug', $slug)
-            ->with(['page.blocks' => fn ($query) => $query->published()->orderBy('sort_order')])
+            ->with(['page.blocks' => fn ($query) => $query->published()])
             ->firstOrFail();
     }
 

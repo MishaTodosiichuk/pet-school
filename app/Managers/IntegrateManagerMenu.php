@@ -1,15 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Managers;
 
 use App\Data\OptionData;
 use App\Services\Menu\MenuServiceInterface;
+use App\Services\Page\PageServiceInterface;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerMenu extends BaseIntegrateManager
 {
-    public function __construct(private readonly MenuServiceInterface $menuService) {}
+    public function __construct(
+        private readonly MenuServiceInterface $menuService,
+        private readonly PageServiceInterface $pageService,
+    ) {}
 
     public function getModuleName(): string
     {
@@ -65,7 +71,7 @@ class IntegrateManagerMenu extends BaseIntegrateManager
                 'page_id',
                 'Сторінка',
                 data_get($model, 'page_id'),
-                $this->menuService->getPageOptions(),
+                $this->pageService->getOptions(),
             ),
 
             'publish' => [

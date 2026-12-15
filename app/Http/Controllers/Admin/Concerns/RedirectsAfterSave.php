@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Concerns;
 
+use App\Http\Controllers\Admin\CrudActions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -12,8 +13,12 @@ use Illuminate\Support\Facades\Route;
  */
 trait RedirectsAfterSave
 {
-    protected function redirectAfterSave(?string $action, string $routePrefix, int $id): RedirectResponse
+    /**
+     * @param  mixed  $action  значення redirect_after з запиту; не рядок (масив тощо) — як невідома дія
+     */
+    protected function redirectAfterSave(mixed $action, string $routePrefix, int $id): RedirectResponse
     {
+        $action = is_string($action) ? $action : null;
         $createRoute = "{$routePrefix}.create";
 
         return match (true) {

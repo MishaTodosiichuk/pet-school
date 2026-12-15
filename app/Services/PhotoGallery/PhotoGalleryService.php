@@ -25,12 +25,12 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
         return PhotoGalleryData::class;
     }
 
-    public function show(Model $model): Data
+    public function show(Model $model): PhotoGalleryData
     {
         return PhotoGalleryData::from($this->photoGalleryRepository->withImages($model));
     }
 
-    public function create(Data $data, array $keptImageIds = [], array $uploads = []): Data
+    public function create(Data $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData
     {
         $gallery = $this->photoGalleryRepository->create($this->attributes($data));
 
@@ -39,7 +39,7 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
         return PhotoGalleryData::from($gallery);
     }
 
-    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): Data
+    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData
     {
         $gallery = $this->photoGalleryRepository->update($model, $this->attributes($data));
 

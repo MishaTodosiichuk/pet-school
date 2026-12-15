@@ -28,7 +28,7 @@ class PageServiceTest extends TestCase
         Storage::fake('public');
 
         $page = Page::factory()->create();
-        $file = UploadedFile::fake()->image('block_image.jpg');
+        $file = UploadedFile::fake()->create('statut.pdf', 10, 'application/pdf');
 
         $data = [
             'blocks' => [
@@ -150,7 +150,7 @@ class PageServiceTest extends TestCase
             'sort_order' => 0,
         ]);
 
-        $newFile = UploadedFile::fake()->image('fresh_load.png');
+        $newFile = UploadedFile::fake()->create('fresh_load.pdf', 10, 'application/pdf');
         $data = [
             'blocks' => [
                 [
@@ -273,5 +273,82 @@ class PageServiceTest extends TestCase
         ]);
 
         $this->assertSame([null, null], $page->blocks()->pluck('file')->all());
+    }
+
+    public function test_uploaded_block_file_is_stored_with_its_document_extension(): void
+    {
+        Storage::fake('public');
+
+        $page = Page::factory()->create();
+
+        $this->saveBlocks($page, [
+            ['title' => 'Кошторис', 'file' => UploadedFile::fake()->create('koshtorys.XLSX', 10), 'publish' => true],
+        ]);
+
+        $file = $page->blocks()->value('file');
+
+        $this->assertStringStartsWith('page-blocks/', $file);
+        $this->assertStringEndsWith('.xlsx', $file);
+        Storage::disk('public')->assertExists($file);
+    }
+
+    public function test_block_file_with_not_allowed_extension_is_not_stored(): void
+    {
+        Storage::fake('public');
+
+        $page = Page::factory()->create();
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->saveBlocks($page, [
+            ['title' => 'Сторінка', 'file' => UploadedFile::fake()->create('page.html', 1), 'publish' => true],
+        ]);
+    }
+
+    public function test_failed_update_keeps_page_blocks_and_files_unchanged(): void
+    {
+        Storage::fake('public');
+
+        $page = Page::factory()->create(['title' => 'Стара назва']);
+        Storage::disk('public')->put('page-blocks/a.pdf', 'a');
+        Storage::disk('public')->put('page-blocks/b.pdf', 'b');
+        $replaced = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'A', 'file' => 'page-blocks/a.pdf']);
+        $removed = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'B', 'file' => 'page-blocks/b.pdf']);
+
+        // Збій на останньому кроці: новий блок не вдається створити
+        PageBlock::creating(fn () => throw new \RuntimeException('Збій бази'));
+
+        try {
+            app(PageServiceInterface::class)->update($page, PageData::from(['title' => 'Нова назва']), [
+                ['id' => $replaced->id, 'title' => 'A змінений', 'file' => UploadedFile::fake()->create('new.pdf', 10)],
+                ['title' => 'Новий блок'],
+            ]);
+            $this->fail('Очікувався виняток');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Збій бази', $exception->getMessage());
+        }
+
+        $this->assertSame('Стара назва', $page->fresh()->title);
+        $this->assertSame(['A' => 'page-blocks/a.pdf', 'B' => 'page-blocks/b.pdf'], $page->blocks()->orderBy('title')->pluck('file', 'title')->all());
+        $this->assertNotNull($removed->fresh());
+        $this->assertEqualsCanonicalizing(['page-blocks/a.pdf', 'page-blocks/b.pdf'], Storage::disk('public')->allFiles());
+    }
+
+    public function test_failed_create_leaves_no_page_and_no_files(): void
+    {
+        Storage::fake('public');
+
+        PageBlock::creating(fn () => throw new \RuntimeException('Збій бази'));
+
+        try {
+            app(PageServiceInterface::class)->create(PageData::from(['title' => 'Документи']), [
+                ['title' => 'Статут', 'file' => UploadedFile::fake()->create('statut.pdf', 10)],
+            ]);
+            $this->fail('Очікувався виняток');
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertDatabaseCount('pages', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 }

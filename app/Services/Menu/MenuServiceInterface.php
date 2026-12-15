@@ -9,7 +9,6 @@ use App\Data\OptionData;
 use App\Models\Menu;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Spatie\LaravelData\Data;
 
 interface MenuServiceInterface
 {
@@ -18,20 +17,11 @@ interface MenuServiceInterface
      */
     public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator;
 
-    /**
-     * @return MenuData
-     */
-    public function show(Menu $menu): Data;
+    public function show(Menu $menu): MenuData;
 
-    /**
-     * @return MenuData
-     */
-    public function create(MenuData $data): Data;
+    public function create(MenuData $data): MenuData;
 
-    /**
-     * @return MenuData
-     */
-    public function update(Menu $menu, MenuData $data): Data;
+    public function update(Menu $menu, MenuData $data): MenuData;
 
     public function delete(Menu $menu): void;
 
@@ -52,14 +42,7 @@ interface MenuServiceInterface
     public function getParentOptions(?int $exceptMenuId = null): Collection;
 
     /**
-     * Сторінки, які можна прив'язати до пункту меню.
-     *
-     * @return Collection<int, OptionData>
+     * Пункт меню за слагом з його сторінкою й опублікованими блоками для сайту; 404, якщо пункту немає.
      */
-    public function getPageOptions(): Collection;
-
-    /**
-     * Id прив'язаної сторінки, якщо вона існує (не видалена), інакше null.
-     */
-    public function findLinkedPageId(Menu $menu): ?int;
+    public function getWithPublishedPageBySlug(string $slug): MenuData;
 }

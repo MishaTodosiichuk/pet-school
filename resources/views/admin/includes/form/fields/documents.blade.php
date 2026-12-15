@@ -1,6 +1,5 @@
 @php
     $fileValue = $field['value'] ?? null;
-    $oldFileName = str_replace('[file]', '[old_file]', $name);
 
     $uniqueId = str_replace(['[', ']'], ['_', ''], $name);
 @endphp
@@ -13,8 +12,6 @@
             <a href="{{ Storage::url($fileValue) }}" target="_blank" class="btn btn-xs btn-outline-info">
                 Поточний файл
             </a>
-
-            <input type="hidden" name="{{ $oldFileName }}" value="{{ $fileValue }}">
         </div>
     @endif
 

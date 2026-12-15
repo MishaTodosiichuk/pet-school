@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\PhotoGalleryData;
 use App\Models\Image;
 use App\Models\PhotoGallery;
 use App\Models\User;
+use App\Services\PhotoGallery\PhotoGalleryService;
+use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -135,6 +138,48 @@ class PhotoGalleryControllerTest extends TestCase
         ]);
 
         Storage::disk('public')->assertExists(str_replace('/storage/', '', $image->url));
+    }
+
+    public function test_index_lists_galleries_as_data_objects(): void
+    {
+        PhotoGallery::factory()->create();
+
+        $gallery = $this->actingAs($this->admin)->get(route('admin.gallery.index'))->viewData('gallery');
+
+        $this->assertInstanceOf(PhotoGalleryData::class, $gallery->first());
+    }
+
+    public function test_photo_gallery_service_is_bound_as_singleton(): void
+    {
+        $service = app(PhotoGalleryServiceInterface::class);
+
+        $this->assertInstanceOf(PhotoGalleryService::class, $service);
+        $this->assertSame($service, app(PhotoGalleryServiceInterface::class));
+    }
+
+    public function test_create_form_has_publish_off_and_empty_gallery(): void
+    {
+        $fields = $this->actingAs($this->admin)->get(route('admin.gallery.create'))->viewData('formConfig')['fields'];
+
+        $this->assertNull($fields['publish']['value']);
+        $this->assertSame([], $fields['images']['value']);
+        $this->assertArrayNotHasKey('images', $fields['images']);
+    }
+
+    public function test_edit_form_shows_images_in_sort_order(): void
+    {
+        $gallery = PhotoGallery::factory()->create();
+        $first = Image::factory()->create(['url' => '/storage/a.jpg', 'alt' => 'Перше']);
+        $second = Image::factory()->create(['url' => '/storage/b.jpg', 'alt' => 'Друге']);
+        $gallery->images()->attach([$second->id => ['sort_order' => 1], $first->id => ['sort_order' => 0]]);
+
+        $field = $this->actingAs($this->admin)->get(route('admin.gallery.edit', $gallery))->viewData('formConfig')['fields']['images'];
+
+        $this->assertSame([$first->id, $second->id], $field['value']);
+        $this->assertSame([
+            ['id' => $first->id, 'url' => '/storage/a.jpg', 'alt' => 'Перше'],
+            ['id' => $second->id, 'url' => '/storage/b.jpg', 'alt' => 'Друге'],
+        ], $field['images']);
     }
 
     public function test_existing_images_can_be_attached_and_sorted_in_gallery(): void

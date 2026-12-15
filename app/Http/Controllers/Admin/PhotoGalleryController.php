@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\PhotoGallery\CrudPhotoGalleryAction;
+use App\Data\PhotoGalleryData;
+use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PhotoGallery\StoreRequest;
 use App\Http\Requests\PhotoGallery\UpdateRequest;
@@ -10,11 +11,14 @@ use App\Http\Requests\SearchRequest;
 use App\Http\Requests\UpdatePublishRequest;
 use App\Managers\IntegrateManagerPhotoGallery;
 use App\Models\PhotoGallery;
+use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
 
 class PhotoGalleryController extends Controller
 {
+    use RedirectsAfterSave;
+
     public function __construct(
-        public CrudPhotoGalleryAction $crudPhotoGalleryAction,
+        public PhotoGalleryServiceInterface $photoGalleryService,
         public IntegrateManagerPhotoGallery $integrateManagerPhotoGallery
     ) {}
 
@@ -24,7 +28,7 @@ class PhotoGalleryController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs('index');
-        $gallery = $this->crudPhotoGalleryAction->index($request->validated('query'));
+        $gallery = $this->photoGalleryService->index($request->validated('query'));
         $tableConfig = $this->integrateManagerPhotoGallery->getTableConfig();
 
         return view('admin.pages.gallery.index', compact('gallery', 'tableConfig', 'breadcrumbs'));
@@ -47,12 +51,13 @@ class PhotoGalleryController extends Controller
      */
     public function store(StoreRequest $request)
     {
-        $redirectAfter = $request->input('redirect_after');
-        $data = $request->validated();
+        $gallery = $this->photoGalleryService->create(
+            PhotoGalleryData::from($request->safe()->except(['images', 'images_uploads'])),
+            $request->validated('images', []),
+            $request->validated('images_uploads', []),
+        );
 
-        $menu = $this->crudPhotoGalleryAction->store($data);
-
-        return $this->crudPhotoGalleryAction->getViewAfterAction($redirectAfter, $menu)
+        return $this->redirectAfterSave($request->input('redirect_after'), 'admin.gallery', $gallery->id)
             ->with('success', 'Галерею успішно створено!');
     }
 
@@ -61,6 +66,7 @@ class PhotoGalleryController extends Controller
      */
     public function edit(PhotoGallery $gallery)
     {
+        $gallery = $this->photoGalleryService->show($gallery);
         $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs('edit', $gallery);
 
         $formConfig = $this->integrateManagerPhotoGallery->getFormConfig('patch', $gallery);
@@ -73,11 +79,14 @@ class PhotoGalleryController extends Controller
      */
     public function update(UpdateRequest $request, PhotoGallery $gallery)
     {
-        $redirectAfter = $request->input('redirect_after');
-        $data = $request->validated();
-        $gallery = $this->crudPhotoGalleryAction->update($gallery, $data);
+        $gallery = $this->photoGalleryService->update(
+            $gallery,
+            PhotoGalleryData::from($request->safe()->except(['images', 'images_uploads'])),
+            $request->validated('images', []),
+            $request->validated('images_uploads', []),
+        );
 
-        return $this->crudPhotoGalleryAction->getViewAfterAction($redirectAfter, $gallery)
+        return $this->redirectAfterSave($request->input('redirect_after'), 'admin.gallery', $gallery->id)
             ->with('success', 'Галерею успішно оновлено!');
     }
 
@@ -86,7 +95,7 @@ class PhotoGalleryController extends Controller
      */
     public function destroy(PhotoGallery $gallery)
     {
-        $this->crudPhotoGalleryAction->destroy($gallery);
+        $this->photoGalleryService->delete($gallery);
 
         return redirect()->route('admin.gallery.index')
             ->with('success', 'Галерею успішно видалено!');
@@ -94,8 +103,7 @@ class PhotoGalleryController extends Controller
 
     public function updatePublish(UpdatePublishRequest $request, PhotoGallery $gallery)
     {
-        $data = $request->validated();
-        $this->crudPhotoGalleryAction->updatePublish($gallery, $data);
+        $this->photoGalleryService->setPublished($gallery, $request->boolean('publish'));
 
         return redirect()->route('admin.gallery.index')
             ->with('success', 'Галерею успішно оновлено!');

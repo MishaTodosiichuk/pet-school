@@ -40,30 +40,28 @@ class IntegrateManagerPhotoGallery extends BaseIntegrateManager
 
     public function getFields(Model|Data|null $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'title' => [
                 'type' => 'string',
                 'label' => 'Назва',
                 'placeholder' => 'Введіть назву',
                 'column' => 'main',
-                'value' => old('title', $model?->title),
+                'value' => old('title', data_get($model, 'title')),
             ],
             'key' => [
                 'type' => 'string',
                 'label' => 'Ключ',
                 'placeholder' => 'Введіть ключ',
                 'column' => 'side',
-                'value' => old('key', $model?->key),
+                'value' => old('key', data_get($model, 'key')),
             ],
             'publish' => [
                 'type' => 'switch',
                 'label' => 'Опублікувати',
                 'column' => 'side',
-                'value' => old('publish', $model ? $model->publish : true),
+                'value' => old('publish', data_get($model, 'publish')),
             ],
-            'images' => $this->getRelationField($model, 'images', 'Галерея', 'alt', 'images', 'main'),
+            'images' => $this->imagesField('Галерея', $model),
         ];
     }
 

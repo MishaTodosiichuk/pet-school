@@ -12,6 +12,8 @@ use App\Services\Menu\MenuService;
 use App\Services\Menu\MenuServiceInterface;
 use App\Services\News\NewsService;
 use App\Services\News\NewsServiceInterface;
+use App\Services\PhotoGallery\PhotoGalleryService;
+use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
 use App\Services\SidebarService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
@@ -29,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ImageServiceInterface::class, ImageService::class);
         $this->app->singleton(MenuServiceInterface::class, MenuService::class);
         $this->app->singleton(NewsServiceInterface::class, NewsService::class);
+        $this->app->singleton(PhotoGalleryServiceInterface::class, PhotoGalleryService::class);
     }
 
     /**

@@ -477,6 +477,18 @@ SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` бе�
 - Перевірено: 149 passed, Pint; Chrome — список, форма редагування (поля, 4 зображення = БД, хлібні крихти,
   кнопки), форма створення (publish вимкнено, поле завантаження).
 
+Етап 9, модуль 6/8 **PhotoGallery** — виконано:
+- `PhotoGalleryData` (`images` — колекція `ImageData` у порядку `sort_order`, лише коли завантажені),
+  `PhotoGalleryRepository` (опублікована за ключем), `PhotoGalleryServiceInterface`/`PhotoGalleryService`
+  (singleton); створення/оновлення разом із зображеннями через `ImageServiceInterface::syncImages()`.
+- Ключі публічних галерей (`main_slider`, `page_gallery`) — константи інтерфейсу сервісу замість рядків у контролері.
+- Форма галереї: поле зображень — `BaseIntegrateManager::imagesField()`; поля через `data_get`, на створенні
+  publish вимкнено. `HasRelationFieldsTrait` більше не використовується менеджерами (прибрати в чистці).
+- API `/api/main-gallery`, `/api/page-gallery` на локальних даних побайтно ті самі.
+- Видалено `CrudPhotoGalleryAction`, `GetGalleryAction`.
+- Перевірено: 153 passed, Pint; Chrome — список, обидві форми редагування (зображення в порядку БД, хлібні
+  крихти), форма створення.
+
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на
 desktop і мобільній ширині.

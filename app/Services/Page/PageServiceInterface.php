@@ -25,7 +25,7 @@ interface PageServiceInterface
     public function show(Page $page): Data;
 
     /**
-     * Створює сторінку з динамічними блоками (дані блоків — як у формі: title, text, publish, sort_order, file, old_file).
+     * Створює сторінку з динамічними блоками (дані блоків — як у формі: title, text, publish, sort_order, file).
      *
      * @param  list<array<string, mixed>>  $blocks
      * @return PageData
@@ -33,7 +33,8 @@ interface PageServiceInterface
     public function create(PageData $data, array $blocks = []): Data;
 
     /**
-     * Оновлює сторінку й замінює її блоки надісланими; файли прибраних або замінених блоків видаляються з диска.
+     * Оновлює сторінку та її блоки: блок з id цієї сторінки оновлюється на місці (created_at і uuid не змінюються),
+     * блок без id створюється, а прибрані блоки видаляються; файли прибраних або замінених блоків видаляються з диска.
      *
      * @param  list<array<string, mixed>>  $blocks
      * @return PageData

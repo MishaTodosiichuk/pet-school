@@ -37,8 +37,6 @@ class UpdateRequest extends FormRequest
                 'extensions:pdf,doc,docx,xls,xlsx',
             ],
 
-            'blocks.*.old_file' => ['nullable', 'string'],
-
             'blocks.*.images' => ['nullable', 'array'],
             'blocks.*.images.*' => ['nullable', 'image'],
         ];

@@ -104,7 +104,7 @@ class PageServiceTest extends TestCase
         $filePath = 'page-blocks/keep_me.jpg';
         Storage::disk('public')->put($filePath, 'fake content');
 
-        PageBlock::query()->create([
+        $block = PageBlock::query()->create([
             'page_id' => $page->id,
             'title' => 'Незмінний блок',
             'file' => $filePath,
@@ -115,8 +115,8 @@ class PageServiceTest extends TestCase
         $data = [
             'blocks' => [
                 [
+                    'id' => $block->id,
                     'title' => 'Оновлена назва блоку',
-                    'old_file' => $filePath,
                     'publish' => true,
                     'sort_order' => 0,
                 ],
@@ -142,7 +142,7 @@ class PageServiceTest extends TestCase
         $oldFilePath = 'page-blocks/to_be_replaced.jpg';
         Storage::disk('public')->put($oldFilePath, 'old content');
 
-        PageBlock::query()->create([
+        $block = PageBlock::query()->create([
             'page_id' => $page->id,
             'title' => 'Блок із заміною фото',
             'file' => $oldFilePath,
@@ -154,8 +154,8 @@ class PageServiceTest extends TestCase
         $data = [
             'blocks' => [
                 [
+                    'id' => $block->id,
                     'title' => 'Блок із заміною фото',
-                    'old_file' => $oldFilePath,
                     'file' => $newFile,
                     'publish' => true,
                     'sort_order' => 0,
@@ -169,8 +169,109 @@ class PageServiceTest extends TestCase
 
         Storage::disk('public')->assertMissing($oldFilePath);
 
+        $this->assertSame($block->id, $currentBlock->id);
         $this->assertNotNull($currentBlock->file);
         $this->assertNotEquals($oldFilePath, $currentBlock->file);
         Storage::disk('public')->assertExists($currentBlock->file);
+    }
+
+    public function test_it_updates_existing_block_in_place_keeping_its_creation_date_and_uuid(): void
+    {
+        $page = Page::factory()->create();
+        $block = PageBlock::query()->create([
+            'page_id' => $page->id,
+            'title' => 'Стара назва',
+            'publish' => true,
+            'sort_order' => 0,
+        ]);
+
+        $this->travel(3)->days();
+
+        $this->saveBlocks($page, [
+            ['id' => $block->id, 'title' => 'Нова назва', 'publish' => true, 'sort_order' => 0],
+        ]);
+
+        $this->assertDatabaseCount('page_blocks', 1);
+
+        $currentBlock = PageBlock::query()->firstOrFail();
+        $this->assertSame($block->id, $currentBlock->id);
+        $this->assertSame($block->uuid, $currentBlock->uuid);
+        $this->assertTrue($block->created_at->equalTo($currentBlock->created_at));
+        $this->assertSame('Нова назва', $currentBlock->title);
+        $this->assertTrue($currentBlock->updated_at->greaterThan($block->updated_at));
+    }
+
+    public function test_unchanged_block_keeps_its_updated_at(): void
+    {
+        $page = Page::factory()->create();
+        $block = PageBlock::query()->create([
+            'page_id' => $page->id,
+            'title' => 'Незмінний блок',
+            'text' => 'Текст',
+            'publish' => true,
+            'sort_order' => 0,
+        ]);
+
+        $this->travel(1)->day();
+
+        $this->saveBlocks($page, [
+            ['id' => $block->id, 'title' => 'Незмінний блок', 'text' => 'Текст', 'publish' => true, 'sort_order' => 0],
+        ]);
+
+        $this->assertTrue($block->updated_at->equalTo($block->fresh()->updated_at));
+    }
+
+    public function test_it_creates_new_blocks_and_deletes_removed_ones_next_to_kept_blocks(): void
+    {
+        $page = Page::factory()->create();
+        $kept = PageBlock::query()->create(['page_id' => $page->id, 'title' => 'Лишається', 'publish' => true, 'sort_order' => 0]);
+        $removed = PageBlock::query()->create(['page_id' => $page->id, 'title' => 'Видаляється', 'publish' => true, 'sort_order' => 1]);
+
+        $this->saveBlocks($page, [
+            ['id' => $kept->id, 'title' => 'Лишається', 'publish' => true, 'sort_order' => 0],
+            ['title' => 'Новий', 'publish' => true, 'sort_order' => 1],
+        ]);
+
+        $this->assertSame(['Лишається', 'Новий'], $page->blocks()->pluck('title')->all());
+        $this->assertSame($kept->id, $page->blocks()->first()->id);
+        $this->assertDatabaseMissing('page_blocks', ['id' => $removed->id]);
+    }
+
+    public function test_block_id_of_another_page_creates_new_block_and_leaves_foreign_block_untouched(): void
+    {
+        $page = Page::factory()->create();
+        $otherPage = Page::factory()->create();
+        $foreignBlock = PageBlock::query()->create([
+            'page_id' => $otherPage->id,
+            'title' => 'Чужий блок',
+            'publish' => true,
+            'sort_order' => 0,
+        ]);
+
+        $this->saveBlocks($page, [
+            ['id' => $foreignBlock->id, 'title' => 'Підмінений блок', 'publish' => true, 'sort_order' => 0],
+        ]);
+
+        $this->assertDatabaseHas('page_blocks', ['id' => $foreignBlock->id, 'page_id' => $otherPage->id, 'title' => 'Чужий блок']);
+        $this->assertSame(['Підмінений блок'], $page->blocks()->pluck('title')->all());
+        $this->assertNotSame($foreignBlock->id, $page->blocks()->first()->id);
+    }
+
+    public function test_submitted_old_file_is_not_stored_as_block_file(): void
+    {
+        $page = Page::factory()->create();
+        $block = PageBlock::query()->create([
+            'page_id' => $page->id,
+            'title' => 'Блок без файлу',
+            'publish' => true,
+            'sort_order' => 0,
+        ]);
+
+        $this->saveBlocks($page, [
+            ['id' => $block->id, 'title' => 'Блок без файлу', 'old_file' => '../.env', 'publish' => true, 'sort_order' => 0],
+            ['title' => 'Новий блок', 'old_file' => '../.env', 'publish' => true, 'sort_order' => 1],
+        ]);
+
+        $this->assertSame([null, null], $page->blocks()->pluck('file')->all());
     }
 }

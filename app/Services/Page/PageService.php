@@ -63,46 +63,62 @@ class PageService extends BaseService implements PageServiceInterface
     }
 
     /**
-     * Замінює блоки сторінки надісланими. Блок зберігає свій файл через old_file; файл старого блоку видаляється
-     * з диска, якщо блок прибрали або замінили файл новим завантаженням.
+     * Синхронізує блоки сторінки з надісланими: блок з id цієї сторінки оновлюється на місці (зберігає created_at
+     * і uuid, тож дата на сайті — це дата створення блоку), блок без id або з чужим id створюється, а блоки, яких
+     * немає серед надісланих, видаляються разом із файлом. Файл наявного блоку береться з бази; новий upload
+     * замінює його, і старий файл видаляється з диска.
      *
      * @param  list<array<string, mixed>>  $blocks
      */
     private function syncBlocks(Page $page, array $blocks): void
     {
-        $submittedOldFiles = collect($blocks)->pluck('old_file')->filter()->all();
+        $existingBlocks = $this->pageRepository->blocksOf($page)->keyBy('id');
 
-        foreach ($this->pageRepository->blocksOf($page) as $oldBlock) {
-            if (! $oldBlock->file) {
-                continue;
-            }
+        $submittedIds = collect($blocks)
+            ->pluck('id')
+            ->filter()
+            ->map(fn (mixed $id) => (int) $id)
+            ->all();
 
-            $isBlockDeleted = ! in_array($oldBlock->file, $submittedOldFiles, true);
-            $hasNewFile = collect($blocks)->contains(
-                fn (array $block) => ($block['old_file'] ?? null) === $oldBlock->file && isset($block['file'])
-            );
-
-            if (($isBlockDeleted || $hasNewFile) && Storage::disk('public')->exists($oldBlock->file)) {
-                Storage::disk('public')->delete($oldBlock->file);
+        foreach ($existingBlocks as $id => $existingBlock) {
+            if (! in_array($id, $submittedIds, true)) {
+                $this->deleteBlockFile($existingBlock->file);
+                $this->pageRepository->deleteBlock($existingBlock);
             }
         }
 
-        $this->pageRepository->deleteBlocks($page);
-
         foreach ($blocks as $index => $block) {
-            $filePath = $block['old_file'] ?? null;
+            $existingBlock = isset($block['id']) ? $existingBlocks->get((int) $block['id']) : null;
+            $uploadedFile = ($block['file'] ?? null) instanceof UploadedFile ? $block['file'] : null;
 
-            if (($block['file'] ?? null) instanceof UploadedFile) {
-                $filePath = $block['file']->store(self::BLOCK_FILES_DIRECTORY, 'public');
-            }
-
-            $this->pageRepository->createBlock($page, [
+            $attributes = [
                 'title' => $block['title'] ?? null,
                 'text' => $block['text'] ?? null,
-                'file' => $filePath,
                 'publish' => (bool) ($block['publish'] ?? false),
                 'sort_order' => $block['sort_order'] ?? $index,
-            ]);
+            ];
+
+            if ($existingBlock === null) {
+                $attributes['file'] = $uploadedFile?->store(self::BLOCK_FILES_DIRECTORY, 'public');
+
+                $this->pageRepository->createBlock($page, $attributes);
+
+                continue;
+            }
+
+            if ($uploadedFile !== null) {
+                $this->deleteBlockFile($existingBlock->file);
+                $attributes['file'] = $uploadedFile->store(self::BLOCK_FILES_DIRECTORY, 'public');
+            }
+
+            $this->pageRepository->updateBlock($existingBlock, $attributes);
+        }
+    }
+
+    private function deleteBlockFile(?string $path): void
+    {
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
         }
     }
 }

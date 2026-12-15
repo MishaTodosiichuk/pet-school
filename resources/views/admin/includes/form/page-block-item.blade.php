@@ -22,6 +22,9 @@
 
     $dynamicSideFields = collect($dynamicFields)
         ->filter(fn($f) => ($f['column'] ?? 'side') === 'side');
+
+    // id наявного блоку: з ним сервіс оновлює блок на місці, а не створює новий
+    $blockId = old("{$oldPrefix}.id", $blockData['id'] ?? $block?->id);
 @endphp
 
 <div class="page-block-item col-12 border rounded p-3 mb-3" data-index="{{ $index }}">
@@ -58,4 +61,8 @@
         value="{{ is_numeric($index) ? $index : '__INDEX__' }}"
         class="block-sort-order"
     >
+
+    @if($blockId)
+        <input type="hidden" name="{{ $prefix }}[id]" value="{{ $blockId }}">
+    @endif
 </div>

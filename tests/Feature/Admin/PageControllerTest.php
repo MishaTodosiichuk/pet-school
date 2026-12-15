@@ -45,8 +45,8 @@ class PageControllerTest extends TestCase
     public function test_edit_form_renders_all_blocks_in_sort_order(): void
     {
         $page = Page::factory()->create();
-        PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Другий блок', 'publish' => false, 'sort_order' => 1, 'file' => 'page-blocks/b.pdf']);
-        PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Перший блок', 'publish' => true, 'sort_order' => 0]);
+        $second = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Другий блок', 'publish' => false, 'sort_order' => 1, 'file' => 'page-blocks/b.pdf']);
+        $first = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Перший блок', 'publish' => true, 'sort_order' => 0]);
 
         $response = $this->actingAs($this->admin)->get(route('admin.page.edit', $page));
 
@@ -55,6 +55,9 @@ class PageControllerTest extends TestCase
         $this->assertContainsOnlyInstancesOf(PageBlockData::class, $response->viewData('model')->blocks);
         $response->assertSeeInOrder(['value="Перший блок"', 'value="Другий блок"'], false);
         $response->assertSee('name="blocks[1][old_file]" value="page-blocks/b.pdf"', false);
+        $response->assertSee('name="blocks[0][id]" value="'.$first->id.'"', false);
+        $response->assertSee('name="blocks[1][id]" value="'.$second->id.'"', false);
+        $response->assertDontSee('name="blocks[__INDEX__][id]"', false);
     }
 
     public function test_edit_form_of_page_without_blocks_renders_one_empty_block(): void
@@ -92,15 +95,17 @@ class PageControllerTest extends TestCase
         ]);
     }
 
-    public function test_page_update_replaces_blocks(): void
+    public function test_page_update_updates_existing_blocks_creates_new_and_removes_missing(): void
     {
         $page = Page::factory()->create(['title' => 'Стара назва']);
-        $page->blocks()->create(['title' => 'Старий блок', 'publish' => true, 'sort_order' => 0]);
+        $kept = $page->blocks()->create(['title' => 'Наявний блок', 'publish' => true, 'sort_order' => 0]);
+        $removed = $page->blocks()->create(['title' => 'Старий блок', 'publish' => true, 'sort_order' => 1]);
 
         $response = $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
             'title' => 'Нова назва',
             'blocks' => [
-                ['title' => 'Новий блок', 'text' => '<p>Оновлений текст</p>', 'publish' => true],
+                ['id' => $kept->id, 'title' => 'Наявний блок, оновлений', 'publish' => true, 'sort_order' => 0],
+                ['title' => 'Новий блок', 'text' => '<p>Оновлений текст</p>', 'publish' => true, 'sort_order' => 1],
             ],
             'redirect_after' => 'save_and_close',
         ]);
@@ -109,7 +114,9 @@ class PageControllerTest extends TestCase
         $response->assertSessionHas('success', 'Сторінку успішно оновлено!');
 
         $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
-        $this->assertSame(['Новий блок'], $page->blocks()->pluck('title')->all());
+        $this->assertSame(['Наявний блок, оновлений', 'Новий блок'], $page->blocks()->pluck('title')->all());
+        $this->assertDatabaseHas('page_blocks', ['id' => $kept->id, 'uuid' => $kept->uuid, 'title' => 'Наявний блок, оновлений']);
+        $this->assertDatabaseMissing('page_blocks', ['id' => $removed->id]);
     }
 
     public function test_page_update_without_blocks_removes_them(): void

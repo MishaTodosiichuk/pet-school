@@ -33,13 +33,20 @@ class PageRepository extends BaseRepository
         return $page->blocks()->get();
     }
 
-    public function deleteBlocks(Page $page): void
-    {
-        $page->blocks()->delete();
-    }
-
     public function createBlock(Page $page, array $attributes): PageBlock
     {
         return $page->blocks()->create($attributes);
+    }
+
+    public function updateBlock(PageBlock $block, array $attributes): PageBlock
+    {
+        $block->update($attributes);
+
+        return $block;
+    }
+
+    public function deleteBlock(PageBlock $block): void
+    {
+        $block->delete();
     }
 }

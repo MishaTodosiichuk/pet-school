@@ -32,7 +32,7 @@
 
                         <button type="button"
                                 class="btn btn-danger btn-sm position-absolute img-preview-remove"
-                                onclick="this.parentElement.parentElement.remove()">
+                                aria-label="Прибрати зображення">
                             &times;
                         </button>
                     </div>

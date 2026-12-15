@@ -1,3 +1,7 @@
+$.ajaxSetup({
+    headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}
+});
+
 $(document).ready(function () {
     $('.summernote').summernote({
         height: 300,
@@ -13,28 +17,150 @@ $(document).ready(function () {
         ]
     });
 
+    $('.select2-init').select2({
+        theme: 'bootstrap4',
+        language: 'uk',
+        width: '100%',
+        placeholder: 'Почніть вводити...',
+        allowClear: true
+    });
+
     bsCustomFileInput.init();
 
-    // Прев'ю обраних, але ще не завантажених зображень.
-    $('.preview-trigger').on('change', function (e) {
-        let container = $($(this).data('preview-container'));
-        let files = e.target.files;
+    // Повідомлення про успішну дію зникає саме.
+    const $success = $('.card-success');
 
-        $.each(files, function (i, file) {
-            let reader = new FileReader();
-            reader.onload = function (event) {
-                let template = `
-                <div class="col-md-2 col-sm-4 mb-2 new-image-preview">
-                    <div class="position-relative">
-                        <img src="${event.target.result}" alt="" class="img-thumbnail img-preview">
-                        <button type="button" class="btn btn-danger btn-sm position-absolute img-preview-remove" onclick="this.parentElement.parentElement.remove()">
-                            &times;
-                        </button>
-                    </div>
-                </div>`;
-                container.append(template);
-            };
-            reader.readAsDataURL(file);
-        });
+    if ($success.length) {
+        setTimeout(function () {
+            $success.fadeOut('slow');
+        }, 5000);
+    }
+
+    initPageBlocks();
+});
+
+// Підтвердження перед відправкою форми з data-confirm (наприклад, видалення запису).
+$(document).on('submit', 'form[data-confirm]', function (event) {
+    if (!confirm($(this).data('confirm'))) {
+        event.preventDefault();
+    }
+});
+
+// Перемикач публікації в таблиці: URL маршруту приходить з data-url.
+$(document).on('change', '.publish-switch', function () {
+    const $checkbox = $(this);
+    const isPublished = $checkbox.prop('checked') ? 1 : 0;
+
+    $.ajax({
+        url: $checkbox.data('url'),
+        type: 'post',
+        data: {publish: isPublished},
+        error: function () {
+            $checkbox.prop('checked', !isPublished);
+            alert('Помилка при оновленні');
+        }
     });
 });
+
+// Уже прив'язане зображення: прибирається разом зі своїм прихованим id, тож після збереження відв'яжеться.
+$(document).on('click', '.existing-image .img-preview-remove', function () {
+    $(this).closest('.existing-image').remove();
+});
+
+// Прев'ю обраних, але ще не завантажених зображень. Список прев'ю завжди відповідає файлам в input:
+// новий вибір замінює прев'ю, а «×» прибирає файл і з input, тож він не завантажиться.
+$(document).on('change', '.preview-trigger', function () {
+    renderNewImagePreviews(this);
+});
+
+$(document).on('click', '.new-image-preview .img-preview-remove', function () {
+    const $preview = $(this).closest('.new-image-preview');
+    const input = $preview.data('input');
+    const removedIndex = $preview.data('index');
+    const transfer = new DataTransfer();
+
+    Array.from(input.files).forEach(function (file, index) {
+        if (index !== removedIndex) {
+            transfer.items.add(file);
+        }
+    });
+
+    input.files = transfer.files;
+    // Нативна подія: її слухають і bs-custom-file-input (підпис поля), і renderNewImagePreviews.
+    input.dispatchEvent(new Event('change', {bubbles: true}));
+});
+
+function renderNewImagePreviews(input) {
+    const $container = $($(input).data('preview-container'));
+
+    $container.find('.new-image-preview').remove();
+
+    Array.from(input.files).forEach(function (file, index) {
+        const $preview = $(`
+            <div class="col-md-2 col-sm-4 mb-2 new-image-preview">
+                <div class="position-relative">
+                    <img src="" alt="" class="img-thumbnail img-preview">
+                    <button type="button" class="btn btn-danger btn-sm position-absolute img-preview-remove" aria-label="Прибрати зображення">
+                        &times;
+                    </button>
+                </div>
+            </div>`);
+
+        $preview.data({input: input, index: index});
+        $preview.find('img').attr('src', URL.createObjectURL(file));
+        $container.append($preview);
+    });
+}
+
+// Динамічні блоки інформаційної сторінки: додавання з шаблону, видалення (крім останнього) і перенумерація.
+function initPageBlocks() {
+    const wrapper = document.getElementById('page-blocks-wrapper');
+    const addButton = document.getElementById('add-page-block');
+    const template = document.getElementById('page-block-template');
+
+    if (!wrapper || !addButton || !template) {
+        return;
+    }
+
+    let blockIndex = wrapper.querySelectorAll('.page-block-item').length;
+
+    addButton.addEventListener('click', function () {
+        const html = template.innerHTML
+            .replaceAll('__INDEX__', blockIndex)
+            .replaceAll('__NUMBER__', blockIndex + 1);
+
+        wrapper.insertAdjacentHTML('beforeend', html);
+        blockIndex++;
+
+        updateBlockNumbers();
+
+        bsCustomFileInput.destroy();
+        bsCustomFileInput.init();
+    });
+
+    wrapper.addEventListener('click', function (event) {
+        const removeButton = event.target.closest('.remove-page-block');
+
+        if (!removeButton || wrapper.querySelectorAll('.page-block-item').length <= 1) {
+            return;
+        }
+
+        removeButton.closest('.page-block-item').remove();
+        updateBlockNumbers();
+    });
+
+    function updateBlockNumbers() {
+        wrapper.querySelectorAll('.page-block-item').forEach(function (item, index) {
+            const number = item.querySelector('.block-number');
+            const sortOrder = item.querySelector('.block-sort-order');
+
+            if (number) {
+                number.textContent = index + 1;
+            }
+
+            if (sortOrder) {
+                sortOrder.value = index;
+            }
+        });
+    }
+}

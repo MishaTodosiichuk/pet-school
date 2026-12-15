@@ -98,35 +98,3 @@
         @include('admin.includes.pagination')
     </div>
 </div>
-
-@push('scripts')
-    <script>
-        $(document).ready(function () {
-            if ($(".card-success").length) {
-                setTimeout(function () {
-                    $(".card-success").fadeOut("slow");
-                }, 5000);
-            }
-
-            $(document).on('change', '.publish-switch', function () {
-                const $checkbox = $(this);
-                const id = $checkbox.data('id');
-                const isPublished = $checkbox.prop('checked') ? 1 : 0;
-                const url = `{{ $routes['index'] }}/${id}/publish`;
-
-                $.ajax({
-                    url: url,
-                    type: 'post',
-                    data: {
-                        _token: '{{ csrf_token() }}',
-                        publish: isPublished
-                    },
-                    error: function () {
-                        $checkbox.prop('checked', !isPublished);
-                        alert('Помилка при оновленні');
-                    }
-                });
-            });
-        });
-    </script>
-@endpush

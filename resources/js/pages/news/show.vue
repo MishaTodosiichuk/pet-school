@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import {useRoute} from "vue-router";
+import {useRoute, useRouter} from "vue-router";
 import {onMounted} from "vue";
 import {useNewsStore} from "@/modules/news/stores/";
 import {storeToRefs} from "pinia";
@@ -9,6 +9,7 @@ import {GridImages} from "@/modules/image/components";
 import {BaseSection, BaseLine} from "@/modules/app/components";
 
 const route = useRoute()
+const router = useRouter()
 
 const newsStore = useNewsStore()
 const {share} = useShare()
@@ -20,9 +21,19 @@ const slug = route.params.slug as string
 onMounted(async () => {
     await newsStore.getNewsBySlug(slug)
 
-    if (singleNews.value) {
-        await newsStore.incrementViews(singleNews.value.slug)
+    if (!singleNews.value) {
+        // Новини немає (або її зняли з публікації): сторінка 404 замість безкінечного скелетона, адреса лишається
+        await router.replace({
+            name: 'not-found',
+            params: {pathMatch: route.path.substring(1).split('/')},
+            query: route.query,
+            hash: route.hash,
+        })
+
+        return
     }
+
+    await newsStore.incrementViews(singleNews.value.slug)
 })
 
 </script>

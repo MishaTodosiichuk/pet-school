@@ -2,7 +2,7 @@
 import {vMaska} from "maska/vue"
 import {useContactStore} from "@/modules/contact/stores/contactStore"
 import {storeToRefs} from "pinia"
-import {onMounted, reactive} from "vue"
+import {reactive} from "vue"
 import {useNotify} from '@/modules/app/composables/useNotify'
 import {useRecaptcha} from '@/modules/app/composables/useRecaptcha'
 import {BaseSection} from "@/modules/app/components";
@@ -46,10 +46,6 @@ const handleSubmit = async () => {
         errorNotify('Сталася помилка на сервері. Спробуйте пізніше.')
     }
 }
-
-onMounted(async () => {
-    await contactStore.getContact()
-})
 </script>
 
 <template>

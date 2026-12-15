@@ -58,9 +58,10 @@ export const useNewsStore = defineStore('news', {
         },
 
         async getNewsBySlug(slug: string) {
-            const data = await useRequest(apiNews.getNewsBySlug(slug))
+            // Скидаємо попередню новину, щоб після невдалого запиту сторінка не показала чужу
+            this.singleNews = null
 
-            if (data) this.singleNews = data;
+            this.singleNews = await useRequest(apiNews.getNewsBySlug(slug), 'Помилка завантаження новини:')
         },
 
         async incrementViews(slug: string) {

@@ -4,10 +4,13 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Contact;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RenderContactPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -21,9 +21,7 @@ class RenderAllPagesTest extends TestCase
 
     public function test_render_news(): void
     {
-        if (class_exists(News::class)) {
-            News::factory()->create(['publish' => true]);
-        }
+        News::factory()->create(['publish' => true]);
 
         $response = $this->get('/news');
 
@@ -34,12 +32,10 @@ class RenderAllPagesTest extends TestCase
     {
         $slug = 'test-news-slug';
 
-        if (class_exists(News::class)) {
-            News::factory()->create([
-                'slug' => $slug,
-                'publish' => true,
-            ]);
-        }
+        News::factory()->create([
+            'slug' => $slug,
+            'publish' => true,
+        ]);
 
         $response = $this->get("/news/{$slug}");
 
@@ -64,14 +60,12 @@ class RenderAllPagesTest extends TestCase
     {
         $menuSlug = 'about-us';
 
-        if (class_exists(Page::class) && class_exists(Menu::class)) {
-            $page = Page::factory()->create();
-            Menu::factory()->create([
-                'slug' => $menuSlug,
-                'page_id' => $page->id,
-                'publish' => true,
-            ]);
-        }
+        $page = Page::factory()->create();
+        Menu::factory()->create([
+            'slug' => $menuSlug,
+            'page_id' => $page->id,
+            'publish' => true,
+        ]);
 
         $response = $this->get("/page/{$menuSlug}");
 

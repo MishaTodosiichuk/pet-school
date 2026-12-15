@@ -9,9 +9,9 @@ use App\Models\News;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PhotoGallery;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PublicApiControllerTest extends TestCase
@@ -27,21 +27,12 @@ class PublicApiControllerTest extends TestCase
 
         $news = News::factory()->create($attributes);
 
-        if (method_exists($news, 'images')) {
-            $image = Image::factory()->create([
-                'url' => '/storage/uploads/default.jpg',
-                'alt' => 'Test Image',
-            ]);
+        $image = Image::factory()->create([
+            'url' => '/storage/uploads/default.jpg',
+            'alt' => 'Test Image',
+        ]);
 
-            try {
-                $news->images()->attach($image->id);
-            } catch (\Exception $e) {
-                try {
-                    $news->images()->save($image);
-                } catch (\Exception $e) {
-                }
-            }
-        }
+        $news->images()->attach($image->id);
 
         return $news->fresh(['images']);
     }
@@ -60,7 +51,7 @@ class PublicApiControllerTest extends TestCase
         $this->createNewsWithRelations(['title' => 'Новина 1', 'publish' => true]);
         $this->createNewsWithRelations(['title' => 'Чернетка', 'publish' => false]);
 
-        $response = $this->getJson(route('get-news'));
+        $response = $this->getJson(route('get.index.news'));
 
         $response->assertStatus(200);
         $response->assertJsonFragment(['title' => 'Новина 1']);
@@ -144,14 +135,9 @@ class PublicApiControllerTest extends TestCase
 
     public function test_get_main_gallery_returns_success(): void
     {
-        if (class_exists(User::class)) {
-            $user = User::factory()->create();
-            $this->actingAs($user);
-        }
-
         $gallery = PhotoGallery::factory()->create([
             'title' => 'Головна галерея',
-            'key' => 'main_gallery',
+            'key' => 'main_slider',
             'publish' => true,
         ]);
 
@@ -162,37 +148,19 @@ class PublicApiControllerTest extends TestCase
             'height' => 1080,
         ]);
 
-        if (method_exists($gallery, 'images')) {
-            try {
-                $gallery->images()->save($image);
-            } catch (\Exception $e) {
-                try {
-                    $gallery->images()->attach($image->id);
-                } catch (\Exception $e) {
-                }
-            }
-        }
+        $gallery->images()->attach($image->id);
 
         $response = $this->getJson(route('get-main-gallery'));
 
-        if ($response->getStatusCode() === 404) {
-            $response = $this->getJson('/api/gallery/main');
-        }
-
-        if ($response->getStatusCode() === 404) {
-            $this->markTestIncomplete('Маршрут головної галереї повертає 404. Перевірте реєстрацію маршруту або префікси.');
-        }
-
         $response->assertStatus(200);
+        $response->assertJsonFragment([
+            'title' => 'Головна галерея',
+            'url' => '/storage/test.jpg',
+        ]);
     }
 
     public function test_get_page_gallery_returns_success(): void
     {
-        if (class_exists(User::class)) {
-            $user = User::factory()->create();
-            $this->actingAs($user);
-        }
-
         $gallery = PhotoGallery::factory()->create([
             'title' => 'Галерея сторінки',
             'key' => 'page_gallery',
@@ -206,26 +174,9 @@ class PublicApiControllerTest extends TestCase
             'height' => 800,
         ]);
 
-        if (method_exists($gallery, 'images')) {
-            try {
-                $gallery->images()->save($image);
-            } catch (\Exception $e) {
-                try {
-                    $gallery->images()->attach($image->id);
-                } catch (\Exception $e) {
-                }
-            }
-        }
+        $gallery->images()->attach($image->id);
 
         $response = $this->getJson(route('get-page-gallery'));
-
-        if ($response->getStatusCode() === 404) {
-            $response = $this->getJson('/api/gallery/page');
-        }
-
-        if ($response->getStatusCode() === 404) {
-            $this->markTestIncomplete('Маршрут сторінкової галереї повертає 404.');
-        }
 
         $response->assertStatus(200);
         $response->assertJsonFragment([
@@ -258,6 +209,10 @@ class PublicApiControllerTest extends TestCase
 
     public function test_store_contact_feedback_saves_data_and_validates(): void
     {
+        Http::fake([
+            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9]),
+        ]);
+
         $feedbackData = [
             'name' => 'Test',
             'email' => 'test@example.com',
@@ -268,34 +223,46 @@ class PublicApiControllerTest extends TestCase
 
         $response = $this->postJson(route('contact-feedback'), $feedbackData);
 
-        if ($response->getStatusCode() === 422) {
-            $this->markTestIncomplete('Капча вимагає mock-сервісу індивідуального пакета безпеки.');
-        }
+        $response->assertStatus(200);
 
-        $response->assertStatus($response->getStatusCode() === 201 ? 201 : 200);
-
-        $this->assertDatabaseHas('store_feedbacks', [
+        $this->assertDatabaseHas('feedback', [
             'email' => 'test@example.com',
             'name' => 'Test',
         ]);
+    }
+
+    public function test_store_contact_feedback_rejects_low_recaptcha_score(): void
+    {
+        Http::fake([
+            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.1]),
+        ]);
+
+        $response = $this->postJson(route('contact-feedback'), [
+            'name' => 'Test',
+            'email' => 'test@example.com',
+            'message' => 'Мене цікавить співпраця.',
+            'captcha' => 'low-score-captcha-string',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors('captcha');
+        $this->assertDatabaseMissing('feedback', ['email' => 'test@example.com']);
     }
 
     public function test_get_page_info_by_slug_returns_resolved_menu_with_page_and_blocks(): void
     {
         $page = Page::factory()->create(['title' => 'Про компанію']);
 
-        $menu = Menu::factory()->create([
+        Menu::factory()->create([
             'slug' => 'about-us',
             'page_id' => $page->id,
         ]);
 
-        if (class_exists('App\Models\PageBlock')) {
-            PageBlock::factory()->create([
-                'page_id' => $page->id,
-                'publish' => true,
-                'sort_order' => 1,
-            ]);
-        }
+        PageBlock::factory()->create([
+            'page_id' => $page->id,
+            'publish' => true,
+            'sort_order' => 1,
+        ]);
 
         $response = $this->getJson(route('get-page-info-by-slug', ['slug' => 'about-us']));
 

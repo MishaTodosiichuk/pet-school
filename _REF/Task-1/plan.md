@@ -352,7 +352,9 @@ Guidelines: «не хардкодити там, де очікуються пер
 - До етапу 6 додається: `tailwind.config.js` → `content` += `./resources/js/**/*.vue` (рішення 6 з розділу 9).
 
 Статус: етап 1+5 — виконано; етап 4 (Pint) — виконано, разом із ним правила й хуки перекладено з російської на
-українську.
+українську; етап 3 (тести) — виконано разом із 6.6: `php artisan test` і `vendor/bin/phpunit` — 108 passed,
+0 failed/incomplete/skipped. Під час етапу знайдено, що тест головної галереї проходив фіктивно (404 → запасний URL →
+SPA catch-all `/{any}` з кодом 200), а п'ять `Render*PagesTest` без `RefreshDatabase` залежали від стану файлу `testing`.
 
 Критерій готовності для кожного MR: `php artisan test` — 0 failed / 0 incomplete; `vendor/bin/pint --test` — pass
 (після етапу 4); `npm run build` — без нових warning; для фронтенд-MR — ручна перевірка змінених сторінок на

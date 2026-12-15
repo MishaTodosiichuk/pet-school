@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Image;
 use App\Models\Menu;
+use App\Models\News;
 use App\Models\Page;
 use App\Traits\Managers\HasRelationFieldsTrait;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,15 +114,8 @@ class HasRelationFieldsTraitTest extends TestCase
 
     public function test_it_appends_images_data_if_type_is_images_and_model_exists(): void
     {
-        $newsClass = 'App\Models\News';
-        $imageClass = 'App\Models\Image';
-
-        if (! class_exists($newsClass) || ! class_exists($imageClass)) {
-            $this->markTestSkipped('Моделі News або Image відсутні для тестування картиночного типу.');
-        }
-
-        $news = $newsClass::factory()->create(['title' => 'Новина дня']);
-        $image = $imageClass::factory()->create([
+        $news = News::factory()->create(['title' => 'Новина дня']);
+        $image = Image::factory()->create([
             'url' => '/storage/uploads/test.jpg',
             'alt' => 'Альтернативний текст',
         ]);

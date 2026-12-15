@@ -4,10 +4,13 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Page;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RenderPageInfoPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();

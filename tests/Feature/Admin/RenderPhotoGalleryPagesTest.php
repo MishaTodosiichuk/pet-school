@@ -4,10 +4,13 @@ namespace Tests\Feature\Admin;
 
 use App\Models\PhotoGallery;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RenderPhotoGalleryPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();

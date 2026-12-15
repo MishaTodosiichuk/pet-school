@@ -1,27 +1,20 @@
 <script setup lang="ts">
-import {ref, onMounted, onUnmounted} from 'vue';
-import emitter from "@/eventBus";
+import {watch, onUnmounted} from 'vue';
+import {storeToRefs} from "pinia";
 import {Organization} from "@/modules/app/components";
+import {useMenuStore} from "@/modules/menu/stores";
 import List from "./List.vue";
 
-const isOpen = ref(false);
+const menuStore = useMenuStore();
+const {isSideMenuOpen} = storeToRefs(menuStore);
+const closeMenu = () => menuStore.closeSideMenu();
 
-const openMenu = () => {
-    isOpen.value = true;
-    document.body.style.overflow = 'hidden';
-};
-
-const closeMenu = () => {
-    isOpen.value = false;
-    document.body.style.overflow = '';
-};
-
-onMounted(() => {
-    emitter.on('open-side-menu', openMenu);
+watch(isSideMenuOpen, (isOpen) => {
+    document.body.style.overflow = isOpen ? 'hidden' : '';
 });
 
 onUnmounted(() => {
-    emitter.off('open-side-menu', openMenu);
+    menuStore.closeSideMenu();
     document.body.style.overflow = '';
 });
 </script>
@@ -29,11 +22,11 @@ onUnmounted(() => {
 <template>
     <div class="side-menu-container">
         <transition name="fade">
-            <div v-if="isOpen" class="side-menu-overlay" @click="closeMenu"></div>
+            <div v-if="isSideMenuOpen" class="side-menu-overlay" @click="closeMenu"></div>
         </transition>
 
         <transition name="slide">
-            <div v-if="isOpen" class="side-menu-content">
+            <div v-if="isSideMenuOpen" class="side-menu-content">
                 <div class="side-menu-content__header">
                     <span class="side-menu-content__title">Меню навігації</span>
                     <button class="side-menu-content__close" @click="closeMenu">

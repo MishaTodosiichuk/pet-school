@@ -13,12 +13,21 @@ export const useMenuStore = defineStore('menus', {
             { title: 'Оголошення', link: '/news' },
             { title: 'Фотогалерея', link: '/gallery' },
             { title: 'Контакти', link: '/contacts' }
-        ] as StaticMenuType[]
+        ] as StaticMenuType[],
+        isSideMenuOpen: false
     }),
 
     getters: {},
 
     actions: {
+        openSideMenu() {
+            this.isSideMenuOpen = true
+        },
+
+        closeSideMenu() {
+            this.isSideMenuOpen = false
+        },
+
         async getMenus() {
             await showLoading()
             try {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {onMounted, onUnmounted} from "vue";
-import {useScheduleStore} from "@/modules/menu/stores/scheduleStore";
+import {useScheduleStore} from "@/modules/app/stores/scheduleStore";
 import {storeToRefs} from "pinia";
 
 const scheduleStore = useScheduleStore()

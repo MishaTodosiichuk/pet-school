@@ -5,7 +5,3 @@ export type {
     MenuResponseType,
     MenuPageInfoResponseType
 } from './menu'
-
-export type {
-    ScheduleType
-} from './schedule'

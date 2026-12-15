@@ -4,7 +4,6 @@ import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 
-import Alpine from 'alpinejs';
 import router from "./router/router";
 
 import App from './App.vue'
@@ -17,7 +16,3 @@ app.use(router)
 app.use(ElementPlus)
 
 app.mount('#app')
-
-window.Alpine = Alpine;
-
-Alpine.start();

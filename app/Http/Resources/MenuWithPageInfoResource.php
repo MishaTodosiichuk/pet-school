@@ -17,14 +17,14 @@ class MenuWithPageInfoResource extends JsonResource
     {
         return [
             'title' => $this->title,
-            'page'  => $this->relationLoaded('page') && $this->page ? [
-                'title'  => $this->page->title,
+            'page' => $this->relationLoaded('page') && $this->page ? [
+                'title' => $this->page->title,
                 'blocks' => $this->page->relationLoaded('blocks') ? $this->page->blocks->map(function ($block) {
                     return [
-                        'id'        => $block->id,
-                        'title'     => $block->title,
-                        'text'      => $block->text,
-                        'filePath'  => $block->file ? Storage::url($block->file) : null,
+                        'id' => $block->id,
+                        'title' => $block->title,
+                        'text' => $block->text,
+                        'filePath' => $block->file ? Storage::url($block->file) : null,
                         'published' => $this->created_at->format('d.m.Y H:i'),
                     ];
                 })->toArray() : [],

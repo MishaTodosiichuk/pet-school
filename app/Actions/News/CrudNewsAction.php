@@ -3,7 +3,6 @@
 namespace App\Actions\News;
 
 use App\Actions\BaseCrudAction;
-
 use App\Models\News;
 use App\Traits\ProcessesImagesTrait;
 use Illuminate\Database\Eloquent\Model;
@@ -24,7 +23,7 @@ class CrudNewsAction extends BaseCrudAction
 
     protected function processData(array $data): array
     {
-        if (!empty($data['title']) && empty($data['slug'])) {
+        if (! empty($data['title']) && empty($data['slug'])) {
             $data['slug'] = Str::slug($data['title']);
         }
 

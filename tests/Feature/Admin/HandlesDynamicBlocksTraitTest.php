@@ -20,7 +20,8 @@ class HandlesDynamicBlocksTraitTest extends TestCase
     {
         parent::setUp();
 
-        $this->traitDummy = new class {
+        $this->traitDummy = new class
+        {
             use HandlesDynamicBlocksTrait {
                 syncBlocksWithDelete as public;
             }
@@ -47,8 +48,8 @@ class HandlesDynamicBlocksTraitTest extends TestCase
                     'title' => 'Другий блок',
                     'text' => 'Текст другого блоку',
                     'publish' => false,
-                ]
-            ]
+                ],
+            ],
         ];
 
         $this->traitDummy->syncBlocksWithDelete($page, $data);
@@ -123,8 +124,8 @@ class HandlesDynamicBlocksTraitTest extends TestCase
                     'old_file' => $filePath,
                     'publish' => true,
                     'sort_order' => 0,
-                ]
-            ]
+                ],
+            ],
         ];
 
         $this->traitDummy->syncBlocksWithDelete($page, $data);
@@ -163,8 +164,8 @@ class HandlesDynamicBlocksTraitTest extends TestCase
                     'file' => $newFile,
                     'publish' => true,
                     'sort_order' => 0,
-                ]
-            ]
+                ],
+            ],
         ];
 
         $this->traitDummy->syncBlocksWithDelete($page, $data);

@@ -17,7 +17,7 @@ class GetNewsAction
             ->published()
             ->with('images')
             ->when(
-                !empty($filters['start-date']) && !empty($filters['end-date']),
+                ! empty($filters['start-date']) && ! empty($filters['end-date']),
                 function ($query) use ($filters) {
                     $start = Carbon::parse($filters['start-date'])->startOfDay();
                     $end = Carbon::parse($filters['end-date'])->endOfDay();
@@ -30,6 +30,7 @@ class GetNewsAction
 
         return NewsResource::collection($news);
     }
+
     public function allNewsSingle(string $slug): NewsItemResource
     {
         $news = News::query()
@@ -42,9 +43,9 @@ class GetNewsAction
 
     public function incrementViews(News $news): void
     {
-        $key = 'viewed_news_' . $news->id . '_' . request()->ip();
+        $key = 'viewed_news_'.$news->id.'_'.request()->ip();
 
-        if (!Cache::has($key)) {
+        if (! Cache::has($key)) {
             $news->increment('views_count');
 
             Cache::put($key, true, 1440);

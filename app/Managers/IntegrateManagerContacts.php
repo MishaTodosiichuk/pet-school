@@ -30,11 +30,11 @@ class IntegrateManagerContacts extends BaseIntegrateManager
     protected function getTableColumns(): array
     {
         return [
-            'id'          => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
             'code_edrpou' => ['label' => 'Код', 'class' => ''],
-            'address'     => ['label' => 'Адреса', 'class' => ''],
-            'schedule'    => ['label' => 'Розклад', 'class' => ''],
-            'email'       => ['label' => 'Електронна адреса', 'class' => ''],
+            'address' => ['label' => 'Адреса', 'class' => ''],
+            'schedule' => ['label' => 'Розклад', 'class' => ''],
+            'email' => ['label' => 'Електронна адреса', 'class' => ''],
         ];
     }
 
@@ -94,6 +94,7 @@ class IntegrateManagerContacts extends BaseIntegrateManager
             ],
         ];
     }
+
     public function getDynamicFields(?Model $model = null): array
     {
         return [];

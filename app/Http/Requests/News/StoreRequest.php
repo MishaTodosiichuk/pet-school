@@ -23,15 +23,15 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title'          => ['required','string','max:150','min:3'],
-            'slug'           => ['nullable','string','max:100','min:3','unique:news,slug'],
-            'description'    => ['required','string','max:10000'],
-            'publish'        => ['nullable','boolean'],
+            'title' => ['required', 'string', 'max:150', 'min:3'],
+            'slug' => ['nullable', 'string', 'max:100', 'min:3', 'unique:news,slug'],
+            'description' => ['required', 'string', 'max:10000'],
+            'publish' => ['nullable', 'boolean'],
 
-            'images'         => ['nullable', 'array'],
-            'images.*'       => ['integer', 'exists:images,id'],
+            'images' => ['nullable', 'array'],
+            'images.*' => ['integer', 'exists:images,id'],
 
-            'images_uploads'   => ['nullable', 'array'],
+            'images_uploads' => ['nullable', 'array'],
             'images_uploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }

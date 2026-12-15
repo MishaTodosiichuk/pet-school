@@ -16,9 +16,8 @@ class PhotoGalleryController extends Controller
     public function __construct(
         public CrudPhotoGalleryAction $crudPhotoGalleryAction,
         public IntegrateManagerPhotoGallery $integrateManagerPhotoGallery
-    )
-    {
-    }
+    ) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -97,6 +96,7 @@ class PhotoGalleryController extends Controller
     {
         $data = $request->validated();
         $this->crudPhotoGalleryAction->updatePublish($gallery, $data);
+
         return redirect()->route('admin.gallery.index')
             ->with('success', 'Галерею успішно оновлено!');
     }

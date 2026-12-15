@@ -12,14 +12,14 @@ class RenderAllPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function testRenderHome(): void
+    public function test_render_home(): void
     {
         $response = $this->get('/');
 
         $response->assertStatus(200);
     }
 
-    public function testRenderNews(): void
+    public function test_render_news(): void
     {
         if (class_exists(News::class)) {
             News::factory()->create(['publish' => true]);
@@ -30,7 +30,7 @@ class RenderAllPagesTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function testRenderNewsShow(): void
+    public function test_render_news_show(): void
     {
         $slug = 'test-news-slug';
 
@@ -46,21 +46,21 @@ class RenderAllPagesTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function testRenderGallery(): void
+    public function test_render_gallery(): void
     {
         $response = $this->get('/gallery');
 
         $response->assertStatus(200);
     }
 
-    public function testRenderContacts(): void
+    public function test_render_contacts(): void
     {
         $response = $this->get('/contacts');
 
         $response->assertStatus(200);
     }
 
-    public function testRenderPageInfo(): void
+    public function test_render_page_info(): void
     {
         $menuSlug = 'about-us';
 
@@ -69,7 +69,7 @@ class RenderAllPagesTest extends TestCase
             Menu::factory()->create([
                 'slug' => $menuSlug,
                 'page_id' => $page->id,
-                'publish' => true
+                'publish' => true,
             ]);
         }
 

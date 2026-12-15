@@ -15,11 +15,10 @@ use App\Models\Menu;
 class MenuController extends Controller
 {
     public function __construct(
-        public CrudMenuAction       $crudMenuAction,
+        public CrudMenuAction $crudMenuAction,
         public IntegrateManagerMenu $integrateManagerMenu
-    )
-    {
-    }
+    ) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -100,6 +99,7 @@ class MenuController extends Controller
     {
         $data = $request->validated();
         $this->crudMenuAction->updatePublish($menu, $data);
+
         return redirect()->route('admin.menus.index')
             ->with('success', 'Пункт меню успішно оновлено!');
     }

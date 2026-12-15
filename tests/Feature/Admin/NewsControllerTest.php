@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Image;
 use App\Models\News;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-use App\Models\Image;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
 
 class NewsControllerTest extends TestCase
 {
@@ -23,7 +23,7 @@ class NewsControllerTest extends TestCase
         $this->admin = User::factory()->create();
     }
 
-    public function testIndexPageIsDisplayed(): void
+    public function test_index_page_is_displayed(): void
     {
         News::factory()->create([
             'title' => 'Головне меню',
@@ -36,7 +36,7 @@ class NewsControllerTest extends TestCase
         $response->assertViewHas(['news', 'tableConfig', 'breadcrumbs']);
     }
 
-    public function testCreatePageIsDisplayed(): void
+    public function test_create_page_is_displayed(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.news.create'));
 
@@ -45,7 +45,7 @@ class NewsControllerTest extends TestCase
         $response->assertViewHas(['breadcrumbs', 'formConfig']);
     }
 
-    public function testEditPageIsDisplayed(): void
+    public function test_edit_page_is_displayed(): void
     {
         $news = News::factory()->create();
 
@@ -56,7 +56,7 @@ class NewsControllerTest extends TestCase
         $response->assertViewHas(['news', 'breadcrumbs', 'formConfig']);
     }
 
-    public function testNewsCanBeCreated(): void
+    public function test_news_can_be_created(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
             'title' => 'Footer news',
@@ -76,7 +76,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testNewsCanBeUpdated(): void
+    public function test_news_can_be_updated(): void
     {
         $news = News::factory()->create([
             'title' => 'Old title',
@@ -103,7 +103,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testNewsCanBeDeleted(): void
+    public function test_news_can_be_deleted(): void
     {
         $news = News::factory()->create();
 
@@ -116,7 +116,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testPublishCanBeUpdated(): void
+    public function test_publish_can_be_updated(): void
     {
         $news = News::factory()->create([
             'publish' => false,
@@ -134,7 +134,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testIndexCanSearchNews(): void
+    public function test_index_can_search_news(): void
     {
         News::factory()->create([
             'title' => 'Header news',
@@ -156,7 +156,7 @@ class NewsControllerTest extends TestCase
         $this->assertSame('Header news', $news->first()->title);
     }
 
-    public function testNewsCanBeCreatedWithImage(): void
+    public function test_news_can_be_created_with_image(): void
     {
         Storage::fake('public');
 
@@ -193,7 +193,7 @@ class NewsControllerTest extends TestCase
         );
     }
 
-    public function testNewsCanBeUpdatedWithImage(): void
+    public function test_news_can_be_updated_with_image(): void
     {
         Storage::fake('public');
 
@@ -234,7 +234,7 @@ class NewsControllerTest extends TestCase
         );
     }
 
-    public function testExistingImageCanBeAttachedToNews(): void
+    public function test_existing_image_can_be_attached_to_news(): void
     {
         Storage::fake('public');
 
@@ -268,7 +268,7 @@ class NewsControllerTest extends TestCase
         $this->assertCount(1, $news->images);
     }
 
-    public function testImagesCanBeDetachedFromNews(): void
+    public function test_images_can_be_detached_from_news(): void
     {
         Storage::fake('public');
 
@@ -295,7 +295,7 @@ class NewsControllerTest extends TestCase
         $this->assertCount(1, $news->fresh()->images);
     }
 
-    public function testPublishedScopeReturnsOnlyPublishedNews(): void
+    public function test_published_scope_returns_only_published_news(): void
     {
         News::factory()->create(['publish' => true]);
         News::factory()->create(['publish' => false]);
@@ -303,10 +303,10 @@ class NewsControllerTest extends TestCase
         $publishedNews = News::published()->get();
 
         $this->assertCount(1, $publishedNews);
-        $this->assertTrue((bool)$publishedNews->first()->publish);
+        $this->assertTrue((bool) $publishedNews->first()->publish);
     }
 
-    public function testNewsStoreValidationFailsWithoutRequiredFields(): void
+    public function test_news_store_validation_fails_without_required_fields(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
             'title' => '',
@@ -317,7 +317,7 @@ class NewsControllerTest extends TestCase
         $this->assertDatabaseCount('news', 0);
     }
 
-    public function testNewsUpdateValidationFailsWithoutTitle(): void
+    public function test_news_update_validation_fails_without_title(): void
     {
         $news = News::factory()->create(['title' => 'Початкова новина']);
 
@@ -334,7 +334,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testGuestCannotAccessNewsAdminRoutes(): void
+    public function test_guest_cannot_access_news_admin_routes(): void
     {
         $news = News::factory()->create();
         $this->get(route('admin.news.index'))->assertRedirect('/login');

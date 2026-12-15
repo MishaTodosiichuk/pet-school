@@ -30,9 +30,9 @@ class IntegrateManagerFeedback extends BaseIntegrateManager
     protected function getTableColumns(): array
     {
         return [
-            'id'          => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
-            'name'        => ['label' => 'ПІБ', 'class' => ''],
-            'email'       => ['label' => 'Електронна адреса', 'class' => ''],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'name' => ['label' => 'ПІБ', 'class' => ''],
+            'email' => ['label' => 'Електронна адреса', 'class' => ''],
         ];
     }
 
@@ -71,6 +71,7 @@ class IntegrateManagerFeedback extends BaseIntegrateManager
             ],
         ];
     }
+
     public function getDynamicFields(?Model $model = null): array
     {
         return [];

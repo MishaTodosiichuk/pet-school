@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\Menu;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -20,7 +19,7 @@ class RenderAllPagesTest extends TestCase
         $this->admin = User::factory()->create();
     }
 
-    public function testRenderHome(): void
+    public function test_render_home(): void
     {
         $response = $this->actingAs($this->admin)->get('/admin');
 

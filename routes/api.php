@@ -28,6 +28,4 @@ Route::post('contact-feedback', [StoreFeedbackController::class, 'storeFeedback'
 
 Route::get('page-info-by-slug/{slug}', [PageController::class, 'getPageInfoBySlug'])->name('get-page-info-by-slug');
 
-Route::middleware('auth:sanctum')->group(function () {
-
-});
+Route::middleware('auth:sanctum')->group(function () {});

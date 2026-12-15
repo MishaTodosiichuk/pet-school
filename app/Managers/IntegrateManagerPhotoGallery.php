@@ -30,10 +30,10 @@ class IntegrateManagerPhotoGallery extends BaseIntegrateManager
     protected function getTableColumns(): array
     {
         return [
-            'id'            => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
-            'title'         => ['label' => 'Назва', 'class' => ''],
-            'key'           => ['label' => 'Ключ', 'class' => ''],
-            'publish'       => ['label' => 'Опублікований', 'class' => 'text-center', 'type' => 'switch'],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'title' => ['label' => 'Назва', 'class' => ''],
+            'key' => ['label' => 'Ключ', 'class' => ''],
+            'publish' => ['label' => 'Опублікований', 'class' => 'text-center', 'type' => 'switch'],
         ];
     }
 
@@ -62,9 +62,10 @@ class IntegrateManagerPhotoGallery extends BaseIntegrateManager
                 'column' => 'side',
                 'value' => old('publish', $model ? $model->publish : true),
             ],
-            'images' => $this->getRelationField($model, 'images', 'Галерея', 'alt', 'images','main'),
+            'images' => $this->getRelationField($model, 'images', 'Галерея', 'alt', 'images', 'main'),
         ];
     }
+
     public function getDynamicFields(?Model $model = null): array
     {
         return [];

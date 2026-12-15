@@ -3,7 +3,6 @@
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 
 class NewsItemResource extends NewsResource
 {
@@ -16,7 +15,7 @@ class NewsItemResource extends NewsResource
     {
         return [
             ...$this->baseData(),
-            'images' => ImageResource::collection($this->images)
+            'images' => ImageResource::collection($this->images),
         ];
     }
 }

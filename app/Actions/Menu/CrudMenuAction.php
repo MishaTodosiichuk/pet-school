@@ -19,7 +19,7 @@ class CrudMenuAction extends BaseCrudAction
 
     protected function processData(array $data): array
     {
-        if (!empty($data['title']) && empty($data['slug'])) {
+        if (! empty($data['title']) && empty($data['slug'])) {
             $data['slug'] = Str::slug($data['title']);
         }
 

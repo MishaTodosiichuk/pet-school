@@ -26,16 +26,16 @@ class UpdateRequest extends FormRequest
         $menuId = $this->route('menu')->id ?? $this->route('menu');
 
         return [
-            'title' => ['required','string','max:150','min:3'],
+            'title' => ['required', 'string', 'max:150', 'min:3'],
             'slug' => [
                 'nullable',
                 'string',
                 'max:100',
                 'min:3',
                 Rule::unique('menus', 'slug')->ignore($menuId)],
-            'publish' => ['nullable','boolean'],
-            'parent_id' => ['nullable','integer','exists:menus,id'],
-            'page_id' => ['nullable','integer','exists:pages,id'],
+            'publish' => ['nullable', 'boolean'],
+            'parent_id' => ['nullable', 'integer', 'exists:menus,id'],
+            'page_id' => ['nullable', 'integer', 'exists:pages,id'],
         ];
     }
 }

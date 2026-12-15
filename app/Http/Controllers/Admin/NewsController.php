@@ -14,11 +14,10 @@ use App\Models\News;
 class NewsController extends Controller
 {
     public function __construct(
-        public CrudNewsAction       $crudMenuAction,
+        public CrudNewsAction $crudMenuAction,
         public IntegrateManagerNews $integrateManagerNews
-    )
-    {
-    }
+    ) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -97,6 +96,7 @@ class NewsController extends Controller
     {
         $data = $request->validated();
         $this->crudMenuAction->updatePublish($news, $data);
+
         return redirect()->route('admin.news.index')
             ->with('success', 'Новину успішно оновлено!');
     }

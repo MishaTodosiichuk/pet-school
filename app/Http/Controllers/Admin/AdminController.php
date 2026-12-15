@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 
 class AdminController extends Controller
 {
@@ -11,11 +10,12 @@ class AdminController extends Controller
     {
         $breadcrumbs = [
             [
-                'title'  => 'Головна',
-                'link'   => '#',
+                'title' => 'Головна',
+                'link' => '#',
                 'active' => true,
-            ]
+            ],
         ];
+
         return view('admin.pages.index', compact('breadcrumbs'));
     }
 }

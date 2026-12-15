@@ -23,7 +23,7 @@ class PhotoGalleryFactory extends Factory
         return [
             'title' => ucfirst($title),
             'key' => Str::slug($title, '_'),
-            'publish'     => $this->faker->boolean(80),
+            'publish' => $this->faker->boolean(80),
         ];
     }
 }

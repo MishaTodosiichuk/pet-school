@@ -19,6 +19,7 @@ class MenuFactory extends Factory
     public function definition(): array
     {
         $title = $this->faker->sentence(3);
+
         return [
             'title' => $title,
             'slug' => Str::slug($title),

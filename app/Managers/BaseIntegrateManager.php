@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Managers;
+
 use App\Actions\CrudActions;
 use App\Traits\Managers\HasRelationFieldsTrait;
 use Illuminate\Database\Eloquent\Model;
@@ -19,21 +20,23 @@ abstract class BaseIntegrateManager
     protected function getTableColumns(): array
     {
         return [
-            'id'    => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
             'title' => ['label' => 'Назва', 'class' => ''],
         ];
     }
+
     protected function getRoutes(string $module): array
     {
-        $getRoute = function($action) use ($module) {
+        $getRoute = function ($action) use ($module) {
             $name = "admin.{$module}.{$action}";
+
             return Route::has($name) ? $name : null;
         };
         $routes = [
-            'index'   => Route::has("admin.{$module}.index") ? route("admin.{$module}.index") : null,
-            'create'  => Route::has("admin.{$module}.create") ? route("admin.{$module}.create") : null,
-            'show'    => $getRoute('show'),
-            'edit'    => $getRoute('edit'),
+            'index' => Route::has("admin.{$module}.index") ? route("admin.{$module}.index") : null,
+            'create' => Route::has("admin.{$module}.create") ? route("admin.{$module}.create") : null,
+            'show' => $getRoute('show'),
+            'edit' => $getRoute('edit'),
             'destroy' => $getRoute('destroy'),
             'publish' => Route::has("admin.{$module}.publish") ? route("admin.{$module}.publish", [':id']) : null,
         ];
@@ -57,45 +60,45 @@ abstract class BaseIntegrateManager
 
         $breadcrumbs = [
             [
-                'title'  => 'Головна',
-                'link'   => route('admin.home'),
+                'title' => 'Головна',
+                'link' => route('admin.home'),
                 'active' => false,
             ],
         ];
 
         if ($action === 'index') {
             $breadcrumbs[] = [
-                'title'  => $moduleTitle,
-                'link'   => '#',
+                'title' => $moduleTitle,
+                'link' => '#',
                 'active' => true,
             ];
         } else {
             $breadcrumbs[] = [
-                'title'  => $moduleTitle,
-                'link'   => route("admin.{$module}.index"),
+                'title' => $moduleTitle,
+                'link' => route("admin.{$module}.index"),
                 'active' => false,
             ];
         }
 
         if ($action === 'create') {
             $breadcrumbs[] = [
-                'title'  => 'Створення',
-                'link'   => '#',
+                'title' => 'Створення',
+                'link' => '#',
                 'active' => true,
             ];
         }
 
         if ($action === 'edit') {
             $breadcrumbs[] = [
-                'title'  => $model?->title,
-                'link'   => '#',
+                'title' => $model?->title,
+                'link' => '#',
                 'active' => true,
             ];
         }
         if ($action === 'show') {
             $breadcrumbs[] = [
-                'title'  => $model?->id,
-                'link'   => '#',
+                'title' => $model?->id,
+                'link' => '#',
                 'active' => true,
             ];
         }
@@ -110,20 +113,20 @@ abstract class BaseIntegrateManager
         return [
             CrudActions::SAVE => [
                 'label' => 'Зберегти',
-                'value' => CrudActions::SAVE
+                'value' => CrudActions::SAVE,
             ],
             CrudActions::SAVE_AND_CLOSE => [
                 'label' => 'Зберегти та закрити',
-                'value' => CrudActions::SAVE_AND_CLOSE
+                'value' => CrudActions::SAVE_AND_CLOSE,
             ],
             CrudActions::SAVE_AND_NEW => [
                 'label' => 'Зберегти та створити новий',
-                'value' => CrudActions::SAVE_AND_NEW
+                'value' => CrudActions::SAVE_AND_NEW,
             ],
             CrudActions::CLOSE => [
                 'label' => 'Закрити',
                 'value' => CrudActions::CLOSE,
-                'link' => route("admin.{$module}.index")
+                'link' => route("admin.{$module}.index"),
             ],
         ];
     }
@@ -161,7 +164,7 @@ abstract class BaseIntegrateManager
             'routes' => $this->getRoutes($module),
             'search' => [
                 'action' => route("admin.{$module}.index"),
-            ]
+            ],
         ];
     }
 
@@ -171,9 +174,9 @@ abstract class BaseIntegrateManager
 
         return [
             'title' => $this->getModuleTitle(),
-            'link'  => route("admin.{$module}.index"),
-            'icon'  => $this->getModuleIcon(),
-            'route_name' => "admin.{$module}.*"
+            'link' => route("admin.{$module}.index"),
+            'icon' => $this->getModuleIcon(),
+            'route_name' => "admin.{$module}.*",
         ];
     }
 }

@@ -30,8 +30,8 @@ class IntegrateManagerMenu extends BaseIntegrateManager
     protected function getTableColumns(): array
     {
         return [
-            'id'      => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
-            'title'   => ['label' => 'Назва', 'class' => ''],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'title' => ['label' => 'Назва', 'class' => ''],
             'publish' => ['label' => 'Опублікований', 'class' => 'text-center', 'type' => 'switch'],
         ];
     }
@@ -69,6 +69,7 @@ class IntegrateManagerMenu extends BaseIntegrateManager
             ],
         ];
     }
+
     public function getDynamicFields(?Model $model = null): array
     {
         return [];

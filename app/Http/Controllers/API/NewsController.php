@@ -6,7 +6,6 @@ use App\Actions\News\GetNewsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterRequest;
 use App\Http\Resources\NewsItemResource;
-use App\Http\Resources\NewsResource;
 use App\Models\News;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -26,6 +25,7 @@ class NewsController extends Controller
     public function incrementViews(News $news, GetNewsAction $action): JsonResponse
     {
         $action->incrementViews($news);
+
         return response()->json(['status' => '200']);
     }
 }

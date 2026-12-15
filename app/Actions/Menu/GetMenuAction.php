@@ -14,7 +14,7 @@ class GetMenuAction
             ->published()
             ->whereNull('parent_id')
             ->with([
-                'children' => fn ($query) => $query->published()
+                'children' => fn ($query) => $query->published(),
             ])
             ->get();
 

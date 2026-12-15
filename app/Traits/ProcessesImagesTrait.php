@@ -25,7 +25,7 @@ trait ProcessesImagesTrait
         $uploadedIds = [];
 
         foreach ($files as $file) {
-            $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+            $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
 
             $path = "uploads/{$directory}/{$model->id}";
             $fullPath = "{$path}/{$filename}";

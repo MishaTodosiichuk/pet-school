@@ -20,7 +20,8 @@ class ProcessesImagesTraitTest extends TestCase
     {
         parent::setUp();
 
-        $this->traitDummy = new class {
+        $this->traitDummy = new class
+        {
             use ProcessesImagesTrait {
                 processImages as public;
             }
@@ -40,7 +41,7 @@ class ProcessesImagesTraitTest extends TestCase
 
         $this->traitDummy->processImages($gallery, [
             'images_uploads' => [$file1, $file2],
-            'images' => []
+            'images' => [],
         ]);
 
         $this->assertDatabaseCount('images', 2);
@@ -71,7 +72,7 @@ class ProcessesImagesTraitTest extends TestCase
 
         $this->traitDummy->processImages($gallery, [
             'images_uploads' => [],
-            'images' => [$image1->id, $image2->id]
+            'images' => [$image1->id, $image2->id],
         ]);
 
         $gallery->refresh();
@@ -93,7 +94,7 @@ class ProcessesImagesTraitTest extends TestCase
 
         $this->traitDummy->processImages($gallery, [
             'images_uploads' => [$newFile],
-            'images' => [$existingImage->id]
+            'images' => [$existingImage->id],
         ]);
 
         $gallery->refresh();
@@ -109,7 +110,7 @@ class ProcessesImagesTraitTest extends TestCase
         $file = UploadedFile::fake()->image('custom.jpg');
 
         $this->traitDummy->processImages($gallery, [
-            'images_uploads' => [$file]
+            'images_uploads' => [$file],
         ], 'custom_gallery_folder');
 
         $image = Image::query()->first();

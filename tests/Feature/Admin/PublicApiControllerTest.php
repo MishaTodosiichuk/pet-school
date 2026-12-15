@@ -7,6 +7,7 @@ use App\Models\Image;
 use App\Models\Menu;
 use App\Models\News;
 use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +30,7 @@ class PublicApiControllerTest extends TestCase
         if (method_exists($news, 'images')) {
             $image = Image::factory()->create([
                 'url' => '/storage/uploads/default.jpg',
-                'alt' => 'Test Image'
+                'alt' => 'Test Image',
             ]);
 
             try {
@@ -70,12 +71,12 @@ class PublicApiControllerTest extends TestCase
     {
         $newsToday = $this->createNewsWithRelations([
             'title' => 'Сьогоднішня новина',
-            'created_at' => now()
+            'created_at' => now(),
         ]);
 
         $newsOld = $this->createNewsWithRelations([
             'title' => 'Стара новина',
-            'created_at' => now()->subDays(10)
+            'created_at' => now()->subDays(10),
         ]);
 
         $response = $this->getJson(route('get.index.news'));
@@ -98,7 +99,7 @@ class PublicApiControllerTest extends TestCase
         $news = $this->createNewsWithRelations([
             'title' => 'Свіжа новина',
             'slug' => 'svizha-novyna',
-            'publish' => true
+            'publish' => true,
         ]);
 
         $response = $this->getJson(route('get.show.news', ['slug' => $news->slug]));
@@ -112,7 +113,7 @@ class PublicApiControllerTest extends TestCase
         $unpublishedNews = $this->createNewsWithRelations([
             'title' => 'Прихована новина',
             'slug' => 'hidden-news',
-            'publish' => false
+            'publish' => false,
         ]);
 
         $response = $this->getJson(route('get.show.news', ['slug' => $unpublishedNews->slug]));
@@ -134,7 +135,7 @@ class PublicApiControllerTest extends TestCase
         $response->assertJson(['status' => '200']);
         $this->assertEquals(1, $news->fresh()->views_count);
 
-        $cacheKey = 'viewed_news_' . $news->id . '_127.0.0.1';
+        $cacheKey = 'viewed_news_'.$news->id.'_127.0.0.1';
         Cache::shouldReceive('has')->with($cacheKey)->andReturn(true);
 
         $this->postJson("/api/news/{$news->slug}/views");
@@ -158,7 +159,7 @@ class PublicApiControllerTest extends TestCase
             'url' => '/storage/test.jpg',
             'alt' => 'Test Alt',
             'width' => 1920,
-            'height' => 1080
+            'height' => 1080,
         ]);
 
         if (method_exists($gallery, 'images')) {
@@ -167,7 +168,8 @@ class PublicApiControllerTest extends TestCase
             } catch (\Exception $e) {
                 try {
                     $gallery->images()->attach($image->id);
-                } catch (\Exception $e) {}
+                } catch (\Exception $e) {
+                }
             }
         }
 
@@ -201,7 +203,7 @@ class PublicApiControllerTest extends TestCase
             'url' => '/storage/page-test.jpg',
             'alt' => 'Page Alt',
             'width' => 1200,
-            'height' => 800
+            'height' => 800,
         ]);
 
         if (method_exists($gallery, 'images')) {
@@ -210,7 +212,8 @@ class PublicApiControllerTest extends TestCase
             } catch (\Exception $e) {
                 try {
                     $gallery->images()->attach($image->id);
-                } catch (\Exception $e) {}
+                } catch (\Exception $e) {
+                }
             }
         }
 
@@ -227,7 +230,7 @@ class PublicApiControllerTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonFragment([
             'title' => 'Галерея сторінки',
-            'url' => '/storage/page-test.jpg'
+            'url' => '/storage/page-test.jpg',
         ]);
     }
 
@@ -235,7 +238,7 @@ class PublicApiControllerTest extends TestCase
     {
         Contact::factory()->create([
             'phone_number' => '+380501112233',
-            'email' => 'info@company.com'
+            'email' => 'info@company.com',
         ]);
 
         $response = $this->getJson(route('get-contact-info'));
@@ -273,7 +276,7 @@ class PublicApiControllerTest extends TestCase
 
         $this->assertDatabaseHas('store_feedbacks', [
             'email' => 'test@example.com',
-            'name' => 'Test'
+            'name' => 'Test',
         ]);
     }
 
@@ -283,11 +286,11 @@ class PublicApiControllerTest extends TestCase
 
         $menu = Menu::factory()->create([
             'slug' => 'about-us',
-            'page_id' => $page->id
+            'page_id' => $page->id,
         ]);
 
         if (class_exists('App\Models\PageBlock')) {
-            \App\Models\PageBlock::factory()->create([
+            PageBlock::factory()->create([
                 'page_id' => $page->id,
                 'publish' => true,
                 'sort_order' => 1,

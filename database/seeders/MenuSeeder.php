@@ -132,14 +132,14 @@ class MenuSeeder extends Seeder
         foreach ($data as $parentTitle => $children) {
             $parent = Menu::create([
                 'title' => $parentTitle,
-                'slug'  => Str::slug($parentTitle),
+                'slug' => Str::slug($parentTitle),
             ]);
 
-            if (!empty($children)) {
+            if (! empty($children)) {
                 foreach ($children as $childTitle) {
                     $parent->children()->create([
                         'title' => $childTitle,
-                        'slug'  => Str::slug($childTitle),
+                        'slug' => Str::slug($childTitle),
                     ]);
                 }
             }

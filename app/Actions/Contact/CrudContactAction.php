@@ -3,11 +3,10 @@
 namespace App\Actions\Contact;
 
 use App\Actions\BaseCrudAction;
-
 use App\Models\Contact;
+
 class CrudContactAction extends BaseCrudAction
 {
-
     public function __construct()
     {
         parent::__construct(

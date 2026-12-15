@@ -3,15 +3,17 @@
 namespace App\Actions;
 
 use App\Contracts\BaseCrudContract;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\RedirectResponse;
 
 class BaseCrudAction implements BaseCrudContract
 {
     protected string $routePrefix;
+
     protected string $modelClass;
+
     protected array $searchableColumns;
 
     public function __construct(string $routePrefix, string $modelClass, array $searchableColumns)
@@ -25,7 +27,7 @@ class BaseCrudAction implements BaseCrudContract
     {
         $query = (new $this->modelClass)->newQuery();
 
-        if (!empty($search)) {
+        if (! empty($search)) {
             $query = $this->search($search, $query->getModel());
         } elseif (method_exists($query->getModel(), 'defaultOrder')) {
             $query->defaultOrder();
@@ -82,10 +84,10 @@ class BaseCrudAction implements BaseCrudContract
     public function getViewAfterAction(?string $action, Model $model): RedirectResponse
     {
         return match ($action) {
-            CrudActions::SAVE           => redirect()->route("{$this->routePrefix}.edit", $model->id),
-            CrudActions::SAVE_AND_NEW   => redirect()->route("{$this->routePrefix}.create"),
+            CrudActions::SAVE => redirect()->route("{$this->routePrefix}.edit", $model->id),
+            CrudActions::SAVE_AND_NEW => redirect()->route("{$this->routePrefix}.create"),
             CrudActions::SAVE_AND_CLOSE => redirect()->route("{$this->routePrefix}.index"),
-            default                     => redirect()->route("{$this->routePrefix}.index"),
+            default => redirect()->route("{$this->routePrefix}.index"),
         };
     }
 
@@ -94,11 +96,7 @@ class BaseCrudAction implements BaseCrudContract
         return $data;
     }
 
-    protected function afterStore(Model $model, array $data): void
-    {
-    }
+    protected function afterStore(Model $model, array $data): void {}
 
-    protected function afterUpdate(Model $model, array $data): void
-    {
-    }
+    protected function afterUpdate(Model $model, array $data): void {}
 }

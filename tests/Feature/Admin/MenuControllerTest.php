@@ -21,7 +21,7 @@ class MenuControllerTest extends TestCase
         $this->admin = User::factory()->create();
     }
 
-    public function testIndexPageIsDisplayed(): void
+    public function test_index_page_is_displayed(): void
     {
         Menu::factory()->create([
             'title' => 'Головне меню',
@@ -34,7 +34,7 @@ class MenuControllerTest extends TestCase
         $response->assertViewHas(['menus', 'tableConfig', 'breadcrumbs']);
     }
 
-    public function testCreatePageIsDisplayed(): void
+    public function test_create_page_is_displayed(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.menus.create'));
 
@@ -43,7 +43,7 @@ class MenuControllerTest extends TestCase
         $response->assertViewHas(['breadcrumbs', 'formConfig']);
     }
 
-    public function testEditPageIsDisplayed(): void
+    public function test_edit_page_is_displayed(): void
     {
         $page = Page::create(['title' => 'Якась сторінка']);
         $menu = Menu::factory()->create([
@@ -58,7 +58,7 @@ class MenuControllerTest extends TestCase
         $response->assertViewHas(['menu', 'breadcrumbs', 'formConfig']);
     }
 
-    public function testMenuCanBeCreatedWithExistingPage(): void
+    public function test_menu_can_be_created_with_existing_page(): void
     {
         $page = Page::create(['title' => 'Офіційні документи закладу']);
 
@@ -86,7 +86,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testMenuCanBeCreatedAsChild(): void
+    public function test_menu_can_be_created_as_child(): void
     {
         $parentMenu = Menu::factory()->create([
             'title' => 'Освітній процес',
@@ -113,7 +113,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testMenuCanBeCreatedWithoutPage(): void
+    public function test_menu_can_be_created_without_page(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.menus.store'), [
             'title' => 'Тільки Категорія',
@@ -132,7 +132,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testMenuCanBeUpdatedWithoutChangingPage(): void
+    public function test_menu_can_be_updated_without_changing_page(): void
     {
         $page = Page::create(['title' => 'Контентна сторінка']);
         $menu = Menu::factory()->create([
@@ -166,7 +166,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testMenuCanBeDeleted(): void
+    public function test_menu_can_be_deleted(): void
     {
         $menu = Menu::factory()->create();
 
@@ -179,7 +179,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testPublishCanBeUpdated(): void
+    public function test_publish_can_be_updated(): void
     {
         $menu = Menu::factory()->create([
             'publish' => false,
@@ -197,7 +197,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testIndexCanSearchMenus(): void
+    public function test_index_can_search_menus(): void
     {
         Menu::factory()->create([
             'title' => 'Header menu',
@@ -219,7 +219,7 @@ class MenuControllerTest extends TestCase
         $this->assertSame('Header menu', $menus->first()->title);
     }
 
-    public function testMenuStoreValidationFailsWithoutTitle(): void
+    public function test_menu_store_validation_fails_without_title(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.menus.store'), [
             'title' => '',
@@ -232,7 +232,7 @@ class MenuControllerTest extends TestCase
         $this->assertDatabaseCount('menus', 0);
     }
 
-    public function testMenuUpdateValidationFailsWithoutTitle(): void
+    public function test_menu_update_validation_fails_without_title(): void
     {
         $menu = Menu::factory()->create(['title' => 'Існуюче меню']);
 
@@ -251,7 +251,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testGuestCannotAccessAdminRoutes(): void
+    public function test_guest_cannot_access_admin_routes(): void
     {
         $response = $this->get(route('admin.menus.index'));
 

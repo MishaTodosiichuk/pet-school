@@ -3,7 +3,6 @@
 namespace App\Actions\PhotoGallery;
 
 use App\Actions\BaseCrudAction;
-
 use App\Models\PhotoGallery;
 use App\Traits\ProcessesImagesTrait;
 use Illuminate\Database\Eloquent\Model;

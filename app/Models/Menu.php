@@ -31,7 +31,7 @@ class Menu extends Model
         return $query->where('publish', 1);
     }
 
-    public function parent(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
     }

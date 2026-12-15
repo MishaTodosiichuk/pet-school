@@ -85,6 +85,7 @@ class IntegrateManagerPage extends BaseIntegrateManager
             ],
         ];
     }
+
     public function getDynamicRelation(): ?string
     {
         return 'blocks';

@@ -17,12 +17,12 @@ class Recaptcha implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-            'secret'   => config('services.recaptcha.secret'),
+            'secret' => config('services.recaptcha.secret'),
             'response' => $value,
             'remoteip' => request()->ip(),
         ]);
 
-        if (!$response->json('success') || $response->json('score') < 0.5) {
+        if (! $response->json('success') || $response->json('score') < 0.5) {
             $fail('Система безпеки відхилила запит. Спробуйте ще раз.');
         }
     }

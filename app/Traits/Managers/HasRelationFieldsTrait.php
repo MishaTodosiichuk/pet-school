@@ -12,7 +12,7 @@ trait HasRelationFieldsTrait
 {
     protected function getOptionsFromRelation(Model $model, string $relationName, string $labelColumn = 'title'): Collection
     {
-        if (!method_exists($model, $relationName)) {
+        if (! method_exists($model, $relationName)) {
             return collect();
         }
 

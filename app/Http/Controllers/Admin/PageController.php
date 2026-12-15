@@ -13,11 +13,10 @@ use App\Models\Page;
 class PageController extends Controller
 {
     public function __construct(
-        public CrudPageAction       $crudPageAction,
+        public CrudPageAction $crudPageAction,
         public IntegrateManagerPage $integrateManagerPage
-    )
-    {
-    }
+    ) {}
+
     /**
      * Display a listing of the resource.
      */

@@ -161,7 +161,7 @@ if (
         "active skills",
         "active skill",
         "активні skills",
-        "активні скилы",
+        "активні скіли",
         "використані skills",
         "використані скіли",
         "mandatory-code-workflow",

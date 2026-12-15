@@ -16,7 +16,7 @@ class PhotoGalleryResource extends JsonResource
     {
         return [
             'title' => $this->title,
-            'images' => ImageResource::collection($this->images)
+            'images' => ImageResource::collection($this->images),
         ];
     }
 }

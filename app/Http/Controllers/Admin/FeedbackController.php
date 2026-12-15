@@ -14,9 +14,8 @@ class FeedbackController extends Controller
     public function __construct(
         public CrudFeedbackAction $crudFeedbackAction,
         public IntegrateManagerFeedback $integrateManagerFeedback
-    )
-    {
-    }
+    ) {}
+
     /**
      * Display a listing of the resource.
      */

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Contact\CrudContactAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Contact\StoreRequest;
 use App\Http\Requests\Contact\UpdateRequest;
 use App\Http\Requests\SearchRequest;
 use App\Managers\IntegrateManagerContacts;
@@ -15,9 +14,8 @@ class ContactController extends Controller
     public function __construct(
         public CrudContactAction $crudContactAction,
         public IntegrateManagerContacts $integrateManagerContacts
-    )
-    {
-    }
+    ) {}
+
     /**
      * Display a listing of the resource.
      */

@@ -15,8 +15,8 @@ class MenuResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'title'    => $this->title,
-            'slug'     => $this->slug,
+            'title' => $this->title,
+            'slug' => $this->slug,
             'children' => MenuResource::collection($this->whenLoaded('children')),
         ];
     }

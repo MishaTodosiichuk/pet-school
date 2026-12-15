@@ -18,7 +18,8 @@ class HasRelationFieldsTraitTest extends TestCase
     {
         parent::setUp();
 
-        $this->traitDummy = new class {
+        $this->traitDummy = new class
+        {
             use HasRelationFieldsTrait {
                 getOptionsFromRelation as public;
                 getRelationField as public;
@@ -39,15 +40,15 @@ class HasRelationFieldsTraitTest extends TestCase
     {
         $parentMenu = Menu::factory()->create([
             'title' => 'Головна',
-            'parent_id' => null
+            'parent_id' => null,
         ]);
 
         $childMenu = Menu::factory()->create([
             'title' => 'Про нас',
-            'parent_id' => $parentMenu->id
+            'parent_id' => $parentMenu->id,
         ]);
 
-        $newMenu = new Menu();
+        $newMenu = new Menu;
 
         $options = $this->traitDummy->getOptionsFromRelation($newMenu, 'children');
 
@@ -78,7 +79,7 @@ class HasRelationFieldsTraitTest extends TestCase
 
         $menu = Menu::factory()->create([
             'page_id' => $page->id,
-            'title' => 'Контакти в меню'
+            'title' => 'Контакти в меню',
         ]);
 
         $field = $this->traitDummy->getRelationField($menu, 'page', 'Оберіть сторінку');
@@ -114,14 +115,14 @@ class HasRelationFieldsTraitTest extends TestCase
         $newsClass = 'App\Models\News';
         $imageClass = 'App\Models\Image';
 
-        if (!class_exists($newsClass) || !class_exists($imageClass)) {
+        if (! class_exists($newsClass) || ! class_exists($imageClass)) {
             $this->markTestSkipped('Моделі News або Image відсутні для тестування картиночного типу.');
         }
 
         $news = $newsClass::factory()->create(['title' => 'Новина дня']);
         $image = $imageClass::factory()->create([
             'url' => '/storage/uploads/test.jpg',
-            'alt' => 'Альтернативний текст'
+            'alt' => 'Альтернативний текст',
         ]);
 
         $news->images()->attach($image->id);

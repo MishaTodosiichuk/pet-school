@@ -3,7 +3,6 @@
 namespace App\Actions\Feedback;
 
 use App\Actions\BaseCrudAction;
-
 use App\Models\Feedback;
 
 class CrudFeedbackAction extends BaseCrudAction

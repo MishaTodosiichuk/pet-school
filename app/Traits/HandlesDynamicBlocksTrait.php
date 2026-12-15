@@ -8,14 +8,6 @@ use Illuminate\Support\Facades\Storage;
 
 trait HandlesDynamicBlocksTrait
 {
-    /**
-     *
-     * @param Model $model
-     * @param array $data
-     * @param string $relation
-     * @param string $key
-     * @param string $storageDir
-     */
     protected function syncBlocksWithDelete(
         Model $model,
         array $data,
@@ -34,7 +26,7 @@ trait HandlesDynamicBlocksTrait
 
         foreach ($oldBlocks as $oldBlock) {
             if ($oldBlock->file) {
-                $isBlockDeleted = !in_array($oldBlock->file, $submittedOldFiles);
+                $isBlockDeleted = ! in_array($oldBlock->file, $submittedOldFiles);
 
                 $hasNewFile = collect($blocksData)->contains(function ($b) use ($oldBlock) {
                     return isset($b['old_file']) && $b['old_file'] === $oldBlock->file && isset($b['file']);
@@ -58,10 +50,10 @@ trait HandlesDynamicBlocksTrait
             }
 
             $model->{$relation}()->create([
-                'title'      => $blockData['title'] ?? null,
-                'text'       => $blockData['text'] ?? null,
-                'file'       => $filePath,
-                'publish'    => (bool)($blockData['publish'] ?? false),
+                'title' => $blockData['title'] ?? null,
+                'text' => $blockData['text'] ?? null,
+                'file' => $filePath,
+                'publish' => (bool) ($blockData['publish'] ?? false),
                 'sort_order' => $blockData['sort_order'] ?? $index,
             ]);
         }

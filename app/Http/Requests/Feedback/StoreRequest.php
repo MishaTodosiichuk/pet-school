@@ -24,29 +24,30 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'    => ['required', 'string', 'min:2', 'max:150'],
-            'email'   => ['required', 'email', 'max:255'],
-            'phone'   => ['nullable', 'string', 'max:20'],
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:20'],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
             'captcha' => ['required', new Recaptcha],
         ];
     }
+
     public function messages(): array
     {
         return [
             'name.required' => 'Будь ласка, вкажіть ваше прізвище та ініціали.',
-            'name.min'      => 'Прізвище має містити не менше :min символів.',
-            'name.max'      => 'Прізвище занадто довге (максимум :max символів).',
+            'name.min' => 'Прізвище має містити не менше :min символів.',
+            'name.max' => 'Прізвище занадто довге (максимум :max символів).',
 
             'email.required' => 'Адреса електронної пошти обов’язкова для зв’язку.',
-            'email.email'    => 'Введіть коректну адресу електронної пошти.',
-            'email.max'      => 'Email не може бути довшим за :max символів.',
+            'email.email' => 'Введіть коректну адресу електронної пошти.',
+            'email.max' => 'Email не може бути довшим за :max символів.',
 
-            'phone.max'      => 'Номер телефону занадто довгий.',
+            'phone.max' => 'Номер телефону занадто довгий.',
 
             'message.required' => 'Ви не ввели текст повідомлення.',
-            'message.min'      => 'Повідомлення має бути змістовним (мінімум :min символів).',
-            'message.max'      => 'Повідомлення занадто велике (максимум :max символів).',
+            'message.min' => 'Повідомлення має бути змістовним (мінімум :min символів).',
+            'message.max' => 'Повідомлення занадто велике (максимум :max символів).',
         ];
     }
 }

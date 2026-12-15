@@ -12,6 +12,7 @@ class PhotoGalleryController extends Controller
     {
         return $action->getGalleryByKey('main_slider');
     }
+
     public function getPageGallery(GetGalleryAction $action): PhotoGalleryResource
     {
         return $action->getGalleryByKey('page_gallery');

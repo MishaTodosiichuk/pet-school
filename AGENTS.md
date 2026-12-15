@@ -38,7 +38,7 @@
 
 ## Commit & Pull Request Guidelines
 - Commit message format, language (English changelog entry) and hooks are defined in `CLAUDE.md`,
-  section «Коммиты и changelog». The `.githooks/commit-msg` hook enforces it.
+  section «Коміти та changelog». The `.githooks/commit-msg` hook enforces it.
 - PRs must include: clear description, linked issues, test coverage for changes, steps to reproduce/verify, and screenshots for UI.
 - Call out schema changes (migrations), env/config changes, and any breaking changes.
 
@@ -68,7 +68,7 @@
 
 Будь-які фронтенд-зміни мають відповідати цим правилам.
 
-## Сервісний шар та DTO (обов'язкові правила проекту)
+## Сервісний шар та DTO (обов'язкові правила проєкту)
 
 Ці правила мають пріоритет над будь-якими загальними порадами Laravel/Claude і відносяться до всіх нових і існуючих сутностей, включно з `User` (auth-контролери Breeze теж працюють через сервіс).
 
@@ -99,18 +99,18 @@ app/Services/<Domain>/<Name>Service.php           # реалізація, extend
     ```
 
     - Публічні методи сервісів **зобов'язані** повертати:
-        - один DTO-класс (`ExternalUserUuidDTO` и т.п.),
+        - один DTO-клас (`ExternalUserUuidDTO` тощо),
         - колекцію DTO,
-        - примітиви (`bool`, `int`, `string`), `null` или `void`,
+        - примітиви (`bool`, `int`, `string`), `null` або `void`,
         - але **ніколи** Eloquent-моделі або колекції моделей.
     - Використовуємо `spatie/laravel-data` як основний інструмент для DTO:
-        - вхідні дані по можливості також приймаємо як DTO (`ExternalUserUuidDTO` и т.п.);
+        - вхідні дані по можливості також приймаємо як DTO (`ExternalUserUuidDTO` тощо);
         - перетворення моделей на DTO відбувається **всередині** сервісу чи репозиторія.
     - Мета: знизити споживання пам'яті, ізолювати шар зберігання даних та спростити серіалізацію/тестування.
 
 3. **Мінімум кастомних методів: максимально використовуємо базовий API сервісів**
 
-    - Спочатку пробуємо обійтися базовими методами `BaseService`/батьківського сервісу (`index`, `show`, `create`, `update`, `delete` и т.п.).
+    - Спочатку пробуємо обійтися базовими методами `BaseService`/батьківського сервісу (`index`, `show`, `create`, `update`, `delete` тощо).
     - Не створюємо методи-синоніми, які просто прокидають базовий CRUD під іншим ім'ям:
         - Погано: `record()`, який усередині просто викликає `create()`.
         - Погано: `modify()`, який просто викликає `update()`.
@@ -150,7 +150,7 @@ app/Services/<Domain>/<Name>Service.php           # реалізація, extend
 
 5. **Усі сервіси — singleton у контейнері Laravel**
 
-    - Всі послуги реєструються в контейнері як `singleton`:
+    - Усі сервіси реєструються в контейнері як `singleton`:
       ```php
       // App\Providers\AppServiceProvider
       use App\Services\ExternalUserUuidService;
@@ -161,7 +161,7 @@ app/Services/<Domain>/<Name>Service.php           # реалізація, extend
           $this->app->singleton(ExternalUserUuidServiceInterface::class, ExternalUserUuidService::class);
       }
       ```
-    - Не можна створювати послуги через `new ServiceClass()`. Завжди використовуємо:
+    - Не можна створювати сервіси через `new ServiceClass()`. Завжди використовуємо:
         - авто-впровадження через конструктор,
         - або `app(ExternalUserUuidServiceInterface::class)` за необхідності вручну отримати сервіс із контейнера.
     - Це гарантує:

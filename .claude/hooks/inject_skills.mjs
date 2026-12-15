@@ -102,7 +102,7 @@ Hard rules:
    - Verification command
    - Verification result
    - Anything not verified
-11. The human commits in the IDE, Claude writes the commit message (CLAUDE.md, "Коммиты и changelog"):
+11. The human commits in the IDE, Claude writes the commit message (CLAUDE.md, "Коміти та changelog"):
    - after any change in the project Claude MUST write the commit message for all uncommitted changes into
      .git/claude-commit-msg.txt (Write tool); commit.template points there, so the IDE fills its commit field;
    - Claude commits itself only when asked;

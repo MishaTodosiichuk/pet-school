@@ -3,12 +3,9 @@
 namespace App\Actions\Page;
 
 use App\Actions\BaseCrudAction;
-
 use App\Models\Page;
 use App\Traits\HandlesDynamicBlocksTrait;
-use App\Traits\ProcessesImagesTrait;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\UploadedFile;
 
 class CrudPageAction extends BaseCrudAction
 {

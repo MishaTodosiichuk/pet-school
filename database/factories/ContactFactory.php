@@ -18,12 +18,12 @@ class ContactFactory extends Factory
     public function definition(): array
     {
         return [
-            'code_edrpou'      => $this->faker->numerify('########'),
-            'zip_code'         => $this->faker->postcode(),
-            'address'          => $this->faker->address(),
-            'schedule'         => 'Пн-Пт: 08:00 - 17:00',
-            'email'            => $this->faker->unique()->safeEmail(),
-            'phone_number'     => $this->faker->phoneNumber(),
+            'code_edrpou' => $this->faker->numerify('########'),
+            'zip_code' => $this->faker->postcode(),
+            'address' => $this->faker->address(),
+            'schedule' => 'Пн-Пт: 08:00 - 17:00',
+            'email' => $this->faker->unique()->safeEmail(),
+            'phone_number' => $this->faker->phoneNumber(),
             'head_institution' => $this->faker->name('male'),
         ];
     }

@@ -22,7 +22,7 @@ class PhotoGalleryControllerTest extends TestCase
         $this->admin = User::factory()->create();
     }
 
-    public function testIndexPageIsDisplayed(): void
+    public function test_index_page_is_displayed(): void
     {
         PhotoGallery::factory()->create([
             'title' => 'Головне меню',
@@ -35,7 +35,7 @@ class PhotoGalleryControllerTest extends TestCase
         $response->assertViewHas(['gallery', 'tableConfig', 'breadcrumbs']);
     }
 
-    public function testCreatePageIsDisplayed(): void
+    public function test_create_page_is_displayed(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.gallery.create'));
 
@@ -44,7 +44,7 @@ class PhotoGalleryControllerTest extends TestCase
         $response->assertViewHas(['breadcrumbs', 'formConfig']);
     }
 
-    public function testEditPageIsDisplayed(): void
+    public function test_edit_page_is_displayed(): void
     {
         $gallery = PhotoGallery::factory()->create();
 
@@ -55,7 +55,7 @@ class PhotoGalleryControllerTest extends TestCase
         $response->assertViewHas(['gallery', 'breadcrumbs', 'formConfig']);
     }
 
-    public function testGalleryCanBeCreated(): void
+    public function test_gallery_can_be_created(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.gallery.store'), [
             'title' => 'Home Slider',
@@ -71,7 +71,7 @@ class PhotoGalleryControllerTest extends TestCase
         ]);
     }
 
-    public function testGalleryCanBeUpdated(): void
+    public function test_gallery_can_be_updated(): void
     {
         $gallery = PhotoGallery::factory()->create([
             'title' => 'Old Gallery',
@@ -93,7 +93,7 @@ class PhotoGalleryControllerTest extends TestCase
         ]);
     }
 
-    public function testGalleryCanBeDeleted(): void
+    public function test_gallery_can_be_deleted(): void
     {
         $gallery = PhotoGallery::factory()->create();
 
@@ -106,7 +106,7 @@ class PhotoGalleryControllerTest extends TestCase
         ]);
     }
 
-    public function testGalleryCanBeCreatedWithImages(): void
+    public function test_gallery_can_be_created_with_images(): void
     {
         Storage::fake('public');
 
@@ -137,7 +137,7 @@ class PhotoGalleryControllerTest extends TestCase
         Storage::disk('public')->assertExists(str_replace('/storage/', '', $image->url));
     }
 
-    public function testExistingImagesCanBeAttachedAndSortedInGallery(): void
+    public function test_existing_images_can_be_attached_and_sorted_in_gallery(): void
     {
         $image1 = Image::factory()->create();
         $image2 = Image::factory()->create();
@@ -160,12 +160,12 @@ class PhotoGalleryControllerTest extends TestCase
         $this->assertEquals($image2->id, $images->first()->id);
     }
 
-    public function testImagesCanBeReorderedAndDetachedOnUpdate(): void
+    public function test_images_can_be_reordered_and_detached_on_update(): void
     {
         Storage::fake('public');
 
         $gallery = PhotoGallery::factory()->create([
-            'title' => 'Галерея'
+            'title' => 'Галерея',
         ]);
 
         $image1 = Image::factory()->create();
@@ -187,12 +187,12 @@ class PhotoGalleryControllerTest extends TestCase
 
         $this->assertDatabaseHas('photo_galleries_image', [
             'photo_gallery_id' => $gallery->id,
-            'image_id' => $image2->id
+            'image_id' => $image2->id,
         ]);
 
         $this->assertDatabaseMissing('photo_galleries_image', [
             'photo_gallery_id' => $gallery->id,
-            'image_id' => $image1->id
+            'image_id' => $image1->id,
         ]);
 
         $newImageInDb = Image::query()->where('alt', 'Updated Gallery')->first();
@@ -200,13 +200,13 @@ class PhotoGalleryControllerTest extends TestCase
 
         $this->assertDatabaseHas('photo_galleries_image', [
             'photo_gallery_id' => $gallery->id,
-            'image_id' => $newImageInDb->id
+            'image_id' => $newImageInDb->id,
         ]);
 
         $this->assertCount(2, $gallery->fresh()->images);
     }
 
-    public function testIndexCanSearchGalleries(): void
+    public function test_index_can_search_galleries(): void
     {
         PhotoGallery::factory()->create(['title' => 'Summer Party']);
         PhotoGallery::factory()->create(['title' => 'Winter Meetup']);
@@ -221,7 +221,7 @@ class PhotoGalleryControllerTest extends TestCase
         $this->assertSame('Summer Party', $galleries->first()->title);
     }
 
-    public function testScopesFilterGalleriesCorrectly(): void
+    public function test_scopes_filter_galleries_correctly(): void
     {
         $published = PhotoGallery::factory()->create(['key' => 'first_key', 'publish' => true]);
         $draft = PhotoGallery::factory()->create(['key' => 'second_key', 'publish' => false]);
@@ -236,7 +236,7 @@ class PhotoGalleryControllerTest extends TestCase
         $this->assertEquals($draft->id, $foundByKey->id);
     }
 
-    public function testGalleryStoreValidationFailsWithoutRequiredFields(): void
+    public function test_gallery_store_validation_fails_without_required_fields(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.gallery.store'), [
             'title' => '',
@@ -247,7 +247,7 @@ class PhotoGalleryControllerTest extends TestCase
         $this->assertDatabaseCount('photo_galleries', 0);
     }
 
-    public function testGalleryKeyMustBeUnique(): void
+    public function test_gallery_key_must_be_unique(): void
     {
         PhotoGallery::factory()->create(['key' => 'unique_key']);
 
@@ -260,7 +260,7 @@ class PhotoGalleryControllerTest extends TestCase
         $this->assertDatabaseCount('photo_galleries', 1);
     }
 
-    public function testGuestCannotAccessGalleryAdminRoutes(): void
+    public function test_guest_cannot_access_gallery_admin_routes(): void
     {
         $gallery = PhotoGallery::factory()->create();
 

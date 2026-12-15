@@ -23,11 +23,11 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title'          => ['required','string','max:150','min:3'],
-            'slug'           => ['nullable','string','max:100','min:3','unique:menus,slug'],
-            'publish'        => ['nullable','boolean'],
-            'parent_id'      => ['nullable','integer','exists:menus,id'],
-            'page_id'        => ['nullable','integer','exists:pages,id'],
+            'title' => ['required', 'string', 'max:150', 'min:3'],
+            'slug' => ['nullable', 'string', 'max:100', 'min:3', 'unique:menus,slug'],
+            'publish' => ['nullable', 'boolean'],
+            'parent_id' => ['nullable', 'integer', 'exists:menus,id'],
+            'page_id' => ['nullable', 'integer', 'exists:pages,id'],
         ];
     }
 }

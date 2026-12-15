@@ -21,13 +21,13 @@ class NewsFactory extends Factory
         $title = $this->faker->realText(50);
 
         return [
-            'title'       => $title,
+            'title' => $title,
             'description' => $this->faker->realText(500),
-            'slug'        => Str::slug($title),
+            'slug' => Str::slug($title),
             'views_count' => rand(0, 100),
-            'publish'     => $this->faker->boolean(80),
-            'created_at'  => now(),
-            'updated_at'  => now(),
+            'publish' => $this->faker->boolean(80),
+            'created_at' => now(),
+            'updated_at' => now(),
         ];
     }
 }

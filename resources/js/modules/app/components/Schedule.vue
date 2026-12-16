@@ -36,6 +36,7 @@ onUnmounted(() => {
             <tr>
                 <th>№</th>
                 <th>Початок</th>
+                <th aria-hidden="true"></th>
                 <th>Кінець</th>
                 <th>Перерва</th>
             </tr>
@@ -47,7 +48,7 @@ onUnmounted(() => {
                 :class="{ 'active': activeLesson === item.number }">
                 <td>{{ item.number }}</td>
                 <td>{{ item.timeStart }}</td>
-                <td>{{ item.symbol }}</td>
+                <td aria-hidden="true">{{ item.symbol }}</td>
                 <td>{{ item.timeEnd }}</td>
                 <td
                     class="time-break"

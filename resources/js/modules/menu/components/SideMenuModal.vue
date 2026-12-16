@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import {watch, onUnmounted} from 'vue';
+import {onUnmounted} from 'vue';
 import {storeToRefs} from "pinia";
 import {Organization} from "@/modules/app/components";
+import {useModalLock} from "@/modules/app/composables";
 import {useMenuStore} from "@/modules/menu/stores";
 import List from "./List.vue";
 
@@ -9,13 +10,11 @@ const menuStore = useMenuStore();
 const {isSideMenuOpen} = storeToRefs(menuStore);
 const closeMenu = () => menuStore.closeSideMenu();
 
-watch(isSideMenuOpen, (isOpen) => {
-    document.body.style.overflow = isOpen ? 'hidden' : '';
-});
+// Блокує прокрутку сторінки, поки меню відкрите, і закриває його на Escape
+useModalLock(isSideMenuOpen, closeMenu);
 
 onUnmounted(() => {
     menuStore.closeSideMenu();
-    document.body.style.overflow = '';
 });
 </script>
 
@@ -29,8 +28,8 @@ onUnmounted(() => {
             <div v-if="isSideMenuOpen" class="side-menu-content">
                 <div class="side-menu-content__header">
                     <span class="side-menu-content__title">Меню навігації</span>
-                    <button class="side-menu-content__close" @click="closeMenu">
-                        <i class="fas fa-times"></i>
+                    <button type="button" class="side-menu-content__close" aria-label="Закрити меню" @click="closeMenu">
+                        <i class="fas fa-times" aria-hidden="true"></i>
                     </button>
                 </div>
 

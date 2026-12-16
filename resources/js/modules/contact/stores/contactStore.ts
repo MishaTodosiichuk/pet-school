@@ -1,5 +1,5 @@
 import {defineStore} from 'pinia'
-import {ContactType, formDataType} from "@/modules/contact/types/contact";
+import {ContactType, FeedbackFormType} from "@/modules/contact/types/contact";
 import { useLoading } from '@/modules/app/composables/useLoading'
 import {apiContact} from "@/modules/contact/api";
 
@@ -27,7 +27,7 @@ export const useContactStore = defineStore('contact', {
                 hideLoading()
             }
         },
-        async sendFeedback(formData: formDataType) {
+        async sendFeedback(formData: FeedbackFormType) {
             this.isSubmitting = true;
             this.errors = {};
             await showLoading()

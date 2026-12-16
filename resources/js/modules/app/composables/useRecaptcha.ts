@@ -38,7 +38,6 @@ export const removeRecaptcha = () => {
     delete window.grecaptcha;
 };
 
-// Додаємо експорт useRecaptcha, якого бракувало
 export function useRecaptcha() {
     const {errorNotify} = useNotify()
 

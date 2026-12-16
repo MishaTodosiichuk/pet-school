@@ -73,7 +73,7 @@ onMounted(async () => {
                 <div class="news-page__image">
                     <img
                         :src="singleNews?.image?.url"
-                        :alt="singleNews?.image?.alt"
+                        :alt="singleNews?.image?.alt ?? undefined"
                     >
                 </div>
             </BaseSection>

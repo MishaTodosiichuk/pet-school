@@ -2,13 +2,14 @@
 import {storeToRefs} from "pinia";
 import {computed, onMounted, ref, watch} from "vue";
 import {usePageStore} from "@/modules/infoPage/stores/pageStore";
-import {useRoute} from "vue-router";
+import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
 import {BaseLine, BaseSection} from "@/modules/app/components";
 
 const pageStore = usePageStore();
 const route = useRoute();
+const router = useRouter();
 const {pageInfo} = storeToRefs(pageStore);
 
 const openedBlockId = ref<string | null>(null);
@@ -18,8 +19,20 @@ const blocks = computed(() => {
 });
 
 const fetchPageData = async (currentSlug: string) => {
-    if (currentSlug) {
-        await pageStore.getPageData(currentSlug);
+    if (!currentSlug) {
+        return;
+    }
+
+    await pageStore.getPageData(currentSlug);
+
+    if (!pageInfo.value) {
+        // Пункту меню немає (або його зняли з публікації): сторінка 404, адреса лишається
+        await router.replace({
+            name: 'not-found',
+            params: {pathMatch: route.path.substring(1).split('/')},
+            query: route.query,
+            hash: route.hash,
+        });
     }
 };
 

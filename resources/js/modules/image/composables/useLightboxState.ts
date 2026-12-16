@@ -1,6 +1,6 @@
 import { ref, watch, nextTick, computed } from 'vue';
 import type { Swiper as SwiperClass } from 'swiper';
-import { useModalLock } from './useModalLock';
+import { useModalLock } from '@/modules/app/composables';
 
 export function useSwiperLightbox(
     modelValue: () => number | null,

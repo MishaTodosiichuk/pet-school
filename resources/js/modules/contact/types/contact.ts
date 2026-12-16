@@ -9,10 +9,10 @@ export interface ContactType {
 }
 
 export interface ContactResponse {
-    data: ContactType
+    data: ContactType | null
 }
 
-export interface formDataType {
+export interface FeedbackFormType {
     name: string,
     email: string,
     phone: string,

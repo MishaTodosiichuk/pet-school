@@ -17,25 +17,36 @@ const emit = defineEmits<{
 const textRef = ref<HTMLElement | null>(null)
 const isExpandable = ref(false)
 
+// Висота згорнутого тексту — приблизно три рядки
+const getCollapsedHeight = (el: HTMLElement) => 4.2 * (parseFloat(getComputedStyle(el).fontSize) || 16)
+
 const checkTruncation = async () => {
     await nextTick()
 
-    if (props.block.filePath) {
-        isExpandable.value = true
-        return
-    }
+    // Блок із файлом розгортається завжди: у відкритому видно документ
+    const hasFile = !!props.block.filePath
 
     if (!textRef.value) {
-        isExpandable.value = false
+        isExpandable.value = hasFile
         return
     }
 
-    const fontSize = parseFloat(getComputedStyle(textRef.value).fontSize) || 16
-    const collapsedHeight = 4.2 * fontSize
+    const collapsedHeight = getCollapsedHeight(textRef.value)
 
-    textRef.value.style.maxHeight = `${collapsedHeight}px`
+    isExpandable.value = hasFile || textRef.value.scrollHeight > collapsedHeight + 5
 
-    isExpandable.value = textRef.value.scrollHeight > collapsedHeight + 5
+    // Відкритий блок після зміни ширини (поворот екрана) лишається відкритим на всю нову висоту тексту
+    textRef.value.style.maxHeight = props.isOpened && isExpandable.value
+        ? `${textRef.value.scrollHeight}px`
+        : `${collapsedHeight}px`
+}
+
+let resizeTimer: ReturnType<typeof setTimeout> | null = null
+
+const onResize = () => {
+    if (resizeTimer) clearTimeout(resizeTimer)
+
+    resizeTimer = setTimeout(checkTruncation, 150)
 }
 
 watch(
@@ -43,14 +54,9 @@ watch(
     (opened) => {
         if (!textRef.value || !isExpandable.value) return
 
-        const fontSize = parseFloat(getComputedStyle(textRef.value).fontSize) || 16
-        const collapsedHeight = 4.2 * fontSize
-
-        if (opened) {
-            textRef.value.style.maxHeight = `${textRef.value.scrollHeight}px`
-        } else {
-            textRef.value.style.maxHeight = `${collapsedHeight}px`
-        }
+        textRef.value.style.maxHeight = opened
+            ? `${textRef.value.scrollHeight}px`
+            : `${getCollapsedHeight(textRef.value)}px`
     }
 )
 
@@ -66,11 +72,13 @@ watch(
 
 onMounted(() => {
     checkTruncation()
-    window.addEventListener('resize', checkTruncation)
+    window.addEventListener('resize', onResize)
 })
 
 onBeforeUnmount(() => {
-    window.removeEventListener('resize', checkTruncation)
+    window.removeEventListener('resize', onResize)
+
+    if (resizeTimer) clearTimeout(resizeTimer)
 })
 </script>
 
@@ -91,6 +99,8 @@ onBeforeUnmount(() => {
                 type="button"
                 class="accordion-arrow"
                 :class="{ 'is-rotated': isOpened }"
+                :aria-expanded="isOpened"
+                :aria-label="isOpened ? 'Згорнути блок' : 'Розгорнути блок'"
                 @click.stop="handleItemClick"
             >
                 <el-icon :size="24">
@@ -114,6 +124,7 @@ onBeforeUnmount(() => {
             <div v-if="block.filePath && isOpened" class="pdf-container">
                 <iframe
                     :src="`${block.filePath}#toolbar=0`"
+                    :title="block.title ?? 'Документ'"
                     width="100%"
                     height="500"
                 />

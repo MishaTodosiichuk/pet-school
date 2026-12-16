@@ -2,7 +2,7 @@
 import {Swiper, SwiperSlide} from 'swiper/vue';
 import {Navigation, Pagination, Keyboard} from 'swiper/modules';
 import {ImageType} from "@/modules/image/types";
-import {useSwiperLightbox} from "@/modules/gallery/composables";
+import {useSwiperLightbox} from "@/modules/image/composables";
 
 import 'swiper/css';
 import 'swiper/css/navigation';
@@ -46,7 +46,7 @@ const {onSwiper, close} = useSwiperLightbox(
                 >
                     <swiper-slide v-for="(image, index) in images" :key="index">
                         <div class="image-wrapper">
-                            <img :src="image.url" :alt="image.alt" class="lightbox-image">
+                            <img :src="image.url" :alt="image.alt ?? undefined" class="lightbox-image">
                         </div>
                     </swiper-slide>
                 </swiper>

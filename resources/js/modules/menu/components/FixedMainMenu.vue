@@ -35,7 +35,9 @@ onBeforeUnmount(() => {
             <div class="container-site">
                 <div class="sticky-menu-block">
                     <div class="sticky-menu-block__left">
-                        <i class="fas fa-bars" @click="menuStore.openSideMenu()"></i>
+                        <button type="button" aria-label="Відкрити меню" @click="menuStore.openSideMenu()">
+                            <i class="fas fa-bars" aria-hidden="true"></i>
+                        </button>
                     </div>
                     <div class="sticky-menu-block__right">
                         <TopNavbar class="!w-fit !p-0"/>

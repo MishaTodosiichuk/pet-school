@@ -4,10 +4,10 @@ import {computed} from "vue"
 const model = defineModel<string>({default: ''})
 
 withDefaults(defineProps<{
-    errors?: string | string[]
+    errors?: string[]
     maxLength?: number
 }>(), {
-    errors: '',
+    errors: () => [],
     maxLength: 2000
 })
 
@@ -15,7 +15,7 @@ const countChar = computed(() => model.value.length)
 </script>
 
 <template>
-    <div class="form-group" :class="{ 'has-error': errors }">
+    <div class="form-group" :class="{ 'has-error': errors.length }">
         <label for="message">Текст повідомлення <span>*</span></label>
 
         <div class="textarea-wrapper">
@@ -34,11 +34,9 @@ const countChar = computed(() => model.value.length)
             </div>
         </div>
 
-        <template v-if="errors">
-            <span v-for="error in errors" class="error-msg">
-                    {{ error }}
-                </span>
-        </template>
+        <span v-for="error in errors" :key="error" class="error-msg">
+            {{ error }}
+        </span>
     </div>
 </template>
 

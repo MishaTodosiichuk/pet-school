@@ -40,17 +40,6 @@ const fontSizeStyle = computed(() => ({
         </a>
 
         <a
-            href="https://facebook.com"
-            target="_blank"
-            class="social-link"
-        >
-            <i
-                class="fab fa-facebook"
-                :style="fontSizeStyle"
-            ></i>
-        </a>
-
-        <a
             href="https://nz.ua/school/wall?id=5561"
             target="_blank"
             class="social-link"
@@ -110,17 +99,6 @@ i {
         -webkit-text-fill-color: transparent;
 
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
-    }
-}
-
-.fa-facebook {
-    @media (max-width: $breakpoint-md) {
-        color: #0064E0;
-    }
-
-    &:hover {
-        transform: translateY(-3px);
-        color: #0064E0;
     }
 }
 </style>

@@ -12,7 +12,3 @@ import {TopNavbar} from "@/modules/menu/components";
 
 
 </template>
-
-<style scoped lang="scss">
-
-</style>

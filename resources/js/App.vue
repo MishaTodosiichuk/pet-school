@@ -208,6 +208,22 @@ p {
     min-height: 100vh;
 }
 
+// Текст нотифікацій useNotify: ElNotification рендериться в body, тому стилі глобальні
+.notify-message {
+    &--success {
+        color: $color-secondary;
+        font-weight: 500;
+    }
+
+    &--error {
+        color: $color-error;
+    }
+
+    &--info {
+        color: $color-primary;
+    }
+}
+
 .mob {
     display: none !important;
 

@@ -24,7 +24,7 @@ onUnmounted(() => mm.revert());
     <header ref="headerRef" class="header">
         <div class="container-site">
             <div class="header-content">
-                <img class="header-content__logo" :src="logoSrc" width="90" height="140"
+                <img class="header-content__logo" :src="logoSrc" width="107" height="115"
                      alt="Logo">
                 <div class="header-content__text">
                     Васловівський ЗЗСО І-ІІІ ступенів

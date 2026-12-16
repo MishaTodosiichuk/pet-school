@@ -1,9 +1,10 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
+import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } from 'vue-router';
 import {appRoutes} from "@/modules/app/routes";
 import {newsRoutes} from "@/modules/news/routes";
 import {galleryRoutes} from "@/modules/gallery/routes";
 import {contactRoutes} from "@/modules/contact/routes";
 import {infoPageRoutes} from "@/modules/infoPage/routes";
+import {motionDuration, PAGE_LEAVE_DURATION, scrollToTop} from "@/modules/app/composables";
 
 const routes: RouteRecordRaw[] = [
     ...appRoutes,
@@ -17,15 +18,24 @@ const router = createRouter({
     history: createWebHistory('/'),
     routes,
     scrollBehavior(to, from, savedPosition) {
-        if (savedPosition) {
-            return savedPosition;
+        // Перезавантаження: роутер підставляє позицію до оновлення, але контент ще вантажиться
+        // і сторінка коротка, тож позиція відновлюється неточно. Нова сторінка відкривається згори
+        if (from === START_LOCATION) {
+            return {top: 0};
         }
 
-        return {
-            top: 0,
-            left: 0,
-            behavior: 'smooth'
-        };
+        // «Назад/вперед»: нова сторінка з'являється лише після зникнення старої, до того документ ще короткий
+        // і позицію було б обрізано. Тому відновлюємо її після цієї фази переходу
+        if (savedPosition) {
+            return new Promise((resolve) => {
+                setTimeout(() => resolve(savedPosition), motionDuration(PAGE_LEAVE_DURATION) * 1000);
+            });
+        }
+
+        // Нова сторінка: плавно вгору через GSAP, роутер сам не прокручує
+        scrollToTop();
+
+        return false;
     }
 });
 

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 
+import {ref} from "vue";
 import {NewsType} from "@/modules/news/types/news";
+import {useReveal} from "@/modules/app/composables";
 import Card from "./Card.vue";
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
     news: NewsType[] | null,
     isFiltered?: boolean
 }>(), {
@@ -11,10 +13,14 @@ withDefaults(defineProps<{
     isFiltered: false,
 })
 
+const listRef = ref<HTMLElement | null>(null)
+
+useReveal(listRef, 'article', () => props.news)
+
 </script>
 
 <template>
-    <div class="news-list" v-if="news?.length">
+    <div v-if="news?.length" ref="listRef" class="news-list">
         <article
             v-for="item in news"
             :key="item.slug"

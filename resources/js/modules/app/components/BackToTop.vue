@@ -3,9 +3,11 @@ import {ref, onMounted, onBeforeUnmount} from 'vue'
 import {ArrowUp} from "@element-plus/icons-vue"
 import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
+import {scrollToTop, useGsapTransition} from '@/modules/app/composables'
 
 const isVisible = ref(false)
 let lastScrollTop: number = 0
+const popTransition = useGsapTransition('pop')
 
 const handleScroll = () => {
     const currentScrollTop = window.scrollY || document.documentElement.scrollTop
@@ -15,10 +17,6 @@ const handleScroll = () => {
 
     isVisible.value = isScrollingUp && isNotAtTop
     lastScrollTop = currentScrollTop <= 0 ? 0 : currentScrollTop
-}
-
-const scrollToTop = () => {
-    window.scrollTo({top: 0, behavior: 'smooth'})
 }
 
 onMounted(() => {
@@ -31,7 +29,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <transition name="back-top-fade">
+    <Transition :css="false" v-bind="popTransition">
         <div
             v-show="isVisible"
             class="back-to-top-wrapper"
@@ -46,7 +44,7 @@ onBeforeUnmount(() => {
                 </el-icon>
             </button>
         </div>
-    </transition>
+    </Transition>
 </template>
 
 <style scoped lang="scss">
@@ -87,16 +85,5 @@ onBeforeUnmount(() => {
         transform: translateY(-5px);
         box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
     }
-}
-
-.back-top-fade-enter-active,
-.back-top-fade-leave-active {
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.back-top-fade-enter-from,
-.back-top-fade-leave-to {
-    opacity: 0;
-    transform: scale(0.5) translateY(30px);
 }
 </style>

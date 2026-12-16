@@ -47,12 +47,15 @@
         margin: 0;
     }
 
+    // На вузьких екранах (320px) кнопка не ширша за контент, інакше з'являється горизонтальний скрол
     .unfounded-link {
+        width: 100%;
+        max-width: 363px;
         text-decoration: none;
     }
 
     .button-contacts {
-        width: 363px;
+        width: 100%;
         height: 48px;
         display: flex;
         justify-content: center;

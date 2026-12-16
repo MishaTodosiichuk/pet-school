@@ -6,6 +6,7 @@ import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
 import {BaseLine, BaseSection} from "@/modules/app/components";
+import {useReveal} from "@/modules/app/composables";
 
 const pageStore = usePageStore();
 const route = useRoute();
@@ -13,6 +14,7 @@ const router = useRouter();
 const {pageInfo} = storeToRefs(pageStore);
 
 const openedBlockId = ref<string | null>(null);
+const blocksRef = ref<HTMLElement | null>(null);
 
 const blocks = computed(() => {
     return pageInfo.value?.page?.blocks || [];
@@ -35,6 +37,8 @@ const fetchPageData = async (currentSlug: string) => {
         });
     }
 };
+
+useReveal(blocksRef, '.page-block-card', () => blocks.value);
 
 const toggleBlock = (uuid: string) => {
     openedBlockId.value = openedBlockId.value === uuid ? null : uuid;
@@ -61,7 +65,7 @@ watch(
     <BaseSection>
         <PageBlockSingle v-if="blocks.length <= 1" :blocks="blocks"/>
 
-        <div v-else class="page-blocks">
+        <div v-else ref="blocksRef" class="page-blocks">
             <template v-for="block in blocks" :key="block.uuid">
                 <PageBlockAccordionItem
                     :block="block"

@@ -4,7 +4,7 @@ import {ArrowDown} from '@element-plus/icons-vue'
 import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
 import type {PageBlockType} from '@/modules/infoPage/types'
-import {sanitizeHtml} from '@/modules/app/composables'
+import {gsap, motionDuration, MOTION_INOUT_EASE, sanitizeHtml} from '@/modules/app/composables'
 
 const props = defineProps<{
     block: PageBlockType
@@ -37,9 +37,11 @@ const checkTruncation = async () => {
     isExpandable.value = hasFile || textRef.value.scrollHeight > collapsedHeight + 5
 
     // Відкритий блок після зміни ширини (поворот екрана) лишається відкритим на всю нову висоту тексту
-    textRef.value.style.maxHeight = props.isOpened && isExpandable.value
-        ? `${textRef.value.scrollHeight}px`
-        : `${collapsedHeight}px`
+    gsap.set(textRef.value, {
+        // Рядок з px: із початкового max-height: none GSAP не виставить число без одиниці
+        maxHeight: `${props.isOpened && isExpandable.value ? textRef.value.scrollHeight : collapsedHeight}px`,
+        overwrite: true,
+    })
 }
 
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
@@ -55,9 +57,12 @@ watch(
     (opened) => {
         if (!textRef.value || !isExpandable.value) return
 
-        textRef.value.style.maxHeight = opened
-            ? `${textRef.value.scrollHeight}px`
-            : `${getCollapsedHeight(textRef.value)}px`
+        gsap.to(textRef.value, {
+            maxHeight: `${opened ? textRef.value.scrollHeight : getCollapsedHeight(textRef.value)}px`,
+            duration: motionDuration(),
+            ease: MOTION_INOUT_EASE,
+            overwrite: true,
+        })
     }
 )
 
@@ -193,8 +198,6 @@ onBeforeUnmount(() => {
         overflow: hidden;
         overflow-wrap: break-word;
         word-break: break-word;
-
-        transition: max-height 0.3s ease-out;
 
         :deep(p) {
             margin-bottom: $space-2;

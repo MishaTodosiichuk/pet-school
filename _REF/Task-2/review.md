@@ -116,7 +116,7 @@ rules»*. `store()` дає ім'я через `hashName()`, а розширен�
 `app/Services/Image/ImageService.php:41`
 
 ```php
-$filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+$filename = Str::uuid().'type'.$file->getClientOriginalExtension();
 ```
 
 Правило `images_uploads.*` (`image|mimes:jpg,jpeg,png,webp`) перевіряє **вміст**, а розширення файлу береться від

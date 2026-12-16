@@ -2,9 +2,11 @@
 import {ref, onMounted, onBeforeUnmount} from 'vue'
 import {TopNavbar} from "@/modules/menu/components";
 import {useMenuStore} from "@/modules/menu/stores";
+import {useGsapTransition} from "@/modules/app/composables";
 
 const menuStore = useMenuStore()
 const isStickyVisible = ref(false)
+const stickyTransition = useGsapTransition('slideY')
 let observer: IntersectionObserver | null = null
 
 onMounted(() => {
@@ -30,7 +32,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <transition name="fade-slide">
+    <Transition :css="false" v-bind="stickyTransition">
         <div v-if="isStickyVisible" class="sticky-menu">
             <div class="container-site">
                 <div class="sticky-menu-block">
@@ -40,13 +42,13 @@ onBeforeUnmount(() => {
                         </button>
                     </div>
                     <div class="sticky-menu-block__right">
-                        <TopNavbar class="!w-fit !p-0"/>
+                        <TopNavbar sticky class="!w-fit !p-0"/>
                     </div>
                 </div>
 
             </div>
         </div>
-    </transition>
+    </Transition>
 </template>
 
 <style scoped lang="scss">
@@ -101,16 +103,5 @@ onBeforeUnmount(() => {
             overflow-x: auto;
         }
     }
-}
-
-.fade-slide-enter-active,
-.fade-slide-leave-active {
-    transition: all 0.3s ease;
-}
-
-.fade-slide-enter-from,
-.fade-slide-leave-to {
-    transform: translateY(-100%);
-    opacity: 0;
 }
 </style>

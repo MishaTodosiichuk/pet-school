@@ -2,13 +2,16 @@
 import {onUnmounted} from 'vue';
 import {storeToRefs} from "pinia";
 import {Organization} from "@/modules/app/components";
-import {useModalLock} from "@/modules/app/composables";
+import {useGsapTransition, useModalLock} from "@/modules/app/composables";
 import {useMenuStore} from "@/modules/menu/stores";
 import List from "./List.vue";
 
 const menuStore = useMenuStore();
 const {isSideMenuOpen} = storeToRefs(menuStore);
 const closeMenu = () => menuStore.closeSideMenu();
+
+const overlayTransition = useGsapTransition('fade');
+const panelTransition = useGsapTransition('slideX');
 
 // Блокує прокрутку сторінки, поки меню відкрите, і закриває його на Escape
 useModalLock(isSideMenuOpen, closeMenu);
@@ -20,11 +23,11 @@ onUnmounted(() => {
 
 <template>
     <div class="side-menu-container">
-        <transition name="fade">
+        <Transition :css="false" v-bind="overlayTransition">
             <div v-if="isSideMenuOpen" class="side-menu-overlay" @click="closeMenu"></div>
-        </transition>
+        </Transition>
 
-        <transition name="slide">
+        <Transition :css="false" v-bind="panelTransition">
             <div v-if="isSideMenuOpen" class="side-menu-content">
                 <div class="side-menu-content__header">
                     <span class="side-menu-content__title">Меню навігації</span>
@@ -38,7 +41,7 @@ onUnmounted(() => {
                     <Organization class="mob"/>
                 </div>
             </div>
-        </transition>
+        </Transition>
     </div>
 </template>
 
@@ -118,21 +121,5 @@ onUnmounted(() => {
             border-radius: 10px;
         }
     }
-}
-
-.fade-enter-active, .fade-leave-active {
-    transition: opacity 0.3s;
-}
-
-.fade-enter-from, .fade-leave-to {
-    opacity: 0;
-}
-
-.slide-enter-active, .slide-leave-active {
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.slide-enter-from, .slide-leave-to {
-    transform: translateX(-100%);
 }
 </style>

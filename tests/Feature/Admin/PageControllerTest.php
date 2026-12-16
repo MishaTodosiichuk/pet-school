@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Data\PageBlockData;
 use App\Data\PageData;
 use App\Http\Controllers\Admin\CrudActions;
+use App\Models\Menu;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\User;
@@ -308,5 +309,30 @@ class PageControllerTest extends TestCase
 
         $this->assertSame('Перший', $first->fresh()->title);
         $this->assertNotNull($second->fresh());
+    }
+
+    public function test_deleted_page_can_be_restored_with_its_blocks_and_files(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('page-blocks/statut.pdf', 'pdf');
+
+        $page = Page::factory()->create(['title' => 'Статут']);
+        PageBlock::factory()->create(['page_id' => $page->id, 'publish' => true, 'file' => 'page-blocks/statut.pdf']);
+        Menu::factory()->create(['slug' => 'statut', 'page_id' => $page->id, 'publish' => true]);
+
+        $this->actingAs($this->admin)->delete(route('admin.page.destroy', $page));
+        $this->getJson(route('get-page-info-by-slug', ['slug' => 'statut']))->assertJsonPath('page', null);
+
+        $trashed = $this->actingAs($this->admin)->get(route('admin.page.index', ['trashed' => 1]));
+        $this->assertSame([$page->id], collect($trashed->viewData('pages')->items())->pluck('id')->all());
+
+        $this->actingAs($this->admin)->patch(route('admin.page.restore', $page->id))
+            ->assertRedirect(route('admin.page.index'));
+
+        $this->assertNotSoftDeleted($page);
+        Storage::disk('public')->assertExists('page-blocks/statut.pdf');
+        $this->getJson(route('get-page-info-by-slug', ['slug' => 'statut']))
+            ->assertJsonPath('page.title', 'Статут')
+            ->assertJsonCount(1, 'page.blocks');
     }
 }

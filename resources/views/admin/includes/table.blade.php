@@ -4,6 +4,14 @@
     $routes = $config['routes'];
     $columns = $config['columns'];
     $search = $config['search'];
+    // Список видалених записів: замість змін і видалення — лише відновлення
+    $trashed = $config['trashed'] ?? false;
+    if ($trashed) {
+        unset($routes['edit'], $routes['show'], $routes['destroy'], $routes['create']);
+    } else {
+        $restoreRoute = $routes['restore'] ?? null;
+        unset($routes['restore']);
+    }
 
     $serviceWidth = '80px';
     $actionsWidth = '100px';
@@ -16,8 +24,21 @@
             @include('admin.includes.buttons.actions.create')
         @endif
 
+        @if($trashed)
+            <a href="{{ $search['action'] }}" class="btn btn-default">
+                <i class="fas fa-arrow-left"></i> Усі записи
+            </a>
+        @elseif($restoreRoute)
+            <a href="{{ $search['action'] }}?trashed=1" class="btn btn-default">
+                <i class="fas fa-trash-restore"></i> Видалені
+            </a>
+        @endif
+
         <div class="card-tools">
             <form action="{{ $search['action'] }}" method="GET">
+                @if($trashed)
+                    <input type="hidden" name="trashed" value="1">
+                @endif
                 <div class="input-group input-group-sm admin-search">
                     <input type="text"
                            name="query"
@@ -58,6 +79,9 @@
                 @if(isset($routes['destroy']))
                     <th class="text-center" style="width: {{ $actionsWidth }};">Видалити</th>
                 @endif
+                @if(isset($routes['restore']))
+                    <th class="text-center" style="width: {{ $actionsWidth }};">Відновити</th>
+                @endif
             </tr>
             </thead>
             <tbody>
@@ -65,7 +89,9 @@
                 <tr>
                     @foreach($columns as $key => $column)
                         <td class="text-truncate {{ $column['class'] ?? '' }}">
-                            @if($key === 'publish')
+                            @if($key === 'publish' && $trashed)
+                                {{ data_get($action, 'publish') ? 'Так' : 'Ні' }}
+                            @elseif($key === 'publish')
                                 @include('admin.includes.buttons.actions.publish')
                             @elseif(isset($column['type']) && $column['type'] === 'id')
                                 {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
@@ -88,6 +114,11 @@
                     @if(isset($routes['destroy']))
                         <td class="text-center">
                             @include('admin.includes.buttons.actions.destroy')
+                        </td>
+                    @endif
+                    @if(isset($routes['restore']))
+                        <td class="text-center">
+                            @include('admin.includes.buttons.actions.restore')
                         </td>
                     @endif
                 </tr>

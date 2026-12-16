@@ -44,6 +44,11 @@ class NewsRepository extends BaseRepository
         return $this->query()->where('slug', $slug)->published()->with('images')->firstOrFail();
     }
 
+    public function publishedSlugExists(string $slug): bool
+    {
+        return $this->query()->where('slug', $slug)->published()->exists();
+    }
+
     public function withImages(News $news): News
     {
         return $news->load('images');

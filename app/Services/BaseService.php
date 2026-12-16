@@ -24,9 +24,9 @@ abstract class BaseService
     /**
      * Сторінка списку з DTO замість моделей.
      */
-    public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator
+    public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator
     {
-        return ($this->dataClass())::collect($this->repository->paginate($search, $perPage));
+        return ($this->dataClass())::collect($this->repository->paginate($search, $perPage, $onlyTrashed));
     }
 
     public function show(Model $model): Data
@@ -64,5 +64,13 @@ abstract class BaseService
     public function delete(Model $model): void
     {
         $this->repository->delete($model);
+    }
+
+    /**
+     * Відновлює видалений (soft delete) запис модуля.
+     */
+    public function restore(Model $model): void
+    {
+        $this->repository->restore($model);
     }
 }

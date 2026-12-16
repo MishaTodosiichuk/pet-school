@@ -210,7 +210,14 @@ if (touchedPhp && commandExists("php", root)) {
     }
 
     if (fileExists(root, "artisan")) {
-        verificationCommands.push(["php", ["artisan", "test"]]);
+        // The whole suite still runs: --parallel only spreads it over processes (needs brianium/paratest,
+        // without it artisan refuses the flag, so the plain run is kept as the fallback).
+        verificationCommands.push([
+            "php",
+            fileExists(root, "vendor/brianium/paratest")
+                ? ["artisan", "test", "--parallel"]
+                : ["artisan", "test"],
+        ]);
     }
 }
 

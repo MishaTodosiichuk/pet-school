@@ -387,7 +387,7 @@ class NewsControllerTest extends TestCase
         ])->assertRedirect(route('admin.news.index'));
     }
 
-    public function test_index_search_by_number_matches_exact_id_and_lists_are_ordered_by_id(): void
+    public function test_index_search_by_number_matches_exact_id_and_lists_show_newest_first(): void
     {
         $first = News::factory()->create(['title' => 'Перша']);
         News::factory()->count(10)->create();
@@ -407,8 +407,9 @@ class NewsControllerTest extends TestCase
 
         $ids = collect($this->actingAs($this->admin)->get(route('admin.news.index'))->viewData('news')->items())->pluck('id')->all();
         $sorted = $ids;
-        sort($sorted);
+        rsort($sorted);
         $this->assertSame($sorted, $ids);
+        $this->assertSame($eleventh->id, $ids[0]);
     }
 
     public function test_slug_generated_from_title_is_unique_including_deleted_news(): void
@@ -454,5 +455,50 @@ class NewsControllerTest extends TestCase
         $slug = News::sole()->slug;
         $this->assertLessThanOrEqual(100, strlen($slug));
         $this->assertStringEndsNotWith('-', $slug);
+    }
+
+    public function test_search_treats_percent_and_underscore_as_plain_characters(): void
+    {
+        $exact = News::factory()->create(['title' => 'Знижка 50% на_все']);
+        News::factory()->create(['title' => 'Знижка 500 гривень']);
+        News::factory()->create(['title' => 'Знижка 50x нaXвсе']);
+
+        foreach (['50%', 'на_все'] as $query) {
+            $found = $this->actingAs($this->admin)->get(route('admin.news.index', ['query' => $query]))->viewData('news');
+
+            $this->assertSame([$exact->id], collect($found->items())->pluck('id')->all(), $query);
+        }
+    }
+
+    public function test_deleted_news_is_listed_separately_and_can_be_restored(): void
+    {
+        $kept = News::factory()->create(['title' => 'Жива']);
+        $deleted = News::factory()->create(['title' => 'Видалена']);
+
+        $this->actingAs($this->admin)->delete(route('admin.news.destroy', $deleted));
+
+        $active = $this->actingAs($this->admin)->get(route('admin.news.index'));
+        $this->assertSame([$kept->id], collect($active->viewData('news')->items())->pluck('id')->all());
+        $active->assertSee(route('admin.news.index').'?trashed=1', false);
+
+        $trashed = $this->actingAs($this->admin)->get(route('admin.news.index', ['trashed' => 1]));
+        $this->assertSame([$deleted->id], collect($trashed->viewData('news')->items())->pluck('id')->all());
+        $trashed->assertSee(route('admin.news.restore', $deleted->id), false);
+        $trashed->assertDontSee(route('admin.news.edit', $deleted->id), false);
+
+        $this->actingAs($this->admin)->patch(route('admin.news.restore', $deleted->id))
+            ->assertRedirect(route('admin.news.index'));
+
+        $this->assertNotSoftDeleted($deleted);
+    }
+
+    public function test_guest_cannot_restore_news(): void
+    {
+        $news = News::factory()->create();
+        $news->delete();
+
+        $this->patch(route('admin.news.restore', $news->id))->assertRedirect(route('login'));
+
+        $this->assertSoftDeleted($news);
     }
 }

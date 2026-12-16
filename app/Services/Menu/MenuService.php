@@ -71,6 +71,11 @@ class MenuService extends BaseService implements MenuServiceInterface
         return $this->menuRepository->subtreeIds($menuId);
     }
 
+    public function hasPublishedSlug(string $slug): bool
+    {
+        return $this->menuRepository->publishedSlugExists($slug);
+    }
+
     public function getWithPublishedPageBySlug(string $slug): MenuData
     {
         return MenuData::from($this->menuRepository->findPublishedBySlugWithPublishedPageBlocksOrFail($slug));

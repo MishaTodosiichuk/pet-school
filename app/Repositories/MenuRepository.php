@@ -49,6 +49,11 @@ class MenuRepository extends BaseRepository
             ->firstOrFail();
     }
 
+    public function publishedSlugExists(string $slug): bool
+    {
+        return $this->query()->published()->where('slug', $slug)->exists();
+    }
+
     /**
      * Пункти меню, крім переданого й усіх його нащадків (null — усі пункти).
      *

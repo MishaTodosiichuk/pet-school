@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Menu;
 use App\Models\News;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,7 +17,10 @@ class RenderAllPagesTest extends TestCase
 
     public function test_public_addresses_are_served_by_spa_shell(): void
     {
-        foreach (['/', '/news', '/news/any-slug', '/gallery', '/contacts', '/page/any-slug'] as $path) {
+        News::factory()->create(['slug' => 'published-news', 'publish' => true]);
+        Menu::factory()->create(['slug' => 'about', 'publish' => true]);
+
+        foreach (['/', '/news', '/news/published-news', '/gallery', '/contacts', '/page/about'] as $path) {
             $this->get($path)
                 ->assertOk()
                 ->assertViewIs('welcome')
@@ -26,7 +30,11 @@ class RenderAllPagesTest extends TestCase
 
     public function test_unknown_address_gets_spa_shell_with_404_status(): void
     {
-        foreach (['/no-such-page', '/news/any-slug/extra', '/page'] as $path) {
+        News::factory()->create(['slug' => 'draft-news', 'publish' => false]);
+        Menu::factory()->create(['slug' => 'hidden', 'publish' => false]);
+
+        // Невідома адреса, а також slug, якого немає або який не опубліковано
+        foreach (['/no-such-page', '/news/any-slug/extra', '/page', '/news/no-such', '/news/draft-news', '/page/no-such', '/page/hidden'] as $path) {
             $this->get($path)
                 ->assertNotFound()
                 ->assertViewIs('welcome')
@@ -36,10 +44,10 @@ class RenderAllPagesTest extends TestCase
 
     public function test_spa_shell_does_not_swallow_api_routes(): void
     {
-        $news = News::factory()->create(['slug' => 'draft-news', 'publish' => false]);
+        $news = News::factory()->create(['slug' => 'some-news', 'publish' => true]);
 
         $this->get("/news/{$news->slug}")->assertOk()->assertViewIs('welcome');
 
-        $this->getJson(route('get.show.news', ['slug' => $news->slug]))->assertNotFound();
+        $this->getJson(route('get.show.news', ['slug' => $news->slug]))->assertOk()->assertJsonPath('data.slug', 'some-news');
     }
 }

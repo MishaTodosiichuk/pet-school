@@ -14,7 +14,7 @@ interface NewsServiceInterface
     /**
      * @return LengthAwarePaginator<int, NewsData>
      */
-    public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator;
+    public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator;
 
     /**
      * Новина з її зображеннями (для форми редагування).
@@ -37,6 +37,11 @@ interface NewsServiceInterface
 
     public function delete(News $news): void;
 
+    /**
+     * Повертає видалений запис зі списку «Видалені» в адмінці.
+     */
+    public function restore(News $news): void;
+
     public function setPublished(News $news, bool $publish): void;
 
     /**
@@ -47,6 +52,11 @@ interface NewsServiceInterface
     public function getPublishedPage(?string $startDate, ?string $endDate, int $perPage = 10): LengthAwarePaginator;
 
     public function getPublishedBySlug(string $slug): NewsData;
+
+    /**
+     * Чи є опублікована новина з таким slug (для статусу 404 сторінки сайту).
+     */
+    public function hasPublishedSlug(string $slug): bool;
 
     /**
      * Зараховує перегляд новини: один на IP за період охолодження, лише для опублікованої (інакше 404).

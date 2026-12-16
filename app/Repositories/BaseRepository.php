@@ -34,9 +34,16 @@ abstract class BaseRepository
         return ($this->modelClass())::query();
     }
 
-    public function paginate(?string $search = null, int $perPage = 10): LengthAwarePaginator
+    /**
+     * Сторінка адмінського списку. $onlyTrashed — лише видалені (soft delete) записи, для моделей з SoftDeletes.
+     */
+    public function paginate(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator
     {
         $query = $this->query();
+
+        if ($onlyTrashed) {
+            $query->onlyTrashed();
+        }
 
         if (! empty($search)) {
             $query->where(function (Builder $query) use ($search) {
@@ -50,16 +57,21 @@ abstract class BaseRepository
                         continue;
                     }
 
-                    $query->orWhere($column, 'LIKE', "%{$search}%");
+                    // % і _ у запиті — звичайні символи, а не шаблони LIKE. Символ екранування «!», бо ESCAPE '!'
+                    // однаково працює в MySQL, SQLite і PostgreSQL (зі зворотною косою рискою — ні).
+                    $query->orWhereRaw(
+                        $query->getGrammar()->wrap($column)." LIKE ? ESCAPE '!'",
+                        ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%'],
+                    );
                 }
             });
         }
 
-        // Дерево меню (nestedset) — у своєму порядку; решта списків — за id, щоб пагінація була стабільною
+        // Дерево меню (nestedset) — у своєму порядку; решта списків — новіші зверху, за id, щоб пагінація була стабільною
         if (empty($search) && method_exists($query->getModel(), 'defaultOrder')) {
             $query->defaultOrder();
         } else {
-            $query->orderBy('id');
+            $query->orderByDesc('id');
         }
 
         return $query->paginate($perPage)->withQueryString();
@@ -93,5 +105,13 @@ abstract class BaseRepository
     public function delete(Model $model): void
     {
         $model->delete();
+    }
+
+    /**
+     * Повертає видалений (soft delete) запис.
+     */
+    public function restore(Model $model): void
+    {
+        $model->restore();
     }
 }

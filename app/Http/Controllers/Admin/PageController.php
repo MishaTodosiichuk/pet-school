@@ -29,8 +29,9 @@ class PageController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs('index');
-        $pages = $this->pageService->index($request->validated('query'));
-        $tableConfig = $this->integrateManagerPage->getTableConfig();
+        $trashed = $request->boolean('trashed');
+        $pages = $this->pageService->index($request->validated('query'), onlyTrashed: $trashed);
+        $tableConfig = $this->integrateManagerPage->getTableConfig($trashed);
 
         return view('admin.pages.page.index', compact('pages', 'tableConfig', 'breadcrumbs'));
     }
@@ -103,5 +104,13 @@ class PageController extends Controller
 
         return redirect()->route('admin.page.index')
             ->with('success', 'Сторінку успішно видалено!');
+    }
+
+    public function restore(Page $page)
+    {
+        $this->pageService->restore($page);
+
+        return redirect()->route('admin.page.index')
+            ->with('success', 'Сторінку успішно відновлено!');
     }
 }

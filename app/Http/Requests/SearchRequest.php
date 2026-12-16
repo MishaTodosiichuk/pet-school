@@ -24,6 +24,7 @@ class SearchRequest extends FormRequest
     {
         return [
             'query' => ['nullable', 'string', 'max:100'],
+            'trashed' => ['nullable', 'boolean'],
         ];
     }
 }

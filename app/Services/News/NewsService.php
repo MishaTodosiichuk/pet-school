@@ -82,6 +82,11 @@ class NewsService extends BaseService implements NewsServiceInterface
         return NewsData::from($this->newsRepository->findPublishedBySlugOrFail($slug));
     }
 
+    public function hasPublishedSlug(string $slug): bool
+    {
+        return $this->newsRepository->publishedSlugExists($slug);
+    }
+
     public function registerView(News $news, string $ip): void
     {
         if (! $news->publish) {

@@ -30,8 +30,9 @@ class NewsController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs('index');
-        $news = $this->newsService->index($request->validated('query'));
-        $tableConfig = $this->integrateManagerNews->getTableConfig();
+        $trashed = $request->boolean('trashed');
+        $news = $this->newsService->index($request->validated('query'), onlyTrashed: $trashed);
+        $tableConfig = $this->integrateManagerNews->getTableConfig($trashed);
 
         return view('admin.pages.news.index', compact('news', 'tableConfig', 'breadcrumbs'));
     }
@@ -109,5 +110,13 @@ class NewsController extends Controller
 
         return redirect()->route('admin.news.index')
             ->with('success', 'Новину успішно оновлено!');
+    }
+
+    public function restore(News $news)
+    {
+        $this->newsService->restore($news);
+
+        return redirect()->route('admin.news.index')
+            ->with('success', 'Новину успішно відновлено!');
     }
 }

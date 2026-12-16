@@ -53,4 +53,9 @@ interface MenuServiceInterface
      * або його знято з публікації.
      */
     public function getWithPublishedPageBySlug(string $slug): MenuData;
+
+    /**
+     * Чи є опублікований пункт меню з таким slug (для статусу 404 сторінки сайту).
+     */
+    public function hasPublishedSlug(string $slug): bool;
 }

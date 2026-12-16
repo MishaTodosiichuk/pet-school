@@ -38,6 +38,7 @@ abstract class BaseIntegrateManager
             'show' => $getRoute('show'),
             'edit' => $getRoute('edit'),
             'destroy' => $getRoute('destroy'),
+            'restore' => $getRoute('restore'),
             'publish' => Route::has("admin.{$module}.publish") ? route("admin.{$module}.publish", [':id']) : null,
         ];
 
@@ -180,7 +181,10 @@ abstract class BaseIntegrateManager
         ];
     }
 
-    public function getTableConfig(): array
+    /**
+     * @param  bool  $trashed  список видалених записів (для модулів із маршрутом restore)
+     */
+    public function getTableConfig(bool $trashed = false): array
     {
         $module = $this->getModuleName();
 
@@ -190,6 +194,7 @@ abstract class BaseIntegrateManager
             'search' => [
                 'action' => route("admin.{$module}.index"),
             ],
+            'trashed' => $trashed,
         ];
     }
 

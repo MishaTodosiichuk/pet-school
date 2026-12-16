@@ -36,7 +36,7 @@ interface PageServiceInterface
     /**
      * @return LengthAwarePaginator<int, PageData>
      */
-    public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator;
+    public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator;
 
     /**
      * Сторінка з усіма її блоками (для форми редагування).
@@ -59,6 +59,11 @@ interface PageServiceInterface
     public function update(Page $page, PageData $data, array $blocks = []): PageData;
 
     public function delete(Page $page): void;
+
+    /**
+     * Повертає видалений запис зі списку «Видалені» в адмінці.
+     */
+    public function restore(Page $page): void;
 
     /**
      * Сторінки, які можна прив'язати до пункту меню.

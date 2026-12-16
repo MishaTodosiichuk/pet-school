@@ -1,29 +1,22 @@
 import {defineStore} from 'pinia'
-import { useLoading } from '@/modules/app/composables/useLoading'
 
-const {showLoading, hideLoading} = useLoading()
-
-import {MenuPageInfoType} from "@/modules/menu/types/menu";
+import {MenuPageInfoType} from "@/modules/infoPage/types";
 import {apiInfoPage} from "@/modules/infoPage/api";
+import {useRequest} from "@/modules/app/composables";
 
 export const usePageStore = defineStore('page', {
     state: () => ({
-        pageInfo: {} as MenuPageInfoType | null,
+        pageInfo: null as MenuPageInfoType | null,
     }),
 
     getters: {},
 
     actions: {
         async getPageData (slug: string) {
-            await showLoading()
-            try {
-                const res = await apiInfoPage.getPageData(slug)
-                this.pageInfo = res.data
-            } catch (error) {
-                console.error('Помилка завантаження даних:', error);
-            } finally {
-                hideLoading()
-            }
+            // Скидаємо попередню сторінку, щоб після невдалого запиту не показати чужу
+            this.pageInfo = null
+
+            this.pageInfo = await useRequest(apiInfoPage.getPageData(slug), 'Помилка завантаження даних:')
         }
     }
 })

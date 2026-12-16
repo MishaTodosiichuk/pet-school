@@ -2,13 +2,15 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\News;
 use App\Models\PhotoGallery;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RenderPhotoGalleryPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -16,21 +18,21 @@ class RenderPhotoGalleryPagesTest extends TestCase
         $this->admin = User::factory()->create();
     }
 
-    public function testRenderIndex(): void
+    public function test_render_index(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.gallery.index'));
 
         $response->assertStatus(200);
     }
 
-    public function testRenderCreate(): void
+    public function test_render_create(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.gallery.create'));
 
         $response->assertStatus(200);
     }
 
-    public function testRenderEdit(): void
+    public function test_render_edit(): void
     {
         $gallery = PhotoGallery::factory()->create();
 

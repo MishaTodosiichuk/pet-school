@@ -26,9 +26,7 @@ export const useShare = () => {
                 break
             }
             case 'print': {
-                if (type === 'print') {
-                    window.print()
-                }
+                window.print()
                 break
             }
         }

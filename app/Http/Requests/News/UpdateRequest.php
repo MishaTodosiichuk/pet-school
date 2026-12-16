@@ -33,13 +33,13 @@ class UpdateRequest extends FormRequest
                 'max:100',
                 'min:3',
                 Rule::unique('news', 'slug')->ignore($newsId)],
-            'description'    => ['required','string','max:10000'],
+            'description' => ['required', 'string', 'max:10000'],
             'publish' => ['nullable', 'boolean'],
 
-            'images'         => ['nullable', 'array'],
-            'images.*'       => ['integer', 'exists:images,id'],
+            'images' => ['nullable', 'array'],
+            'images.*' => ['integer', 'exists:images,id'],
 
-            'images_uploads'   => ['nullable', 'array'],
+            'images_uploads' => ['nullable', 'array'],
             'images_uploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }

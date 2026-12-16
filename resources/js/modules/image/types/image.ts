@@ -1,8 +1,8 @@
 export interface ImageType {
     url: string,
-    alt: string,
-    width: number,
-    height: number,
+    alt: string | null,
+    width: number | null,
+    height: number | null,
 }
 
 export interface ImageResponseType {

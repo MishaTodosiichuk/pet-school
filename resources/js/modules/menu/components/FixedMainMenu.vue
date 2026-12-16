@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {ref, onMounted, onBeforeUnmount} from 'vue'
 import {TopNavbar} from "@/modules/menu/components";
+import {useMenuStore} from "@/modules/menu/stores";
 
-import emitter from "@/eventBus";
-
+const menuStore = useMenuStore()
 const isStickyVisible = ref(false)
 let observer: IntersectionObserver | null = null
 
@@ -35,10 +35,12 @@ onBeforeUnmount(() => {
             <div class="container-site">
                 <div class="sticky-menu-block">
                     <div class="sticky-menu-block__left">
-                        <i class="fas fa-bars" @click="emitter.emit('open-side-menu')"></i>
+                        <button type="button" aria-label="Відкрити меню" @click="menuStore.openSideMenu()">
+                            <i class="fas fa-bars" aria-hidden="true"></i>
+                        </button>
                     </div>
                     <div class="sticky-menu-block__right">
-                        <TopNavbar style="width: fit-content; padding: 0;"/>
+                        <TopNavbar class="!w-fit !p-0"/>
                     </div>
                 </div>
 

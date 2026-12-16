@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Managers;
 
-use App\Models\News;
-use Illuminate\Database\Eloquent\Model;
+use Spatie\LaravelData\Data;
 
 class IntegrateManagerNews extends BaseIntegrateManager
 {
@@ -22,57 +23,51 @@ class IntegrateManagerNews extends BaseIntegrateManager
         return 'far fa-newspaper';
     }
 
-    public function getModelClass(): string
-    {
-        return News::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
-            'id'            => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
-            'title'         => ['label' => 'Назва', 'class' => ''],
-            'description'   => ['label' => 'Опис', 'class' => ''],
-            'publish'       => ['label' => 'Опублікований', 'class' => 'text-center', 'type' => 'switch'],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'title' => ['label' => 'Назва', 'class' => ''],
+            'description' => ['label' => 'Опис', 'class' => ''],
+            'publish' => ['label' => 'Опублікований', 'class' => 'text-center', 'type' => 'switch'],
         ];
     }
 
-    public function getFields(?Model $model = null): array
+    public function getFields(?Data $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'title' => [
                 'type' => 'string',
                 'label' => 'Назва',
                 'placeholder' => 'Введіть назву',
                 'column' => 'main',
-                'value' => old('title', $model?->title),
+                'value' => old('title', data_get($model, 'title')),
             ],
             'slug' => [
                 'type' => 'string',
                 'label' => 'Слаг',
                 'placeholder' => 'Введіть слаг',
                 'column' => 'main',
-                'value' => old('slug', $model?->slug),
+                'value' => old('slug', data_get($model, 'slug')),
             ],
             'description' => [
                 'type' => 'text',
                 'label' => 'Опис',
                 'placeholder' => 'Введіть опис',
                 'column' => 'main',
-                'value' => old('description', $model?->description),
+                'value' => old('description', data_get($model, 'description')),
             ],
             'publish' => [
                 'type' => 'switch',
                 'label' => 'Опублікувати',
                 'column' => 'side',
-                'value' => old('publish', $model ? $model->publish : true),
+                'value' => old('publish', data_get($model, 'publish')),
             ],
-            'images' => $this->getRelationField($model, 'images', 'Галерея', 'alt', 'images','main'),
+            'images' => $this->imagesField('Галерея', $model),
         ];
     }
-    public function getDynamicFields(?Model $model = null): array
+
+    public function getDynamicFields(?Data $model = null): array
     {
         return [];
     }

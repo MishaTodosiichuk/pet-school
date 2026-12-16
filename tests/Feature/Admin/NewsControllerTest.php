@@ -2,13 +2,17 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\NewsData;
+use App\Http\Controllers\Admin\CrudActions;
+use App\Models\Image;
 use App\Models\News;
 use App\Models\User;
+use App\Services\News\NewsService;
+use App\Services\News\NewsServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-use App\Models\Image;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
 
 class NewsControllerTest extends TestCase
 {
@@ -23,7 +27,7 @@ class NewsControllerTest extends TestCase
         $this->admin = User::factory()->create();
     }
 
-    public function testIndexPageIsDisplayed(): void
+    public function test_index_page_is_displayed(): void
     {
         News::factory()->create([
             'title' => 'Головне меню',
@@ -36,7 +40,48 @@ class NewsControllerTest extends TestCase
         $response->assertViewHas(['news', 'tableConfig', 'breadcrumbs']);
     }
 
-    public function testCreatePageIsDisplayed(): void
+    public function test_index_lists_news_as_data_objects(): void
+    {
+        News::factory()->create();
+
+        $news = $this->actingAs($this->admin)->get(route('admin.news.index'))->viewData('news');
+
+        $this->assertInstanceOf(NewsData::class, $news->first());
+    }
+
+    public function test_news_service_is_bound_as_singleton(): void
+    {
+        $service = app(NewsServiceInterface::class);
+
+        $this->assertInstanceOf(NewsService::class, $service);
+        $this->assertSame($service, app(NewsServiceInterface::class));
+    }
+
+    public function test_create_form_has_publish_off_and_empty_gallery(): void
+    {
+        $fields = $this->actingAs($this->admin)->get(route('admin.news.create'))->viewData('formConfig')['fields'];
+
+        $this->assertNull($fields['publish']['value']);
+        $this->assertSame('images[]', $fields['images']['name']);
+        $this->assertSame([], $fields['images']['value']);
+        $this->assertArrayNotHasKey('images', $fields['images']);
+    }
+
+    public function test_edit_form_shows_attached_images(): void
+    {
+        $news = News::factory()->create();
+        $image = Image::factory()->create(['url' => '/storage/uploads/news/a.jpg', 'alt' => 'Фото']);
+        $news->images()->attach($image->id);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.news.edit', $news));
+
+        $field = $response->viewData('formConfig')['fields']['images'];
+        $this->assertSame([$image->id], $field['value']);
+        $this->assertSame([['id' => $image->id, 'url' => '/storage/uploads/news/a.jpg', 'alt' => 'Фото']], $field['images']);
+        $response->assertSee('value="'.$image->id.'"', false);
+    }
+
+    public function test_create_page_is_displayed(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.news.create'));
 
@@ -45,7 +90,7 @@ class NewsControllerTest extends TestCase
         $response->assertViewHas(['breadcrumbs', 'formConfig']);
     }
 
-    public function testEditPageIsDisplayed(): void
+    public function test_edit_page_is_displayed(): void
     {
         $news = News::factory()->create();
 
@@ -56,14 +101,14 @@ class NewsControllerTest extends TestCase
         $response->assertViewHas(['news', 'breadcrumbs', 'formConfig']);
     }
 
-    public function testNewsCanBeCreated(): void
+    public function test_news_can_be_created(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
             'title' => 'Footer news',
             'slug' => '',
             'description' => 'Test description',
             'publish' => true,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -76,7 +121,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testNewsCanBeUpdated(): void
+    public function test_news_can_be_updated(): void
     {
         $news = News::factory()->create([
             'title' => 'Old title',
@@ -89,7 +134,7 @@ class NewsControllerTest extends TestCase
             'slug' => 'new-title',
             'description' => 'Test news description',
             'publish' => false,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -103,7 +148,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testNewsCanBeDeleted(): void
+    public function test_news_can_be_deleted(): void
     {
         $news = News::factory()->create();
 
@@ -116,7 +161,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testPublishCanBeUpdated(): void
+    public function test_publish_can_be_updated(): void
     {
         $news = News::factory()->create([
             'publish' => false,
@@ -134,7 +179,7 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testIndexCanSearchNews(): void
+    public function test_index_can_search_news(): void
     {
         News::factory()->create([
             'title' => 'Header news',
@@ -156,7 +201,7 @@ class NewsControllerTest extends TestCase
         $this->assertSame('Header news', $news->first()->title);
     }
 
-    public function testNewsCanBeCreatedWithImage(): void
+    public function test_news_can_be_created_with_image(): void
     {
         Storage::fake('public');
 
@@ -168,7 +213,7 @@ class NewsControllerTest extends TestCase
             'description' => 'Test description',
             'publish' => true,
             'images_uploads' => [$file],
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -193,7 +238,7 @@ class NewsControllerTest extends TestCase
         );
     }
 
-    public function testNewsCanBeUpdatedWithImage(): void
+    public function test_news_can_be_updated_with_image(): void
     {
         Storage::fake('public');
 
@@ -212,7 +257,7 @@ class NewsControllerTest extends TestCase
             'description' => 'Updated description',
             'publish' => true,
             'images_uploads' => [$file],
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -234,7 +279,7 @@ class NewsControllerTest extends TestCase
         );
     }
 
-    public function testExistingImageCanBeAttachedToNews(): void
+    public function test_existing_image_can_be_attached_to_news(): void
     {
         Storage::fake('public');
 
@@ -251,7 +296,7 @@ class NewsControllerTest extends TestCase
             'description' => 'Test description',
             'publish' => true,
             'images' => [$image->id],
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -268,7 +313,7 @@ class NewsControllerTest extends TestCase
         $this->assertCount(1, $news->images);
     }
 
-    public function testImagesCanBeDetachedFromNews(): void
+    public function test_images_can_be_detached_from_news(): void
     {
         Storage::fake('public');
 
@@ -285,7 +330,7 @@ class NewsControllerTest extends TestCase
             'description' => $news->description,
             'publish' => $news->publish,
             'images' => [$image1->id],
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -295,18 +340,7 @@ class NewsControllerTest extends TestCase
         $this->assertCount(1, $news->fresh()->images);
     }
 
-    public function testPublishedScopeReturnsOnlyPublishedNews(): void
-    {
-        News::factory()->create(['publish' => true]);
-        News::factory()->create(['publish' => false]);
-
-        $publishedNews = News::published()->get();
-
-        $this->assertCount(1, $publishedNews);
-        $this->assertTrue((bool)$publishedNews->first()->publish);
-    }
-
-    public function testNewsStoreValidationFailsWithoutRequiredFields(): void
+    public function test_news_store_validation_fails_without_required_fields(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
             'title' => '',
@@ -317,7 +351,7 @@ class NewsControllerTest extends TestCase
         $this->assertDatabaseCount('news', 0);
     }
 
-    public function testNewsUpdateValidationFailsWithoutTitle(): void
+    public function test_news_update_validation_fails_without_title(): void
     {
         $news = News::factory()->create(['title' => 'Початкова новина']);
 
@@ -334,11 +368,137 @@ class NewsControllerTest extends TestCase
         ]);
     }
 
-    public function testGuestCannotAccessNewsAdminRoutes(): void
+    public function test_guest_cannot_access_news_admin_routes(): void
     {
         $news = News::factory()->create();
         $this->get(route('admin.news.index'))->assertRedirect('/login');
         $this->post(route('admin.news.store'), [])->assertRedirect('/login');
         $this->delete(route('admin.news.destroy', $news->id))->assertRedirect('/login');
+    }
+
+    public function test_redirect_after_sent_as_array_falls_back_to_index_instead_of_error(): void
+    {
+        $news = News::factory()->create();
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [
+            'title' => 'Оновлена новина',
+            'description' => 'Опис',
+            'redirect_after' => ['save'],
+        ])->assertRedirect(route('admin.news.index'));
+    }
+
+    public function test_index_search_by_number_matches_exact_id_and_lists_show_newest_first(): void
+    {
+        $first = News::factory()->create(['title' => 'Перша']);
+        News::factory()->count(10)->create();
+        $eleventh = News::factory()->create(['title' => 'Одинадцята']);
+
+        $found = $this->actingAs($this->admin)
+            ->get(route('admin.news.index', ['query' => (string) $first->id]))
+            ->viewData('news');
+
+        $this->assertSame([$first->id], collect($found->items())->pluck('id')->all());
+
+        $byTitle = $this->actingAs($this->admin)
+            ->get(route('admin.news.index', ['query' => 'Одинадцята']))
+            ->viewData('news');
+
+        $this->assertSame([$eleventh->id], collect($byTitle->items())->pluck('id')->all());
+
+        $ids = collect($this->actingAs($this->admin)->get(route('admin.news.index'))->viewData('news')->items())->pluck('id')->all();
+        $sorted = $ids;
+        rsort($sorted);
+        $this->assertSame($sorted, $ids);
+        $this->assertSame($eleventh->id, $ids[0]);
+    }
+
+    public function test_slug_generated_from_title_is_unique_including_deleted_news(): void
+    {
+        News::factory()->create(['title' => 'Свято', 'slug' => 'sviato'])->delete();
+        News::factory()->create(['title' => 'Свято', 'slug' => 'sviato-2']);
+
+        $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => 'Свято',
+            'slug' => '',
+            'description' => 'Опис',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.news.index'));
+
+        $this->assertSame(1, News::where('slug', 'sviato-3')->count());
+    }
+
+    public function test_slug_generated_on_update_keeps_own_slug_free(): void
+    {
+        $news = News::factory()->create(['title' => 'Свято', 'slug' => 'sviato']);
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [
+            'title' => 'Свято',
+            'slug' => '',
+            'description' => 'Опис',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.news.index'));
+
+        $this->assertSame('sviato', $news->fresh()->slug);
+    }
+
+    public function test_slug_generated_from_long_title_fits_slug_limit(): void
+    {
+        $title = str_repeat('Щасливе свято ', 10);
+
+        $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => mb_substr($title, 0, 150),
+            'slug' => '',
+            'description' => 'Опис',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.news.index'));
+
+        $slug = News::sole()->slug;
+        $this->assertLessThanOrEqual(100, strlen($slug));
+        $this->assertStringEndsNotWith('-', $slug);
+    }
+
+    public function test_search_treats_percent_and_underscore_as_plain_characters(): void
+    {
+        $exact = News::factory()->create(['title' => 'Знижка 50% на_все']);
+        News::factory()->create(['title' => 'Знижка 500 гривень']);
+        News::factory()->create(['title' => 'Знижка 50x нaXвсе']);
+
+        foreach (['50%', 'на_все'] as $query) {
+            $found = $this->actingAs($this->admin)->get(route('admin.news.index', ['query' => $query]))->viewData('news');
+
+            $this->assertSame([$exact->id], collect($found->items())->pluck('id')->all(), $query);
+        }
+    }
+
+    public function test_deleted_news_is_listed_separately_and_can_be_restored(): void
+    {
+        $kept = News::factory()->create(['title' => 'Жива']);
+        $deleted = News::factory()->create(['title' => 'Видалена']);
+
+        $this->actingAs($this->admin)->delete(route('admin.news.destroy', $deleted));
+
+        $active = $this->actingAs($this->admin)->get(route('admin.news.index'));
+        $this->assertSame([$kept->id], collect($active->viewData('news')->items())->pluck('id')->all());
+        $active->assertSee(route('admin.news.index').'?trashed=1', false);
+
+        $trashed = $this->actingAs($this->admin)->get(route('admin.news.index', ['trashed' => 1]));
+        $this->assertSame([$deleted->id], collect($trashed->viewData('news')->items())->pluck('id')->all());
+        $trashed->assertSee(route('admin.news.restore', $deleted->id), false);
+        $trashed->assertDontSee(route('admin.news.edit', $deleted->id), false);
+
+        $this->actingAs($this->admin)->patch(route('admin.news.restore', $deleted->id))
+            ->assertRedirect(route('admin.news.index'));
+
+        $this->assertNotSoftDeleted($deleted);
+    }
+
+    public function test_guest_cannot_restore_news(): void
+    {
+        $news = News::factory()->create();
+        $news->delete();
+
+        $this->patch(route('admin.news.restore', $news->id))->assertRedirect(route('login'));
+
+        $this->assertSoftDeleted($news);
     }
 }

@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Managers;
 
-use App\Models\Feedback;
-use Illuminate\Database\Eloquent\Model;
+use Spatie\LaravelData\Data;
 
 class IntegrateManagerFeedback extends BaseIntegrateManager
 {
@@ -22,56 +23,50 @@ class IntegrateManagerFeedback extends BaseIntegrateManager
         return 'fas fa-envelope-open';
     }
 
-    public function getModelClass(): string
-    {
-        return Feedback::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
-            'id'          => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
-            'name'        => ['label' => 'ПІБ', 'class' => ''],
-            'email'       => ['label' => 'Електронна адреса', 'class' => ''],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'name' => ['label' => 'ПІБ', 'class' => ''],
+            'email' => ['label' => 'Електронна адреса', 'class' => ''],
         ];
     }
 
-    public function getFields(?Model $model = null): array
+    public function getFields(?Data $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'name' => [
                 'type' => 'string',
                 'label' => 'ПІБ',
-                'placeholder' => 'Введіть код',
+                'placeholder' => 'Введіть ПІБ',
                 'column' => 'full',
-                'value' => old('name', $model?->name),
+                'value' => old('name', data_get($model, 'name')),
             ],
             'email' => [
                 'type' => 'string',
                 'label' => 'Електронна адреса',
-                'placeholder' => 'Введіть поштовий індекс',
+                'placeholder' => 'Введіть електронну адресу',
                 'column' => 'full',
-                'value' => old('email', $model?->email),
+                'value' => old('email', data_get($model, 'email')),
             ],
             'phone' => [
                 'type' => 'string',
                 'label' => 'Телефон',
-                'placeholder' => 'Введіть адресу',
+                'placeholder' => 'Введіть телефон',
                 'column' => 'full',
-                'value' => old('phone', $model?->phone),
+                'value' => old('phone', data_get($model, 'phone')),
             ],
             'message' => [
                 'type' => 'string',
                 'label' => 'Повідомлення',
-                'placeholder' => 'Введіть графік роботи',
+                'placeholder' => 'Введіть повідомлення',
                 'column' => 'full',
-                'value' => old('message', $model?->message),
+                'value' => old('message', data_get($model, 'message')),
             ],
         ];
     }
-    public function getDynamicFields(?Model $model = null): array
+
+    public function getDynamicFields(?Data $model = null): array
     {
         return [];
     }

@@ -11,7 +11,7 @@ class Page extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $table = "pages";
+    protected $table = 'pages';
 
     protected $fillable = ['title'];
 

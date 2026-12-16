@@ -1,3 +1,7 @@
 export {useLoading} from './useLoading'
+export {useModalLock} from './useModalLock'
 export {useNotify} from './useNotify'
 export {useRecaptcha} from './useRecaptcha'
+export {useRequest} from './useRequest'
+export {sanitizeHtml} from './useSanitizeHtml'
+export {timeToMinutes, getNowMinutes} from './useManageTime'

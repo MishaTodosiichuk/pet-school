@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
+import {ElDatePicker} from 'element-plus'
+import 'element-plus/es/components/date-picker/style/css'
 
 const props = defineProps<{
     fetchData: (page: number, isMore: boolean, range: any) => Promise<void>

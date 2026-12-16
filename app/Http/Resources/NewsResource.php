@@ -17,12 +17,12 @@ class NewsResource extends JsonResource
         $firstImage = $this->images->first();
 
         return [
-            'title'       => $this->title,
+            'title' => $this->title,
             'description' => $this->description,
-            'slug'        => $this->slug,
-            'viewsCount'  => $this->views_count,
-            'published'   => $this->created_at ? $this->created_at->format('d.m.Y H:i') : null,
-            'image'       => $firstImage ? new ImageResource($firstImage) : null,
+            'slug' => $this->slug,
+            'viewsCount' => $this->views_count,
+            'published' => $this->created_at ? $this->created_at->format('d.m.Y H:i') : null,
+            'image' => $firstImage ? new ImageResource($firstImage) : null,
         ];
     }
 

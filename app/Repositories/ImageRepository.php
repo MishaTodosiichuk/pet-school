@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Models\Image;
+use App\Models\News;
+use App\Models\PhotoGallery;
+use Illuminate\Database\Eloquent\Collection;
+
+class ImageRepository extends BaseRepository
+{
+    protected function modelClass(): string
+    {
+        return Image::class;
+    }
+
+    /**
+     * @return Collection<int, Image>
+     */
+    public function random(int $limit): Collection
+    {
+        return $this->query()->inRandomOrder()->limit($limit)->get();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function idsOfOwner(News|PhotoGallery $owner): array
+    {
+        return $owner->images()->pluck('images.id')->all();
+    }
+
+    /**
+     * Зображення з переданих id, які не прив'язані ні до новини, ні до галереї. Прив'язка до видаленої (soft delete)
+     * новини чи галереї теж рахується: запис можна відновити разом із зображеннями.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Image>
+     */
+    public function orphanedAmong(array $ids): Collection
+    {
+        return $this->query()
+            ->whereKey($ids)
+            ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('image_news'))
+            ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('photo_galleries_image'))
+            ->get();
+    }
+
+    /**
+     * Замінює набір зображень власника переданими id.
+     *
+     * @param  list<int>  $imageIds
+     */
+    public function syncToOwner(News|PhotoGallery $owner, array $imageIds): void
+    {
+        if ($owner instanceof News) {
+            $owner->images()->sync($imageIds);
+
+            return;
+        }
+
+        // Галерея показує зображення за pivot sort_order: позиція в списку і є порядок
+        $owner->images()->sync(
+            collect($imageIds)->values()->mapWithKeys(fn (int $id, int $position) => [$id => ['sort_order' => $position]])->all()
+        );
+    }
+}

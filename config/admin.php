@@ -15,5 +15,5 @@ return [
         IntegrateManagerContacts::class,
         IntegrateManagerFeedback::class,
         IntegrateManagerPage::class,
-    ]
+    ],
 ];

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {ElPagination} from 'element-plus'
+import 'element-plus/es/components/pagination/style/css'
 import {MetaType} from "@/modules/app/types";
 
 const props = withDefaults(defineProps<{

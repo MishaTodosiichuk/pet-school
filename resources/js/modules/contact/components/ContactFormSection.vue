@@ -2,9 +2,9 @@
 import {vMaska} from "maska/vue"
 import {useContactStore} from "@/modules/contact/stores/contactStore"
 import {storeToRefs} from "pinia"
-import {onMounted, reactive} from "vue"
+import {onMounted, onUnmounted, reactive} from "vue"
 import {useNotify} from '@/modules/app/composables/useNotify'
-import {useRecaptcha} from '@/modules/app/composables/useRecaptcha'
+import {loadRecaptcha, removeRecaptcha, useRecaptcha} from '@/modules/app/composables/useRecaptcha'
 import {BaseSection} from "@/modules/app/components";
 import FormGroup from "./formBlocks/FormGroup.vue";
 import Textarea from "./formBlocks/Textarea.vue";
@@ -29,6 +29,17 @@ const clearForm = () => {
     form.message = ''
 }
 
+// reCAPTCHA v3 вантажимо разом із формою, щоб вона встигла оцінити поведінку до відправки, і прибираємо з нею
+onMounted(async () => {
+    if (window.recaptchaSiteKey) {
+        await loadRecaptcha(window.recaptchaSiteKey)
+    }
+})
+
+onUnmounted(() => {
+    removeRecaptcha()
+})
+
 const handleSubmit = async () => {
     const token = await executeRecaptcha('feedback_submit')
 
@@ -46,10 +57,6 @@ const handleSubmit = async () => {
         errorNotify('Сталася помилка на сервері. Спробуйте пізніше.')
     }
 }
-
-onMounted(async () => {
-    await contactStore.getContact()
-})
 </script>
 
 <template>
@@ -76,7 +83,7 @@ onMounted(async () => {
                 :errors="errors.email"
             />
 
-            <div class="form-group">
+            <div class="form-group" :class="{ 'has-error': errors.phone?.length }">
                 <label for="phone">Контактний телефон</label>
                 <input
                     v-maska
@@ -86,6 +93,9 @@ onMounted(async () => {
                     v-model="form.phone"
                     placeholder="+38 (0__) ___-__-__"
                 >
+                <span v-for="error in errors.phone ?? []" :key="error" class="error-msg">
+                    {{ error }}
+                </span>
             </div>
 
             <Textarea

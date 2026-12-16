@@ -1,8 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
+use App\Services\Contact\ContactService;
+use App\Services\Contact\ContactServiceInterface;
+use App\Services\Feedback\FeedbackService;
+use App\Services\Feedback\FeedbackServiceInterface;
+use App\Services\Image\ImageService;
+use App\Services\Image\ImageServiceInterface;
+use App\Services\Menu\MenuService;
+use App\Services\Menu\MenuServiceInterface;
+use App\Services\News\NewsService;
+use App\Services\News\NewsServiceInterface;
+use App\Services\Page\PageService;
+use App\Services\Page\PageServiceInterface;
+use App\Services\PhotoGallery\PhotoGalleryService;
+use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
 use App\Services\SidebarService;
+use App\Services\User\UserService;
+use App\Services\User\UserServiceInterface;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -14,7 +32,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(ContactServiceInterface::class, ContactService::class);
+        $this->app->singleton(FeedbackServiceInterface::class, FeedbackService::class);
+        $this->app->singleton(ImageServiceInterface::class, ImageService::class);
+        $this->app->singleton(MenuServiceInterface::class, MenuService::class);
+        $this->app->singleton(NewsServiceInterface::class, NewsService::class);
+        $this->app->singleton(PhotoGalleryServiceInterface::class, PhotoGalleryService::class);
+        $this->app->singleton(PageServiceInterface::class, PageService::class);
+        $this->app->singleton(UserServiceInterface::class, UserService::class);
     }
 
     /**
@@ -24,6 +49,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFour();
 
-        View::composer('admin.includes.sidebar', SidebarService::class);
+        View::composer(['admin.includes.sidebar', 'admin.pages.index'], SidebarService::class);
     }
 }

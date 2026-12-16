@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Managers;
 
-use App\Models\Page;
-use Illuminate\Database\Eloquent\Model;
+use Spatie\LaravelData\Data;
 
 class IntegrateManagerPage extends BaseIntegrateManager
 {
@@ -22,11 +23,6 @@ class IntegrateManagerPage extends BaseIntegrateManager
         return 'fas fa-info-circle';
     }
 
-    public function getModelClass(): string
-    {
-        return Page::class;
-    }
-
     protected function getTableColumns(): array
     {
         return [
@@ -35,22 +31,20 @@ class IntegrateManagerPage extends BaseIntegrateManager
         ];
     }
 
-    public function getFields(?Model $model = null): array
+    public function getFields(?Data $model = null): array
     {
-        $model = $model ?? new ($this->getModelClass());
-
         return [
             'title' => [
                 'type' => 'string',
                 'label' => 'Назва',
                 'placeholder' => 'Введіть назву',
                 'column' => 'full',
-                'value' => old('title', $model?->title),
+                'value' => old('title', data_get($model, 'title')),
             ],
         ];
     }
 
-    public function getDynamicFields(?Model $model = null): array
+    public function getDynamicFields(?Data $model = null): array
     {
         return [
             'title' => [
@@ -85,6 +79,7 @@ class IntegrateManagerPage extends BaseIntegrateManager
             ],
         ];
     }
+
     public function getDynamicRelation(): ?string
     {
         return 'blocks';

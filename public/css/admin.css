@@ -1,0 +1,75 @@
+/* Власні стилі адмінки. Підключаються після AdminLTE (Bootstrap 4); вендорні файли в public/dist не змінювати. */
+
+.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+    background-color: white;
+}
+
+.custom-card-header::after {
+    display: none !important;
+}
+
+.logout-form {
+    margin-top: 12px;
+    background: #dc3545;
+    border-radius: 6px;
+    transition: background 0.3s ease;
+    display: inline-block;
+}
+
+.logout-form:hover {
+    background: #bb2d3b;
+}
+
+.logout-button {
+    color: white;
+    background: transparent;
+    border: none;
+    width: fit-content;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    padding: 8px 12px;
+}
+
+.logout-button > p {
+    color: white;
+    margin: 0;
+    margin-left: 8px;
+}
+
+.logout-button > i {
+    color: white;
+}
+
+.admin-search {
+    width: 250px;
+}
+
+.table-fixed {
+    table-layout: fixed;
+}
+
+.form-actions {
+    gap: 8px;
+}
+
+.btn-square-sm {
+    width: 32px;
+    height: 32px;
+}
+
+.img-preview {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+}
+
+.img-preview-lg {
+    height: 150px;
+    object-fit: cover;
+}
+
+.img-preview-remove {
+    top: 5px;
+    right: 5px;
+}

@@ -2,9 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Data\MenuData;
+use App\Http\Controllers\Admin\CrudActions;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\User;
+use App\Services\Menu\MenuService;
+use App\Services\Menu\MenuServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,7 +25,7 @@ class MenuControllerTest extends TestCase
         $this->admin = User::factory()->create();
     }
 
-    public function testIndexPageIsDisplayed(): void
+    public function test_index_page_is_displayed(): void
     {
         Menu::factory()->create([
             'title' => 'Головне меню',
@@ -34,7 +38,68 @@ class MenuControllerTest extends TestCase
         $response->assertViewHas(['menus', 'tableConfig', 'breadcrumbs']);
     }
 
-    public function testCreatePageIsDisplayed(): void
+    public function test_index_lists_menus_as_data_objects(): void
+    {
+        Menu::factory()->create();
+
+        $menus = $this->actingAs($this->admin)->get(route('admin.menus.index'))->viewData('menus');
+
+        $this->assertInstanceOf(MenuData::class, $menus->first());
+    }
+
+    public function test_menu_service_is_bound_as_singleton(): void
+    {
+        $service = app(MenuServiceInterface::class);
+
+        $this->assertInstanceOf(MenuService::class, $service);
+        $this->assertSame($service, app(MenuServiceInterface::class));
+    }
+
+    public function test_create_form_has_publish_switch_off_and_all_menus_as_parents(): void
+    {
+        $root = Menu::factory()->create(['title' => 'Корінь']);
+        Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
+        $page = Page::create(['title' => 'Статут']);
+
+        $fields = $this->actingAs($this->admin)->get(route('admin.menus.create'))->viewData('formConfig')['fields'];
+
+        $this->assertNull($fields['publish']['value']);
+        $this->assertSame(
+            ["{$root->id} | Корінь", '_ '.($root->id + 1).' | Дочірній'],
+            $fields['parent_id']['options']->pluck('display_name')->all()
+        );
+        $this->assertSame(["{$page->id} | Статут"], $fields['page_id']['options']->pluck('display_name')->all());
+    }
+
+    public function test_edit_form_excludes_menu_itself_from_parents_and_links_its_page(): void
+    {
+        $page = Page::create(['title' => 'Статут']);
+        $other = Menu::factory()->create(['title' => 'Інший']);
+        $menu = Menu::factory()->create(['title' => 'Поточний', 'page_id' => $page->id, 'parent_id' => $other->id]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.menus.edit', $menu));
+
+        $fields = $response->viewData('formConfig')['fields'];
+        $this->assertSame([$other->id], $fields['parent_id']['options']->pluck('id')->all());
+        $this->assertSame($other->id, $fields['parent_id']['value']);
+        $this->assertSame($page->id, $fields['page_id']['value']);
+        $this->assertSame(route('admin.page.edit', $page->id), $response->viewData('redirect')['link']);
+        $response->assertSee('Перейти на інформаційну сторінку');
+    }
+
+    public function test_edit_form_has_no_page_link_when_linked_page_is_deleted(): void
+    {
+        $page = Page::create(['title' => 'Видалена сторінка']);
+        $menu = Menu::factory()->create(['page_id' => $page->id]);
+        $page->delete();
+
+        $response = $this->actingAs($this->admin)->get(route('admin.menus.edit', $menu));
+
+        $this->assertSame([], $response->viewData('redirect'));
+        $response->assertDontSee('Перейти на інформаційну сторінку');
+    }
+
+    public function test_create_page_is_displayed(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.menus.create'));
 
@@ -43,7 +108,7 @@ class MenuControllerTest extends TestCase
         $response->assertViewHas(['breadcrumbs', 'formConfig']);
     }
 
-    public function testEditPageIsDisplayed(): void
+    public function test_edit_page_is_displayed(): void
     {
         $page = Page::create(['title' => 'Якась сторінка']);
         $menu = Menu::factory()->create([
@@ -58,7 +123,7 @@ class MenuControllerTest extends TestCase
         $response->assertViewHas(['menu', 'breadcrumbs', 'formConfig']);
     }
 
-    public function testMenuCanBeCreatedWithExistingPage(): void
+    public function test_menu_can_be_created_with_existing_page(): void
     {
         $page = Page::create(['title' => 'Офіційні документи закладу']);
 
@@ -68,7 +133,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => $page->id,
             'publish' => true,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -86,7 +151,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testMenuCanBeCreatedAsChild(): void
+    public function test_menu_can_be_created_as_child(): void
     {
         $parentMenu = Menu::factory()->create([
             'title' => 'Освітній процес',
@@ -101,7 +166,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => $parentMenu->id,
             'page_id' => $page->id,
             'publish' => true,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -113,7 +178,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testMenuCanBeCreatedWithoutPage(): void
+    public function test_menu_can_be_created_without_page(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.menus.store'), [
             'title' => 'Тільки Категорія',
@@ -121,7 +186,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => null,
             'publish' => true,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -132,7 +197,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testMenuCanBeUpdatedWithoutChangingPage(): void
+    public function test_menu_can_be_updated_without_changing_page(): void
     {
         $page = Page::create(['title' => 'Контентна сторінка']);
         $menu = Menu::factory()->create([
@@ -148,7 +213,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => $page->id,
             'publish' => false,
-            'redirect_after' => 'save_and_close',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -166,7 +231,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testMenuCanBeDeleted(): void
+    public function test_menu_can_be_deleted(): void
     {
         $menu = Menu::factory()->create();
 
@@ -179,7 +244,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testPublishCanBeUpdated(): void
+    public function test_publish_can_be_updated(): void
     {
         $menu = Menu::factory()->create([
             'publish' => false,
@@ -197,7 +262,7 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testIndexCanSearchMenus(): void
+    public function test_index_can_search_menus(): void
     {
         Menu::factory()->create([
             'title' => 'Header menu',
@@ -219,7 +284,7 @@ class MenuControllerTest extends TestCase
         $this->assertSame('Header menu', $menus->first()->title);
     }
 
-    public function testMenuStoreValidationFailsWithoutTitle(): void
+    public function test_menu_store_validation_fails_without_title(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.menus.store'), [
             'title' => '',
@@ -232,7 +297,7 @@ class MenuControllerTest extends TestCase
         $this->assertDatabaseCount('menus', 0);
     }
 
-    public function testMenuUpdateValidationFailsWithoutTitle(): void
+    public function test_menu_update_validation_fails_without_title(): void
     {
         $menu = Menu::factory()->create(['title' => 'Існуюче меню']);
 
@@ -251,10 +316,45 @@ class MenuControllerTest extends TestCase
         ]);
     }
 
-    public function testGuestCannotAccessAdminRoutes(): void
+    public function test_guest_cannot_access_admin_routes(): void
     {
         $response = $this->get(route('admin.menus.index'));
 
         $response->assertRedirect('/login');
+    }
+
+    public function test_slug_generated_from_title_is_unique(): void
+    {
+        Menu::factory()->create(['title' => 'Документи', 'slug' => 'dokumenti']);
+
+        $this->actingAs($this->admin)->post(route('admin.menus.store'), [
+            'title' => 'Документи',
+            'slug' => '',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.menus.index'));
+
+        $this->assertDatabaseHas('menus', ['title' => 'Документи', 'slug' => 'dokumenti-2']);
+    }
+
+    public function test_menu_cannot_become_child_of_itself_or_its_descendant(): void
+    {
+        $root = Menu::factory()->create(['title' => 'Корінь']);
+        $child = Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
+        $grandchild = Menu::factory()->create(['title' => 'Онук', 'parent_id' => $child->id]);
+        $other = Menu::factory()->create(['title' => 'Інший']);
+
+        foreach ([$root->id, $child->id, $grandchild->id] as $parentId) {
+            $this->actingAs($this->admin)->patch(route('admin.menus.update', $root), [
+                'title' => 'Корінь',
+                'slug' => $root->slug,
+                'parent_id' => $parentId,
+                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            ])->assertSessionHasErrors('parent_id');
+        }
+
+        $this->assertNull($root->fresh()->parent_id);
+
+        $fields = $this->actingAs($this->admin)->get(route('admin.menus.edit', $root))->viewData('formConfig')['fields'];
+        $this->assertSame([$other->id], $fields['parent_id']['options']->pluck('id')->all());
     }
 }

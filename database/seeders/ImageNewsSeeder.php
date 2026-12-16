@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\News;
 use App\Models\Image;
+use App\Models\News;
 use Illuminate\Database\Seeder;
 
 class ImageNewsSeeder extends Seeder
@@ -18,6 +18,7 @@ class ImageNewsSeeder extends Seeder
 
         if ($images->isEmpty()) {
             $this->command->warn('Таблиця зображень порожня. Спочатку запустіть ImageSeeder.');
+
             return;
         }
 

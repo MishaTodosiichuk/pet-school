@@ -47,8 +47,7 @@
 
                         <button
                             type="button"
-                            class="btn btn-sm btn-success d-flex align-items-center justify-content-center"
-                            style="width: 32px; height: 32px;"
+                            class="btn btn-sm btn-success d-flex align-items-center justify-content-center btn-square-sm"
                             id="add-page-block"
                         >
                             <i class="fas fa-plus"></i>
@@ -65,11 +64,8 @@
                             if (!empty($oldDynamicItems)) {
                                 $dynamicItems = collect($oldDynamicItems);
                             } elseif ($dynamicRelation && isset($model)) {
-                                if (method_exists($model, $dynamicRelation)) {
-                                    $dynamicItems = $model->{$dynamicRelation}()->orderBy('sort_order')->get();
-                                } else {
-                                    $dynamicItems = collect();
-                                }
+                                // DTO запису: колекція блоків уже впорядкована за sort_order
+                                $dynamicItems = collect(data_get($model, $dynamicRelation));
                             } else {
                                 $dynamicItems = collect();
                             }
@@ -113,76 +109,3 @@
         </div>
     </div>
 </form>
-
-@once
-    @push('scripts')
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const wrapper = document.getElementById('page-blocks-wrapper');
-                const addButton = document.getElementById('add-page-block');
-                const template = document.getElementById('page-block-template');
-
-                if (typeof bsCustomFileInput !== 'undefined') {
-                    bsCustomFileInput.init();
-                }
-
-                if (!wrapper || !addButton || !template) {
-                    return;
-                }
-
-                let blockIndex = wrapper.querySelectorAll('.page-block-item').length;
-
-                addButton.addEventListener('click', function () {
-                    let html = template.innerHTML;
-
-                    html = html.replaceAll('__INDEX__', blockIndex);
-                    html = html.replaceAll('__NUMBER__', blockIndex + 1);
-
-                    wrapper.insertAdjacentHTML('beforeend', html);
-
-                    blockIndex++;
-
-                    updateBlockNumbers();
-
-                    if (typeof bsCustomFileInput !== 'undefined') {
-                        bsCustomFileInput.destroy();
-                        bsCustomFileInput.init();
-                    }
-                });
-
-                wrapper.addEventListener('click', function (event) {
-                    const removeButton = event.target.closest('.remove-page-block');
-
-                    if (!removeButton) {
-                        return;
-                    }
-
-                    const items = wrapper.querySelectorAll('.page-block-item');
-
-                    if (items.length <= 1) {
-                        return;
-                    }
-
-                    removeButton.closest('.page-block-item').remove();
-
-                    updateBlockNumbers();
-                });
-
-                function updateBlockNumbers() {
-                    wrapper.querySelectorAll('.page-block-item').forEach((item, index) => {
-                        const number = item.querySelector('.block-number');
-                        const sortOrder = item.querySelector('.block-sort-order');
-
-                        if (number) {
-                            number.textContent = index + 1;
-                        }
-
-                        if (sortOrder) {
-                            sortOrder.value = index;
-                        }
-                    });
-                }
-            });
-        </script>
-    @endpush
-@endonce

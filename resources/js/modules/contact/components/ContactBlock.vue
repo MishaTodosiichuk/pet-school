@@ -1,30 +1,25 @@
 <script setup lang="ts">
 import {useContactStore} from "@/modules/contact/stores/contactStore";
 import {storeToRefs} from "pinia";
+import {onMounted} from "vue";
 
 const contactStore = useContactStore()
 const {contact} = storeToRefs(contactStore)
 
-const {
-    code_edrpou = '',
-    zip_code = '',
-    address = '',
-    schedule = '',
-    email = '',
-    phone_number = '',
-    head_institution = '',
-} = contact.value || {}
+onMounted(async () => {
+    await contactStore.getContact()
+})
 </script>
 
 <template>
     <ul class="contacts-block">
-        <li><span>Код ЄДРПОУ:</span> <strong>{{ code_edrpou }}</strong></li>
-        <li><span>Поштовий індекс:</span> <strong>{{ zip_code }}</strong></li>
-        <li><span>Адреса:</span> <strong>{{ address }}</strong></li>
-        <li><span>Графік роботи:</span> <strong>{{ schedule }}</strong></li>
-        <li><span>E-Mail адреса:</span> <strong>{{ email }}</strong></li>
-        <li><span>Контактний телефон:</span> <strong>{{ phone_number }}</strong></li>
-        <li><span>Керівник установи:</span> <strong>{{ head_institution }}</strong></li>
+        <li><span>Код ЄДРПОУ:</span> <strong>{{ contact?.code_edrpou }}</strong></li>
+        <li><span>Поштовий індекс:</span> <strong>{{ contact?.zip_code }}</strong></li>
+        <li><span>Адреса:</span> <strong>{{ contact?.address }}</strong></li>
+        <li><span>Графік роботи:</span> <strong>{{ contact?.schedule }}</strong></li>
+        <li><span>E-Mail адреса:</span> <strong>{{ contact?.email }}</strong></li>
+        <li><span>Контактний телефон:</span> <strong>{{ contact?.phone_number }}</strong></li>
+        <li><span>Керівник установи:</span> <strong>{{ contact?.head_institution }}</strong></li>
     </ul>
 </template>
 

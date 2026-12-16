@@ -2,29 +2,42 @@
 import {storeToRefs} from "pinia";
 import {computed, onMounted, ref, watch} from "vue";
 import {usePageStore} from "@/modules/infoPage/stores/pageStore";
-import {useRoute} from "vue-router";
+import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
 import {BaseLine, BaseSection} from "@/modules/app/components";
 
 const pageStore = usePageStore();
 const route = useRoute();
+const router = useRouter();
 const {pageInfo} = storeToRefs(pageStore);
 
-const openedBlockId = ref<number | string | null>(null);
+const openedBlockId = ref<string | null>(null);
 
 const blocks = computed(() => {
     return pageInfo.value?.page?.blocks || [];
 });
 
 const fetchPageData = async (currentSlug: string) => {
-    if (currentSlug) {
-        await pageStore.getPageData(currentSlug);
+    if (!currentSlug) {
+        return;
+    }
+
+    await pageStore.getPageData(currentSlug);
+
+    if (!pageInfo.value) {
+        // Пункту меню немає (або його зняли з публікації): сторінка 404, адреса лишається
+        await router.replace({
+            name: 'not-found',
+            params: {pathMatch: route.path.substring(1).split('/')},
+            query: route.query,
+            hash: route.hash,
+        });
     }
 };
 
-const toggleBlock = (id: number | string) => {
-    openedBlockId.value = openedBlockId.value === id ? null : id;
+const toggleBlock = (uuid: string) => {
+    openedBlockId.value = openedBlockId.value === uuid ? null : uuid;
 };
 
 onMounted(async () => {
@@ -49,11 +62,11 @@ watch(
         <PageBlockSingle v-if="blocks.length <= 1" :blocks="blocks"/>
 
         <div v-else class="page-blocks">
-            <template v-for="block in blocks" :key="block.id">
+            <template v-for="block in blocks" :key="block.uuid">
                 <PageBlockAccordionItem
                     :block="block"
-                    :is-opened="openedBlockId === block.id"
-                    @toggle="toggleBlock(block.id)"
+                    :is-opened="openedBlockId === block.uuid"
+                    @toggle="toggleBlock(block.uuid)"
                 />
                 <BaseLine />
             </template>

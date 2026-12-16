@@ -25,7 +25,7 @@ class ImageFactory extends Factory
         $mimes = ['image/jpeg', 'image/png', 'image/webp'];
 
         return [
-            'url' => "https://picsum.photos/seed/" . $this->faker->uuid . "/{$width}/{$height}",
+            'url' => 'https://picsum.photos/seed/'.$this->faker->uuid."/{$width}/{$height}",
             'alt' => $this->faker->sentence(3),
             'disk' => $this->faker->randomElement(['public', 's3', 'local']),
             'mime_type' => $this->faker->randomElement($mimes),

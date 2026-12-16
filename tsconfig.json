@@ -1,9 +1,10 @@
 {
     "compilerOptions": {
-        "baseUrl": ".",
+        "strict": true,
+        "skipLibCheck": true,
         "paths": {
-            "@/*": ["resources/js/*"],
-            "@scss/*": ["resources/scss/*"]
+            "@/*": ["./resources/js/*"],
+            "@scss/*": ["./resources/scss/*"]
         }
     },
     "include": [

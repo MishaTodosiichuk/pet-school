@@ -22,6 +22,10 @@
 
     $dynamicSideFields = collect($dynamicFields)
         ->filter(fn($f) => ($f['column'] ?? 'side') === 'side');
+
+    // id наявного блоку: з ним сервіс оновлює блок на місці, а не створює новий. Після помилки валідації блок — масив
+    // з old(), у нового блоку ключа id немає; data_get однаково читає і масив, і PageBlockData.
+    $blockId = old("{$oldPrefix}.id", data_get($block, 'id'));
 @endphp
 
 <div class="page-block-item col-12 border rounded p-3 mb-3" data-index="{{ $index }}">
@@ -58,4 +62,8 @@
         value="{{ is_numeric($index) ? $index : '__INDEX__' }}"
         class="block-sort-order"
     >
+
+    @if($blockId)
+        <input type="hidden" name="{{ $prefix }}[id]" value="{{ $blockId }}">
+    @endif
 </div>

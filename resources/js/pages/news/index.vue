@@ -9,12 +9,14 @@ const newsStore = useNewsStore()
 
 const {news} = storeToRefs(newsStore)
 
-const fetchNews = async (page = 1, append = false, dates = null) => {
+// Без dates (пагінація, «Показати ще») стор лишає обраний період; null — скидає фільтр
+const fetchNews = async (page = 1, append = false, dates?: string[] | null) => {
     await newsStore.getNews(page, append, dates)
 }
 
 onMounted(async () => {
-    await fetchNews()
+    // Datepicker на новій сторінці порожній, тож і фільтр стору скидаємо
+    await fetchNews(1, false, null)
 })
 </script>
 
@@ -26,6 +28,7 @@ onMounted(async () => {
         />
         <NewsSection
             :with-title="false"
+            :is-filtered="!!newsStore.filters.dates?.length"
             :news="news"
         />
         <Pagination
@@ -34,7 +37,3 @@ onMounted(async () => {
         />
     </BaseSection>
 </template>
-
-<style scoped lang="scss">
-
-</style>

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import {CustomMarker, GoogleMap} from "vue3-google-map";
-import {onMounted, onUnmounted} from "vue";
-import {loadRecaptcha, removeRecaptcha} from "@/modules/app/composables/useRecaptcha";
 import {BaseSection} from "@/modules/app/components";
 
 const center = {lat: 48.4494, lng: 25.919}
@@ -13,21 +11,11 @@ const mapOptions = {
 
 declare global {
     interface Window {
-        grecaptcha: any;
-        recaptchaSiteKey: string;
         mapApiKey: string;
     }
 }
 
 const mapKey = window.mapApiKey;
-
-onMounted(async () => {
-    await loadRecaptcha(window.recaptchaSiteKey);
-});
-
-onUnmounted(() => {
-    removeRecaptcha();
-});
 </script>
 
 <template>
@@ -36,8 +24,7 @@ onUnmounted(() => {
 
         <GoogleMap
             :api-key="mapKey"
-            map-id="DEMO_MAP_ID"
-            style="width: 100%; height: 450px; border-radius: 12px; overflow: hidden;"
+            class="w-full h-[450px] rounded-xl overflow-hidden"
             :center="center"
             :zoom="15"
             :options="mapOptions"

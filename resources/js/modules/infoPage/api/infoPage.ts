@@ -1,8 +1,8 @@
 import axios from "axios";
-import {MenuPageInfoResponseType} from "@/modules/menu/types";
+import {MenuPageInfoType} from "@/modules/infoPage/types";
 
 export const apiInfoPage = {
     getPageData (slug: string) {
-        return axios.get<MenuPageInfoResponseType>(`/api/page-info-by-slug/${slug}`);
+        return axios.get<MenuPageInfoType>(`/api/page-info-by-slug/${encodeURIComponent(slug)}`);
     }
 }

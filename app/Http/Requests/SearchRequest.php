@@ -23,7 +23,8 @@ class SearchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'query' => ['nullable','string','max:100'],
+            'query' => ['nullable', 'string', 'max:100'],
+            'trashed' => ['nullable', 'boolean'],
         ];
     }
 }

@@ -1,29 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Feedback\CrudFeedbackAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchRequest;
 use App\Managers\IntegrateManagerFeedback;
-use App\Models\Contact;
 use App\Models\Feedback;
+use App\Services\Feedback\FeedbackServiceInterface;
 
 class FeedbackController extends Controller
 {
     public function __construct(
-        public CrudFeedbackAction $crudFeedbackAction,
+        public FeedbackServiceInterface $feedbackService,
         public IntegrateManagerFeedback $integrateManagerFeedback
-    )
-    {
-    }
+    ) {}
+
     /**
      * Display a listing of the resource.
      */
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerFeedback->getBreadcrumbs('index');
-        $feedbacks = $this->crudFeedbackAction->index($request->validated('query'));
+        $feedbacks = $this->feedbackService->index($request->validated('query'));
         $tableConfig = $this->integrateManagerFeedback->getTableConfig();
 
         return view('admin.pages.feedback.index', compact('feedbacks', 'tableConfig', 'breadcrumbs'));
@@ -31,6 +31,7 @@ class FeedbackController extends Controller
 
     public function show(Feedback $feedback)
     {
+        $feedback = $this->feedbackService->show($feedback);
         $breadcrumbs = $this->integrateManagerFeedback->getBreadcrumbs('show', $feedback);
 
         $formConfig = $this->integrateManagerFeedback->getFormConfig('get', $feedback);
@@ -41,9 +42,9 @@ class FeedbackController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Contact $contact)
+    public function destroy(Feedback $feedback)
     {
-        $this->crudFeedbackAction->destroy($contact);
+        $this->feedbackService->delete($feedback);
 
         return redirect()->route('admin.feedback.index')
             ->with('success', 'Повідомлення успішно видалено!');

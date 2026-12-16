@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ImagesLightbox from "@/modules/gallery/components/ImagesLightbox.vue";
+import ImagesLightbox from "./ImagesLightbox.vue";
 import {ref} from "vue";
 import {ImageType} from "@/modules/image/types";
 
@@ -20,7 +20,7 @@ const activeIndex = ref<number | null>(null);
             class="image-item"
             @click="activeIndex = index"
         >
-            <img :src="image.url" :alt="image.alt" width="150" height="150">
+            <img :src="image.url" :alt="image.alt ?? undefined" width="150" height="150">
         </div>
     </div>
     <ImagesLightbox

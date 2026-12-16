@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Page;
+
+use App\Data\OptionData;
+use App\Data\PageData;
+use App\Models\Page;
+use App\Repositories\PageRepository;
+use App\Services\BaseService;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use Spatie\LaravelData\Data;
+use Throwable;
+
+class PageService extends BaseService implements PageServiceInterface
+{
+    /**
+     * Каталог файлів блоків на диску public.
+     */
+    private const BLOCK_FILES_DIRECTORY = 'page-blocks';
+
+    public function __construct(
+        private readonly PageRepository $pageRepository,
+    ) {
+        parent::__construct($pageRepository);
+    }
+
+    protected function dataClass(): string
+    {
+        return PageData::class;
+    }
+
+    public function show(Model $model): PageData
+    {
+        return PageData::from($this->pageRepository->withBlocks($model));
+    }
+
+    public function create(Data $data, array $blocks = []): PageData
+    {
+        $page = $this->saveWithBlocks(
+            fn (): Page => $this->pageRepository->create($this->attributes($data)),
+            $blocks,
+        );
+
+        return PageData::from($page);
+    }
+
+    public function update(Model $model, Data $data, array $blocks = []): PageData
+    {
+        $page = $this->saveWithBlocks(
+            fn (): Page => $this->pageRepository->update($model, $this->attributes($data)),
+            $blocks,
+        );
+
+        return PageData::from($page);
+    }
+
+    public function getOptions(): Collection
+    {
+        return $this->pageRepository->all(['id', 'title'])
+            ->map(fn (Page $page) => new OptionData(id: $page->id, display_name: "{$page->id} | {$page->title}"))
+            ->toBase();
+    }
+
+    public function findExistingId(?int $pageId): ?int
+    {
+        if ($pageId === null) {
+            return null;
+        }
+
+        return $this->pageRepository->find($pageId)?->id;
+    }
+
+    /**
+     * Зберігає сторінку й її блоки разом: або все, або нічого. Нові файли кладуться на диск до транзакції; якщо
+     * вона впала, вони прибираються. Файли прибраних і замінених блоків видаляються лише після успішного
+     * збереження, тож блок у базі ніколи не посилається на вже видалений файл.
+     *
+     * @param  Closure(): Page  $savePage
+     * @param  list<array<string, mixed>>  $blocks
+     */
+    private function saveWithBlocks(Closure $savePage, array $blocks): Page
+    {
+        $storedFiles = [];
+
+        try {
+            foreach ($blocks as $index => $block) {
+                if (($block['file'] ?? null) instanceof UploadedFile) {
+                    $storedFiles[$index] = $this->storeBlockFile($block['file']);
+                }
+            }
+
+            [$page, $obsoleteFiles] = DB::transaction(function () use ($savePage, $blocks, $storedFiles): array {
+                $page = $savePage();
+
+                return [$page, $this->syncBlocks($page, $blocks, $storedFiles)];
+            });
+        } catch (Throwable $exception) {
+            array_map($this->deleteBlockFile(...), $storedFiles);
+
+            throw $exception;
+        }
+
+        array_map($this->deleteBlockFile(...), $obsoleteFiles);
+
+        return $page;
+    }
+
+    /**
+     * Синхронізує блоки сторінки з надісланими: блок з id цієї сторінки оновлюється на місці (зберігає created_at
+     * і uuid, тож дата на сайті — це дата створення блоку), блок без id або з чужим id створюється, а блоки, яких
+     * немає серед надісланих, видаляються. Файл наявного блоку береться з бази; новий upload (уже збережений,
+     * $storedFiles за індексом блоку) замінює його.
+     *
+     * @param  list<array<string, mixed>>  $blocks
+     * @param  array<int, string>  $storedFiles
+     * @return list<string> файли, які треба видалити з диска після збереження
+     */
+    private function syncBlocks(Page $page, array $blocks, array $storedFiles): array
+    {
+        $obsoleteFiles = [];
+
+        $existingBlocks = $this->pageRepository->blocksOf($page)->keyBy('id');
+
+        $submittedIds = collect($blocks)
+            ->pluck('id')
+            ->filter()
+            ->map(fn (mixed $id) => (int) $id)
+            ->all();
+
+        foreach ($existingBlocks as $id => $existingBlock) {
+            if (! in_array($id, $submittedIds, true)) {
+                $obsoleteFiles[] = $existingBlock->file;
+                $this->pageRepository->deleteBlock($existingBlock);
+            }
+        }
+
+        foreach ($blocks as $index => $block) {
+            $existingBlock = isset($block['id']) ? $existingBlocks->get((int) $block['id']) : null;
+            $storedFile = $storedFiles[$index] ?? null;
+
+            $attributes = [
+                'title' => $block['title'] ?? null,
+                'text' => $block['text'] ?? null,
+                'publish' => (bool) ($block['publish'] ?? false),
+                'sort_order' => $block['sort_order'] ?? $index,
+            ];
+
+            if ($existingBlock === null) {
+                $attributes['file'] = $storedFile;
+
+                $this->pageRepository->createBlock($page, $attributes);
+
+                continue;
+            }
+
+            if ($storedFile !== null) {
+                $obsoleteFiles[] = $existingBlock->file;
+                $attributes['file'] = $storedFile;
+            }
+
+            $this->pageRepository->updateBlock($existingBlock, $attributes);
+        }
+
+        return array_values(array_filter($obsoleteFiles));
+    }
+
+    /**
+     * Зберігає документ блоку під випадковим іменем з розширенням із білого списку. Розширення, угадане за вмістом
+     * (store()/hashName()), не підходить: HTML чи SVG з підставленим .pdf лягли б як .html/.svg і відкривались би
+     * на домені сайту, а docx/xlsx — як .zip.
+     */
+    private function storeBlockFile(UploadedFile $file): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if (! in_array($extension, self::BLOCK_FILE_EXTENSIONS, true)) {
+            throw new InvalidArgumentException("Недопустиме розширення документа блоку: {$extension}");
+        }
+
+        return $file->storeAs(self::BLOCK_FILES_DIRECTORY, Str::random(40).'.'.$extension, 'public');
+    }
+
+    private function deleteBlockFile(?string $path): void
+    {
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+}

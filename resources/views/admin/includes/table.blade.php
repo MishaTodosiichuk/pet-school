@@ -4,6 +4,14 @@
     $routes = $config['routes'];
     $columns = $config['columns'];
     $search = $config['search'];
+    // Список видалених записів: замість змін і видалення — лише відновлення
+    $trashed = $config['trashed'] ?? false;
+    if ($trashed) {
+        unset($routes['edit'], $routes['show'], $routes['destroy'], $routes['create']);
+    } else {
+        $restoreRoute = $routes['restore'] ?? null;
+        unset($routes['restore']);
+    }
 
     $serviceWidth = '80px';
     $actionsWidth = '100px';
@@ -16,9 +24,22 @@
             @include('admin.includes.buttons.actions.create')
         @endif
 
+        @if($trashed)
+            <a href="{{ $search['action'] }}" class="btn btn-default">
+                <i class="fas fa-arrow-left"></i> Усі записи
+            </a>
+        @elseif($restoreRoute)
+            <a href="{{ $search['action'] }}?trashed=1" class="btn btn-default">
+                <i class="fas fa-trash-restore"></i> Видалені
+            </a>
+        @endif
+
         <div class="card-tools">
             <form action="{{ $search['action'] }}" method="GET">
-                <div class="input-group input-group-sm" style="width: 250px;">
+                @if($trashed)
+                    <input type="hidden" name="trashed" value="1">
+                @endif
+                <div class="input-group input-group-sm admin-search">
                     <input type="text"
                            name="query"
                            class="form-control float-right"
@@ -35,7 +56,7 @@
     </div>
 
     <div class="card-body p-0">
-        <table class="table table-head-fixed text-nowrap" style="table-layout: fixed; width: 100%;">
+        <table class="table table-head-fixed text-nowrap table-fixed w-100">
             <thead>
             <tr>
                 @foreach($columns as $key => $column)
@@ -58,20 +79,24 @@
                 @if(isset($routes['destroy']))
                     <th class="text-center" style="width: {{ $actionsWidth }};">Видалити</th>
                 @endif
+                @if(isset($routes['restore']))
+                    <th class="text-center" style="width: {{ $actionsWidth }};">Відновити</th>
+                @endif
             </tr>
             </thead>
             <tbody>
             @foreach($items as $action)
                 <tr>
                     @foreach($columns as $key => $column)
-                        <td class="{{ $column['class'] ?? '' }}"
-                            style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            @if($key === 'publish')
+                        <td class="text-truncate {{ $column['class'] ?? '' }}">
+                            @if($key === 'publish' && $trashed)
+                                {{ data_get($action, 'publish') ? 'Так' : 'Ні' }}
+                            @elseif($key === 'publish')
                                 @include('admin.includes.buttons.actions.publish')
                             @elseif(isset($column['type']) && $column['type'] === 'id')
-                                {{ isset($action['parent_id']) ? '_' . $action['id'] : $action['id'] }}
+                                {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
                             @else
-                                {{ $action[$key] }}
+                                {{ data_get($action, $key) }}
                             @endif
                         </td>
                     @endforeach
@@ -91,6 +116,11 @@
                             @include('admin.includes.buttons.actions.destroy')
                         </td>
                     @endif
+                    @if(isset($routes['restore']))
+                        <td class="text-center">
+                            @include('admin.includes.buttons.actions.restore')
+                        </td>
+                    @endif
                 </tr>
             @endforeach
             </tbody>
@@ -99,35 +129,3 @@
         @include('admin.includes.pagination')
     </div>
 </div>
-
-@push('scripts')
-    <script>
-        $(document).ready(function () {
-            if ($(".card-success").length) {
-                setTimeout(function () {
-                    $(".card-success").fadeOut("slow");
-                }, 5000);
-            }
-
-            $(document).on('change', '.publish-switch', function () {
-                const $checkbox = $(this);
-                const id = $checkbox.data('id');
-                const isPublished = $checkbox.prop('checked') ? 1 : 0;
-                const url = `{{ $routes['index'] }}/${id}/publish`;
-
-                $.ajax({
-                    url: url,
-                    type: 'post',
-                    data: {
-                        _token: '{{ csrf_token() }}',
-                        publish: isPublished
-                    },
-                    error: function () {
-                        $checkbox.prop('checked', !isPublished);
-                        alert('Помилка при оновленні');
-                    }
-                });
-            });
-        });
-    </script>
-@endpush

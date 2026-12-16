@@ -1,0 +1,1 @@
+../../../.claude/skills/mandatory-code-workflow/SKILL.md

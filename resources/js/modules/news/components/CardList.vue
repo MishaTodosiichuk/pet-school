@@ -4,9 +4,11 @@ import {NewsType} from "@/modules/news/types/news";
 import Card from "./Card.vue";
 
 withDefaults(defineProps<{
-    news: NewsType[] | null
+    news: NewsType[] | null,
+    isFiltered?: boolean
 }>(), {
     news: () => [],
+    isFiltered: false,
 })
 
 </script>
@@ -22,9 +24,12 @@ withDefaults(defineProps<{
         </article>
     </div>
     <div v-else class="unfounded-block">
-        <div class="unfounded-content">
+        <div v-if="isFiltered" class="unfounded-content">
             <p>Нам шкода, за заданими датами нічого не знайдено :(</p>
             <span>Спробуйте змінити фільтр</span>
+        </div>
+        <div v-else class="unfounded-content">
+            <p>Новин поки немає</p>
         </div>
     </div>
 </template>

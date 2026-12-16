@@ -1,5 +1,5 @@
 export type {
     PageInfoType,
-    PageInfoResponseType,
+    MenuPageInfoType,
     PageBlockType,
 } from './infoPage'

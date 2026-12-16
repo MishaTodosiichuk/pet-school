@@ -8,17 +8,17 @@ withDefaults(defineProps<{
     label: string,
     isRequired?: boolean,
     placeholder: string,
-    errors?: string | string[]
+    errors?: string[]
 }>(), {
     type: 'text',
     isRequired: false,
-    errors: '',
+    errors: () => [],
 })
 
 </script>
 
 <template>
-    <div class="form-group" :class="{ 'has-error': errors }">
+    <div class="form-group" :class="{ 'has-error': errors.length }">
         <label :for="id">
             {{ label }} <span v-if="isRequired">*</span>
         </label>
@@ -28,11 +28,9 @@ withDefaults(defineProps<{
             v-model="model"
             :placeholder="placeholder"
         >
-        <template v-if="errors">
-            <span v-for="error in errors" class="error-msg">
-                    {{ error }}
-                </span>
-        </template>
+        <span v-for="error in errors" :key="error" class="error-msg">
+            {{ error }}
+        </span>
     </div>
 </template>
 

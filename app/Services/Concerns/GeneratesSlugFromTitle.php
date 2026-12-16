@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Concerns;
+
+use App\Repositories\Concerns\ChecksSlugUniqueness;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+/**
+ * Бізнес-правило модулів зі слагом (меню, новини): порожній slug будується з назви й робиться унікальним
+ * (`nazva`, `nazva-2`, …), бо сайт шукає запис за slug і другий запис з тим самим slug був би недосяжним.
+ *
+ * Репозиторій сервісу має використовувати {@see ChecksSlugUniqueness}.
+ */
+trait GeneratesSlugFromTitle
+{
+    /**
+     * Найбільша довжина slug, як у правилах валідації форм.
+     */
+    private const SLUG_MAX_LENGTH = 100;
+
+    protected function withSlugFromTitle(array $attributes, ?Model $model = null): array
+    {
+        if (! empty($attributes['slug'])) {
+            return $attributes;
+        }
+
+        $base = rtrim(Str::substr(Str::slug($attributes['title']), 0, self::SLUG_MAX_LENGTH - 4), '-');
+        $slug = $base;
+        $suffix = 2;
+
+        while ($this->repository->slugExists($slug, $model?->getKey())) {
+            $slug = "{$base}-{$suffix}";
+            $suffix++;
+        }
+
+        $attributes['slug'] = $slug;
+
+        return $attributes;
+    }
+}

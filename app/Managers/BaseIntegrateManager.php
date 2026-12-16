@@ -1,15 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Managers;
-use App\Actions\CrudActions;
-use App\Traits\Managers\HasRelationFieldsTrait;
-use Illuminate\Database\Eloquent\Model;
+
+use App\Http\Controllers\Admin\CrudActions;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
+use Spatie\LaravelData\Data;
 
 abstract class BaseIntegrateManager
 {
-    use HasRelationFieldsTrait;
-
     abstract public function getModuleName(): string;
 
     abstract public function getModuleTitle(): string;
@@ -19,83 +20,112 @@ abstract class BaseIntegrateManager
     protected function getTableColumns(): array
     {
         return [
-            'id'    => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
             'title' => ['label' => 'Назва', 'class' => ''],
         ];
     }
+
     protected function getRoutes(string $module): array
     {
-        $getRoute = function($action) use ($module) {
+        $getRoute = function ($action) use ($module) {
             $name = "admin.{$module}.{$action}";
+
             return Route::has($name) ? $name : null;
         };
         $routes = [
-            'index'   => Route::has("admin.{$module}.index") ? route("admin.{$module}.index") : null,
-            'create'  => Route::has("admin.{$module}.create") ? route("admin.{$module}.create") : null,
-            'show'    => $getRoute('show'),
-            'edit'    => $getRoute('edit'),
+            'index' => Route::has("admin.{$module}.index") ? route("admin.{$module}.index") : null,
+            'create' => Route::has("admin.{$module}.create") ? route("admin.{$module}.create") : null,
+            'show' => $getRoute('show'),
+            'edit' => $getRoute('edit'),
             'destroy' => $getRoute('destroy'),
+            'restore' => $getRoute('restore'),
             'publish' => Route::has("admin.{$module}.publish") ? route("admin.{$module}.publish", [':id']) : null,
         ];
 
         return array_filter($routes);
     }
 
-    abstract public function getFields(?Model $model = null): array;
+    abstract public function getFields(?Data $model = null): array;
 
-    abstract public function getDynamicFields(?Model $model = null): array;
+    abstract public function getDynamicFields(?Data $model = null): array;
+
+    /**
+     * Поле галереї (admin/includes/form/fields/images.blade.php): уже прив'язані зображення з DTO запису
+     * (властивість images — колекція ImageData) і завантаження нових.
+     */
+    protected function imagesField(string $label, ?Data $model): array
+    {
+        $images = data_get($model, 'images');
+
+        $field = [
+            'type' => 'images',
+            'label' => $label,
+            'name' => 'images[]',
+            'multiple' => true,
+            'column' => 'main',
+            'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
+        ];
+
+        if ($images instanceof Collection) {
+            $field['images'] = $images
+                ->map(fn ($image) => ['id' => $image->id, 'url' => $image->url, 'alt' => $image->alt])
+                ->all();
+        }
+
+        return $field;
+    }
 
     public function getDynamicRelation(): ?string
     {
         return null;
     }
 
-    public function getBreadcrumbs(string $action = 'index', ?Model $model = null): array
+    public function getBreadcrumbs(string $action = 'index', ?Data $model = null): array
     {
         $module = $this->getModuleName();
         $moduleTitle = $this->getModuleTitle();
 
         $breadcrumbs = [
             [
-                'title'  => 'Головна',
-                'link'   => route('admin.home'),
+                'title' => 'Головна',
+                'link' => route('admin.home'),
                 'active' => false,
             ],
         ];
 
         if ($action === 'index') {
             $breadcrumbs[] = [
-                'title'  => $moduleTitle,
-                'link'   => '#',
+                'title' => $moduleTitle,
+                'link' => '#',
                 'active' => true,
             ];
         } else {
             $breadcrumbs[] = [
-                'title'  => $moduleTitle,
-                'link'   => route("admin.{$module}.index"),
+                'title' => $moduleTitle,
+                'link' => route("admin.{$module}.index"),
                 'active' => false,
             ];
         }
 
         if ($action === 'create') {
             $breadcrumbs[] = [
-                'title'  => 'Створення',
-                'link'   => '#',
+                'title' => 'Створення',
+                'link' => '#',
                 'active' => true,
             ];
         }
 
         if ($action === 'edit') {
             $breadcrumbs[] = [
-                'title'  => $model?->title,
-                'link'   => '#',
+                'title' => data_get($model, 'title'),
+                'link' => '#',
                 'active' => true,
             ];
         }
         if ($action === 'show') {
             $breadcrumbs[] = [
-                'title'  => $model?->id,
-                'link'   => '#',
+                'title' => data_get($model, 'id'),
+                'link' => '#',
                 'active' => true,
             ];
         }
@@ -107,28 +137,29 @@ abstract class BaseIntegrateManager
     {
         $module = $this->getModuleName();
 
-        return [
+        return array_filter([
             CrudActions::SAVE => [
                 'label' => 'Зберегти',
-                'value' => CrudActions::SAVE
+                'value' => CrudActions::SAVE,
             ],
             CrudActions::SAVE_AND_CLOSE => [
                 'label' => 'Зберегти та закрити',
-                'value' => CrudActions::SAVE_AND_CLOSE
+                'value' => CrudActions::SAVE_AND_CLOSE,
             ],
-            CrudActions::SAVE_AND_NEW => [
+            // Модуль без створення (наприклад, контакти) не отримує кнопку «Зберегти та створити новий».
+            CrudActions::SAVE_AND_NEW => Route::has("admin.{$module}.create") ? [
                 'label' => 'Зберегти та створити новий',
-                'value' => CrudActions::SAVE_AND_NEW
-            ],
+                'value' => CrudActions::SAVE_AND_NEW,
+            ] : null,
             CrudActions::CLOSE => [
                 'label' => 'Закрити',
                 'value' => CrudActions::CLOSE,
-                'link' => route("admin.{$module}.index")
+                'link' => route("admin.{$module}.index"),
             ],
-        ];
+        ]);
     }
 
-    public function getFormConfig(string $method = 'POST', ?Model $model = null): array
+    public function getFormConfig(string $method = 'POST', ?Data $model = null): array
     {
         $module = $this->getModuleName();
 
@@ -137,7 +168,7 @@ abstract class BaseIntegrateManager
             $action = Route::has($routeName) ? route($routeName) : null;
         } else {
             $routeName = "admin.{$module}.update";
-            $action = Route::has($routeName) ? route($routeName, $model?->id) : null;
+            $action = Route::has($routeName) ? route($routeName, data_get($model, 'id')) : null;
         }
 
         return [
@@ -146,13 +177,14 @@ abstract class BaseIntegrateManager
             'actions' => $this->getFormActions(),
             'fields' => $this->getFields($model),
             'dynamicFields' => $this->getDynamicFields($model),
-            'dynamicRelation' => method_exists($this, 'getDynamicRelation')
-                ? $this->getDynamicRelation()
-                : null,
+            'dynamicRelation' => $this->getDynamicRelation(),
         ];
     }
 
-    public function getTableConfig(): array
+    /**
+     * @param  bool  $trashed  список видалених записів (для модулів із маршрутом restore)
+     */
+    public function getTableConfig(bool $trashed = false): array
     {
         $module = $this->getModuleName();
 
@@ -161,7 +193,8 @@ abstract class BaseIntegrateManager
             'routes' => $this->getRoutes($module),
             'search' => [
                 'action' => route("admin.{$module}.index"),
-            ]
+            ],
+            'trashed' => $trashed,
         ];
     }
 
@@ -171,9 +204,9 @@ abstract class BaseIntegrateManager
 
         return [
             'title' => $this->getModuleTitle(),
-            'link'  => route("admin.{$module}.index"),
-            'icon'  => $this->getModuleIcon(),
-            'route_name' => "admin.{$module}.*"
+            'link' => route("admin.{$module}.index"),
+            'icon' => $this->getModuleIcon(),
+            'route_name' => "admin.{$module}.*",
         ];
     }
 }

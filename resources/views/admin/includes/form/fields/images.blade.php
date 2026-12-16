@@ -24,17 +24,15 @@
                     <div class="position-relative">
                         <img src="{{ $image['url'] }}"
                              alt="{{ $image['alt'] ?? '' }}"
-                             class="img-thumbnail"
-                             style="width: 100%; height: 120px; object-fit: cover;">
+                             class="img-thumbnail img-preview">
 
                         <input type="hidden"
                                name="{{ str_ends_with($name, '[]') ? $name : $name . '[]' }}"
                                value="{{ $image['id'] }}">
 
                         <button type="button"
-                                class="btn btn-danger btn-sm position-absolute"
-                                style="top: 5px; right: 5px;"
-                                onclick="this.parentElement.parentElement.remove()">
+                                class="btn btn-danger btn-sm position-absolute img-preview-remove"
+                                aria-label="Прибрати зображення">
                             &times;
                         </button>
                     </div>

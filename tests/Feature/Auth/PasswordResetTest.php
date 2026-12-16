@@ -3,8 +3,11 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -50,8 +53,9 @@ class PasswordResetTest extends TestCase
     public function test_password_can_be_reset_with_valid_token(): void
     {
         Notification::fake();
+        Event::fake([PasswordReset::class]);
 
-        $user = User::factory()->create();
+        $user = User::factory()->create(['remember_token' => 'old-remember-token']);
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
@@ -59,13 +63,18 @@ class PasswordResetTest extends TestCase
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
             ]);
 
             $response
                 ->assertSessionHasNoErrors()
                 ->assertRedirect(route('login'));
+
+            $user->refresh();
+            $this->assertTrue(Hash::check('new-password', $user->password));
+            $this->assertNotSame('old-remember-token', $user->remember_token);
+            Event::assertDispatched(PasswordReset::class, fn (PasswordReset $event) => $event->user->is($user));
 
             return true;
         });

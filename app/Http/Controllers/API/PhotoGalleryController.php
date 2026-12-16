@@ -1,19 +1,28 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
-use App\Actions\PhotoGallery\GetGalleryAction;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PhotoGalleryResource;
+use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
 
 class PhotoGalleryController extends Controller
 {
-    public function getMainGallery(GetGalleryAction $action): PhotoGalleryResource
+    public function __construct(public PhotoGalleryServiceInterface $photoGalleryService) {}
+
+    public function getMainGallery(): PhotoGalleryResource
     {
-        return $action->getGalleryByKey('main_slider');
+        return new PhotoGalleryResource(
+            $this->photoGalleryService->getPublishedByKey(PhotoGalleryServiceInterface::MAIN_SLIDER_KEY)
+        );
     }
-    public function getPageGallery(GetGalleryAction $action): PhotoGalleryResource
+
+    public function getPageGallery(): PhotoGalleryResource
     {
-        return $action->getGalleryByKey('page_gallery');
+        return new PhotoGalleryResource(
+            $this->photoGalleryService->getPublishedByKey(PhotoGalleryServiceInterface::PAGE_GALLERY_KEY)
+        );
     }
 }

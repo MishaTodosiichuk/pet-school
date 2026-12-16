@@ -14,7 +14,8 @@ const newsStore = useNewsStore()
 const {news} = storeToRefs(newsStore)
 
 onMounted(async () => {
-    await newsStore.getNews()
+    // Головна завжди показує останні новини: фільтр дат зі сторінки «Новини» тут не застосовується
+    await newsStore.getNews(1, false, null)
 })
 </script>
 

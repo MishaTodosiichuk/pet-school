@@ -18,6 +18,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     Route::post('gallery/{gallery}/publish', [PhotoGalleryController::class, 'updatePublish'])->name('gallery.publish');
 
+    // Відновлення видалених (soft delete) записів зі списку «Видалені»; withTrashed — щоб прив'язка знайшла видалений запис
+    Route::patch('news/{news}/restore', [NewsController::class, 'restore'])->name('news.restore')->withTrashed();
+
+    Route::patch('page/{page}/restore', [PageController::class, 'restore'])->name('page.restore')->withTrashed();
+
     Route::resource('menus', MenuController::class)->except('show');
 
     Route::resource('news', NewsController::class)->except('show');

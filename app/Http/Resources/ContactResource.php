@@ -15,12 +15,12 @@ class ContactResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'code_edrpou'      => $this->code_edrpou,
-            'zip_code'         => $this->zip_code,
-            'address'          => $this->address,
-            'schedule'         => $this->schedule,
-            'email'            => $this->email,
-            'phone_number'     => $this->phone_number,
+            'code_edrpou' => $this->code_edrpou,
+            'zip_code' => $this->zip_code,
+            'address' => $this->address,
+            'schedule' => $this->schedule,
+            'email' => $this->email,
+            'phone_number' => $this->phone_number,
             'head_institution' => $this->head_institution,
         ];
     }

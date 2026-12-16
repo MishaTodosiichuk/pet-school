@@ -11,8 +11,7 @@
     <select
         name="{{ $name }}"
         id="{{ $id }}"
-        class="form-control select2-init @error($name) is-invalid @enderror"
-        style="width: 100%;"
+        class="form-control select2-init w-100 @error($name) is-invalid @enderror"
         {{ $isMultiple ? 'multiple' : '' }}
     >
         @if(!$isMultiple)
@@ -39,19 +38,3 @@
     <span class="invalid-feedback">{{ $message }}</span>
     @enderror
 </div>
-
-@once
-    @push('scripts')
-        <script>
-            $(document).ready(function() {
-                $('.select2-init').select2({
-                    theme: 'bootstrap4',
-                    language: "uk",
-                    width: '100%',
-                    placeholder: "Почніть вводити...",
-                    allowClear: true
-                });
-            });
-        </script>
-    @endpush
-@endonce

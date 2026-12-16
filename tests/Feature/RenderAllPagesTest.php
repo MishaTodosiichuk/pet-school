@@ -4,77 +4,50 @@ namespace Tests\Feature;
 
 use App\Models\Menu;
 use App\Models\News;
-use App\Models\Page;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Публічні сторінки рендерить Vue: Laravel на будь-яку адресу віддає оболонку SPA (welcome), а дані сторінки
+ * приходять з API і перевіряються в PublicApiControllerTest. Тут перевіряється лише сама оболонка.
+ */
 class RenderAllPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function testRenderHome(): void
+    public function test_public_addresses_are_served_by_spa_shell(): void
     {
-        $response = $this->get('/');
+        News::factory()->create(['slug' => 'published-news', 'publish' => true]);
+        Menu::factory()->create(['slug' => 'about', 'publish' => true]);
 
-        $response->assertStatus(200);
-    }
-
-    public function testRenderNews(): void
-    {
-        if (class_exists(News::class)) {
-            News::factory()->create(['publish' => true]);
+        foreach (['/', '/news', '/news/published-news', '/gallery', '/contacts', '/page/about'] as $path) {
+            $this->get($path)
+                ->assertOk()
+                ->assertViewIs('welcome')
+                ->assertSee('<body id="app">', false);
         }
-
-        $response = $this->get('/news');
-
-        $response->assertStatus(200);
     }
 
-    public function testRenderNewsShow(): void
+    public function test_unknown_address_gets_spa_shell_with_404_status(): void
     {
-        $slug = 'test-news-slug';
+        News::factory()->create(['slug' => 'draft-news', 'publish' => false]);
+        Menu::factory()->create(['slug' => 'hidden', 'publish' => false]);
 
-        if (class_exists(News::class)) {
-            News::factory()->create([
-                'slug' => $slug,
-                'publish' => true,
-            ]);
+        // Невідома адреса, а також slug, якого немає або який не опубліковано
+        foreach (['/no-such-page', '/news/any-slug/extra', '/page', '/news/no-such', '/news/draft-news', '/page/no-such', '/page/hidden'] as $path) {
+            $this->get($path)
+                ->assertNotFound()
+                ->assertViewIs('welcome')
+                ->assertSee('<body id="app">', false);
         }
-
-        $response = $this->get("/news/{$slug}");
-
-        $response->assertStatus(200);
     }
 
-    public function testRenderGallery(): void
+    public function test_spa_shell_does_not_swallow_api_routes(): void
     {
-        $response = $this->get('/gallery');
+        $news = News::factory()->create(['slug' => 'some-news', 'publish' => true]);
 
-        $response->assertStatus(200);
-    }
+        $this->get("/news/{$news->slug}")->assertOk()->assertViewIs('welcome');
 
-    public function testRenderContacts(): void
-    {
-        $response = $this->get('/contacts');
-
-        $response->assertStatus(200);
-    }
-
-    public function testRenderPageInfo(): void
-    {
-        $menuSlug = 'about-us';
-
-        if (class_exists(Page::class) && class_exists(Menu::class)) {
-            $page = Page::factory()->create();
-            Menu::factory()->create([
-                'slug' => $menuSlug,
-                'page_id' => $page->id,
-                'publish' => true
-            ]);
-        }
-
-        $response = $this->get("/page/{$menuSlug}");
-
-        $response->assertStatus(200);
+        $this->getJson(route('get.show.news', ['slug' => $news->slug]))->assertOk()->assertJsonPath('data.slug', 'some-news');
     }
 }

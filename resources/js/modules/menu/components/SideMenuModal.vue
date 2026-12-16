@@ -1,43 +1,35 @@
 <script setup lang="ts">
-import {ref, onMounted, onUnmounted} from 'vue';
-import emitter from "@/eventBus";
+import {onUnmounted} from 'vue';
+import {storeToRefs} from "pinia";
 import {Organization} from "@/modules/app/components";
+import {useModalLock} from "@/modules/app/composables";
+import {useMenuStore} from "@/modules/menu/stores";
 import List from "./List.vue";
 
-const isOpen = ref(false);
+const menuStore = useMenuStore();
+const {isSideMenuOpen} = storeToRefs(menuStore);
+const closeMenu = () => menuStore.closeSideMenu();
 
-const openMenu = () => {
-    isOpen.value = true;
-    document.body.style.overflow = 'hidden';
-};
-
-const closeMenu = () => {
-    isOpen.value = false;
-    document.body.style.overflow = '';
-};
-
-onMounted(() => {
-    emitter.on('open-side-menu', openMenu);
-});
+// Блокує прокрутку сторінки, поки меню відкрите, і закриває його на Escape
+useModalLock(isSideMenuOpen, closeMenu);
 
 onUnmounted(() => {
-    emitter.off('open-side-menu', openMenu);
-    document.body.style.overflow = '';
+    menuStore.closeSideMenu();
 });
 </script>
 
 <template>
     <div class="side-menu-container">
         <transition name="fade">
-            <div v-if="isOpen" class="side-menu-overlay" @click="closeMenu"></div>
+            <div v-if="isSideMenuOpen" class="side-menu-overlay" @click="closeMenu"></div>
         </transition>
 
         <transition name="slide">
-            <div v-if="isOpen" class="side-menu-content">
+            <div v-if="isSideMenuOpen" class="side-menu-content">
                 <div class="side-menu-content__header">
                     <span class="side-menu-content__title">Меню навігації</span>
-                    <button class="side-menu-content__close" @click="closeMenu">
-                        <i class="fas fa-times"></i>
+                    <button type="button" class="side-menu-content__close" aria-label="Закрити меню" @click="closeMenu">
+                        <i class="fas fa-times" aria-hidden="true"></i>
                     </button>
                 </div>
 

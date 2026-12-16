@@ -4,10 +4,13 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Contact;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RenderContactPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -15,14 +18,14 @@ class RenderContactPagesTest extends TestCase
         $this->admin = User::factory()->create();
     }
 
-    public function testRenderIndex(): void
+    public function test_render_index(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.contact.index'));
 
         $response->assertStatus(200);
     }
 
-    public function testRenderEdit(): void
+    public function test_render_edit(): void
     {
         $contact = Contact::factory()->create();
 

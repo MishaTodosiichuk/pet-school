@@ -22,7 +22,3 @@ onMounted(async () => {
         <GridImages :images="pageGallery?.images ?? []"/>
     </BaseSection>
 </template>
-
-<style scoped lang="scss">
-
-</style>

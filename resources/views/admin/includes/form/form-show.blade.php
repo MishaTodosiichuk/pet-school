@@ -12,7 +12,7 @@
                 @foreach($formConfig['fields'] as $field)
                     <div class="form-group">
                         <label>{{ $field['label'] }}</label>
-                        <span class="form-control" style="height: fit-content;">
+                        <span class="form-control h-auto">
                             {{$field['value']}}
                         </span>
                     </div>

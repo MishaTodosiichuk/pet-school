@@ -30,14 +30,14 @@ onMounted(() => {
         :loop="true"
         class="main-slider"
     >
-        <swiper-slide v-for="(image, index) in mainGallery.images" :key="index">
+        <swiper-slide v-for="(image, index) in mainGallery.images" :key="image.url">
             <img
                 class="swiper-image"
                 :src="image.url"
-                :alt="image.alt"
-                :width="image.width"
-                :height="image.height"
-                loading="lazy"
+                :alt="image.alt ?? undefined"
+                :width="image.width ?? undefined"
+                :height="image.height ?? undefined"
+                :loading="index === 0 ? 'eager' : 'lazy'"
             >
         </swiper-slide>
     </swiper>

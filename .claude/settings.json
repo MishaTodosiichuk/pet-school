@@ -1,0 +1,46 @@
+{
+    "includeCoAuthoredBy": false,
+    "attribution": {
+        "commit": "",
+        "pr": ""
+    },
+    "hooks": {
+        "UserPromptSubmit": [
+            {
+                "matcher": "",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node  .claude/hooks/inject_skills.mjs"
+                    }
+                ]
+            }
+        ],
+        "PreToolUse": [
+            {
+                "matcher": "Bash|PowerShell",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node  .claude/hooks/commit_guard.mjs"
+                    }
+                ]
+            }
+        ],
+        "Stop": [
+            {
+                "matcher": "",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node  .claude/hooks/stop_quality_gate.mjs"
+                    },
+                    {
+                        "type": "command",
+                        "command": "node .claude/hooks/commit_message_gate.mjs"
+                    }
+                ]
+            }
+        ]
+    }
+}

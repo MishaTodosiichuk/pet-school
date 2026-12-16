@@ -7,7 +7,7 @@ import {NewsType, ItemShowType} from '@/modules/news/types/news'
 import {LinksType, MetaType} from "@/modules/app/types/pagination";
 
 import {apiNews} from "@/modules/news/api";
-import {useRequest} from "@/modules/news/composables";
+import {useRequest} from "@/modules/app/composables";
 
 export const useNewsStore = defineStore('news', {
     state: () => ({
@@ -43,10 +43,6 @@ export const useNewsStore = defineStore('news', {
 
                 this.links = data.links
                 this.meta = data.meta
-
-                if (page === 1 && !dates) {
-                    this.news = data.data
-                }
             } catch (error) {
                 console.error(
                     'Помилка завантаження списку новин:',
@@ -58,9 +54,12 @@ export const useNewsStore = defineStore('news', {
         },
 
         async getNewsBySlug(slug: string) {
-            const data = await useRequest(apiNews.getNewsBySlug(slug))
+            // Скидаємо попередню новину, щоб після невдалого запиту сторінка не показала чужу
+            this.singleNews = null
 
-            if (data) this.singleNews = data;
+            const res = await useRequest(apiNews.getNewsBySlug(slug), 'Помилка завантаження новини:')
+
+            this.singleNews = res?.data ?? null
         },
 
         async incrementViews(slug: string) {

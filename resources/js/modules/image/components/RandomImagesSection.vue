@@ -24,7 +24,3 @@ onMounted(async () => {
         <GridImages :images="randomImages"/>
     </BaseSection>
 </template>
-
-<style scoped lang="scss">
-
-</style>

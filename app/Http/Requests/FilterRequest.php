@@ -30,7 +30,7 @@ class FilterRequest extends FormRequest
             'end-date' => [
                 'nullable',
                 'date',
-                'after_or_equal:start-date'
+                'after_or_equal:start-date',
             ],
         ];
     }

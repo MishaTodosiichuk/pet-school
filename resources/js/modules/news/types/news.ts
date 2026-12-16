@@ -7,8 +7,8 @@ interface BaseItem {
     description: string
     slug: string
     viewsCount: number
-    published: string
-    image: ImageType
+    published: string | null
+    image: ImageType | null
 }
 
 export interface NewsType extends BaseItem {}

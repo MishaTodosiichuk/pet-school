@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Page;
 
+use App\Services\Page\PageServiceInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,15 +24,21 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title'               => ['required', 'string', 'max:150', 'min:3'],
-            'blocks'              => ['nullable', 'array'],
-            'blocks.*.title'      => ['nullable', 'string', 'max:255'],
-            'blocks.*.text'       => ['nullable', 'string'],
-            'blocks.*.publish'    => ['nullable', 'boolean'],
+            'title' => ['required', 'string', 'max:150', 'min:3'],
+            'blocks' => ['nullable', 'array'],
+            'blocks.*.title' => ['nullable', 'string', 'max:255'],
+            'blocks.*.text' => ['nullable', 'string'],
+            'blocks.*.publish' => ['nullable', 'boolean'],
             'blocks.*.sort_order' => ['nullable', 'integer'],
-            'blocks.*.file'       => ['nullable', 'file', 'extensions:pdf,doc,docx,xls,xlsx'],
-            'blocks.*.images'     => ['nullable', 'array'],
-            'blocks.*.images.*'   => ['nullable', 'image'],
+            // extensions — розширення від клієнта (з ним файл і зберігається), mimetypes — фактичний вміст: HTML, SVG чи
+            // PHP під іменем .pdf не проходять. application/zip — так PHP часто розпізнає справжні docx/xlsx.
+            'blocks.*.file' => [
+                'nullable',
+                'file',
+                'max:10240',
+                'extensions:'.implode(',', PageServiceInterface::BLOCK_FILE_EXTENSIONS),
+                'mimetypes:'.implode(',', PageServiceInterface::BLOCK_FILE_MIME_TYPES),
+            ],
         ];
     }
 }

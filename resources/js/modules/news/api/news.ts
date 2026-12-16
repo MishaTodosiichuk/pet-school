@@ -24,11 +24,11 @@ export const apiNews = {
         slug: string
     ): Promise<AxiosResponse<SingleResponseType>> {
         return axios.get<SingleResponseType>(
-            `/api/news-show-single/${slug}`,
+            `/api/news-show-single/${encodeURIComponent(slug)}`,
         )
     },
 
     incrementViews(slug: string) {
-        return axios.post(`/api/news/${slug}/views`)
+        return axios.post(`/api/news/${encodeURIComponent(slug)}/views`)
     },
 }

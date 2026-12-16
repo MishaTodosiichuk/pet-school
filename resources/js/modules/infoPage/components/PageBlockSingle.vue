@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {PageBlockType} from "@/modules/infoPage/types";
+import {sanitizeHtml} from "@/modules/app/composables";
 
 const props = defineProps<{
     blocks: PageBlockType[]
@@ -39,7 +40,7 @@ const isPdf = computed(() => {
                 <div
                     v-if="singleBlock.text"
                     class="description"
-                    v-html="singleBlock.text"
+                    v-html="sanitizeHtml(singleBlock.text)"
                 />
 
                 <div

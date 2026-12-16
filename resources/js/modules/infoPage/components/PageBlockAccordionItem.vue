@@ -4,6 +4,7 @@ import {ArrowDown} from '@element-plus/icons-vue'
 import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
 import type {PageBlockType} from '@/modules/infoPage/types'
+import {sanitizeHtml} from '@/modules/app/composables'
 
 const props = defineProps<{
     block: PageBlockType
@@ -118,7 +119,7 @@ onBeforeUnmount(() => {
                     'is-expandable': isExpandable,
                     'is-collapsed': !isOpened && isExpandable
                 }"
-                v-html="block.text"
+                v-html="sanitizeHtml(block.text)"
             />
 
             <div v-if="block.filePath && isOpened" class="pdf-container">

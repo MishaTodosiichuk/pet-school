@@ -2,38 +2,39 @@
 
 import {BaseLine} from "@/modules/app/components/index";
 
+// Логотипи лежать у public/images/organizations, щоб не залежати від чужих серверів
 const organizations = [
     {
         href: 'https://mon.gov.ua/ua',
-        src: 'https://rada.info/upload/users_files/21431247/0e595c2e22459f86d27939e4f226d0ea.png',
+        src: '/images/organizations/mon.png',
         alt: 'Міністерство освіти і науки України',
         width: '250px',
         height: '76px',
     },
     {
         href: 'https://nz.ua/',
-        src: 'https://rada.info/upload/users_files/21431247/d7e515be2b27c09dead855ab6cadd1b3.png',
+        src: '/images/organizations/nz-ua.png',
         alt: 'Нові Знання',
         width: '250px',
         height: '162px',
     },
     {
         href: 'http://doncv.gov.ua/',
-        src: 'https://rada.info/upload/users_files/21431075/ce2547d113d1b5dc79af22d52918e93d.png',
+        src: '/images/organizations/doncv.png',
         alt: 'Департамент освіти і науки Чернівецької ОВА',
         width: '250px',
         height: '136px',
     },
     {
         href: 'https://lms.e-school.net.ua/',
-        src: 'https://rada.info/upload/users_files/21431075/ec36608cc0c85db80644fb78a944195a.png',
+        src: '/images/organizations/e-school.png',
         alt: 'Всеукраїнська школа онлайн',
         width: '250px',
         height: '45px',
     },
     {
         href: 'https://osvita.ua',
-        src: 'https://lh5.googleusercontent.com/proxy/04rUNnZ82KQOA4GuMcGuKQzXdfpLKlCl7AdhIRQ51FP_PAb_JAtwl4gRnD8BRNgXSZZyxy7zOMPcDN93tc3rLPGFhMvMEZWZwrk-9DPAg2y5Uwg',
+        src: '/images/organizations/osvita-ua.jpg',
         alt: 'Освіта.ua',
         width: '250px',
         height: '76px',

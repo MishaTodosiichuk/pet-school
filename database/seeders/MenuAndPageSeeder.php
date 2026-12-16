@@ -7,10 +7,16 @@ use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class MenuAndPageSeeder extends Seeder
 {
+    /**
+     * Зразок документа на диску public — там, куди адмінка кладе файли блоків (PageService::storeBlockFile).
+     */
+    private const SAMPLE_DOCUMENT = 'page-blocks/sample.pdf';
+
     /**
      * Run the database seeds.
      */
@@ -21,6 +27,8 @@ class MenuAndPageSeeder extends Seeder
         Menu::truncate();
         Page::truncate();
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+        Storage::disk('public')->put(self::SAMPLE_DOCUMENT, $this->samplePdf());
 
         $data = [
             'Інформація про заклад' => [
@@ -172,7 +180,7 @@ class MenuAndPageSeeder extends Seeder
                 'page_id' => $page->id,
                 'title' => 'Офіційний електронний документ',
                 'text' => '<p>Ознайомтеся із затвердженою копією документа нижче. Ви можете завантажити його або переглянути безпосередньо у вікні браузера.</p>',
-                'file' => '/uploads/documents/sample.pdf',
+                'file' => self::SAMPLE_DOCUMENT,
                 'publish' => true,
                 'sort_order' => 1,
             ]);
@@ -261,5 +269,37 @@ class MenuAndPageSeeder extends Seeder
         }
 
         return $page->id;
+    }
+
+    /**
+     * Найпростіший коректний PDF на одну сторінку з підписом, щоб блок-документ відкривався у браузері.
+     */
+    private function samplePdf(): string
+    {
+        $text = 'BT /F1 24 Tf 72 720 Td (Sample document) Tj ET';
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+            '<< /Length '.strlen($text)." >>\nstream\n{$text}\nendstream",
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [];
+
+        foreach ($objects as $index => $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= ($index + 1)." 0 obj\n{$object}\nendobj\n";
+        }
+
+        $xrefOffset = strlen($pdf);
+        $pdf .= 'xref'."\n0 ".(count($objects) + 1)."\n0000000000 65535 f \n";
+
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
+        }
+
+        return $pdf.'trailer'."\n<< /Size ".(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF\n";
     }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {NewsType} from "@/modules/news/types/news";
+import {sanitizeHtml} from "@/modules/app/composables";
 
 withDefaults(defineProps<{
     news: NewsType | null
@@ -23,7 +24,7 @@ withDefaults(defineProps<{
             <h3>
                 {{ news?.title }}
             </h3>
-            <div class="news-item__info-description" v-html="news?.description">
+            <div class="news-item__info-description" v-html="sanitizeHtml(news?.description)">
             </div>
             <span>
                 {{ news?.published }}

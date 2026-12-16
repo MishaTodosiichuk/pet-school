@@ -7,6 +7,7 @@ import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
 import {BaseSection, BaseLine} from "@/modules/app/components";
+import {sanitizeHtml} from "@/modules/app/composables";
 
 const route = useRoute()
 const router = useRouter()
@@ -81,7 +82,7 @@ onMounted(async () => {
             <BaseLine />
 
             <BaseSection>
-                <div class="news-page__description" v-html="singleNews?.description"></div>
+                <div class="news-page__description" v-html="sanitizeHtml(singleNews?.description)"></div>
             </BaseSection>
 
             <BaseLine />

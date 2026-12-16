@@ -41,7 +41,7 @@ const currentYear = computed(() => new Date().getFullYear());
     display: grid;
     grid-template-columns: 20% 60% 20%;
     padding: $space-4 0;
-    color: $color-gray-400;
+    color: $color-gray-300;
     font-family: $font-main;
     font-size: $font-size-sm;
     font-weight: normal;
@@ -71,8 +71,10 @@ const currentYear = computed(() => new Date().getFullYear());
     &__copyright {
         text-align: center;
 
+        // Посилання в тексті відрізняється не лише кольором (a11y)
         a {
-            color: $color-gray-300;
+            color: $color-white;
+            text-decoration: underline;
         }
     }
 

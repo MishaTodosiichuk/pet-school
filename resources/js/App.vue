@@ -211,6 +211,14 @@ p {
     min-height: 100vh;
 }
 
+// Кнопки el-button--warning (класи на звичайних <a>/<button>): білий текст на жовтому мав контраст 2.2:1, темний — 8:1
+.el-button--warning {
+    --el-button-text-color: #{$color-black};
+    --el-button-hover-text-color: #{$color-black};
+    --el-button-active-text-color: #{$color-black};
+    --el-button-disabled-text-color: #{$color-gray-600};
+}
+
 // Текст нотифікацій useNotify: ElNotification рендериться в body, тому стилі глобальні
 .notify-message {
     &--success {

@@ -62,11 +62,12 @@
         align-items: center;
         font-weight: 500;
 
+        // Темний текст на жовтій кнопці, як у глобальному .el-button--warning (контраст AA)
         &.el-button {
-            color: white !important;
+            color: $color-black !important;
 
             :deep(span) {
-                color: white !important;
+                color: $color-black !important;
             }
         }
     }

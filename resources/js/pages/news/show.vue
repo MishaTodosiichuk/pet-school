@@ -95,6 +95,8 @@ onMounted(async () => {
                     <img
                         :src="singleNews?.image?.url"
                         :alt="singleNews?.image?.alt ?? undefined"
+                        :width="singleNews?.image?.width ?? undefined"
+                        :height="singleNews?.image?.height ?? undefined"
                     >
                 </div>
             </BaseSection>
@@ -191,6 +193,8 @@ onMounted(async () => {
         justify-content: center;
 
         img {
+            // width: auto — атрибути width/height задають лише пропорцію, ширина й далі виходить з висоти блоку
+            width: auto;
             max-width: 600px;
             height: 100%;
             object-fit: cover;

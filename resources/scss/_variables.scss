@@ -11,6 +11,7 @@ $color-primary: #0d61a2;      // синій
 $color-deep-primary: #2D4959FF; // глибокий синій
 $color-secondary: #10b981;    // зелений
 $color-accent: #f59e0b;       // жовтий
+$color-accent-on-light: #b45309;  // темно-жовтий для тексту на білому: контраст 5:1 (AA), у $color-accent лише 2.1:1
 $color-accent-on-primary: #fde68a; // світло-жовтий для тексту на $color-primary: контраст 5.2:1 (AA), у $color-accent лише 3:1
 $color-error: #f53434;       // червоний
 

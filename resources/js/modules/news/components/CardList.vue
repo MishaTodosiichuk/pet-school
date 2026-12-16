@@ -8,11 +8,13 @@ import Card from "./Card.vue";
 const props = withDefaults(defineProps<{
     news: NewsType[] | null,
     isFiltered?: boolean,
-    isLoading?: boolean
+    isLoading?: boolean,
+    headingTag?: 'h2' | 'h3'
 }>(), {
     news: () => [],
     isFiltered: false,
     isLoading: false,
+    headingTag: 'h3',
 })
 
 const listRef = ref<HTMLElement | null>(null)
@@ -27,7 +29,7 @@ useReveal(listRef, 'article', () => props.news)
             v-for="item in news"
             :key="item.slug"
         >
-            <Card :news="item"/>
+            <Card :news="item" :heading-tag="headingTag"/>
             <div class="hr"></div>
         </article>
     </div>

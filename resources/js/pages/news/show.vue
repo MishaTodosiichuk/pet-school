@@ -69,19 +69,19 @@ onMounted(async () => {
                     <div>Дата: <span>{{ singleNews?.published }}</span></div>
                     <div>Кількість переглядів: <span>{{ singleNews?.viewsCount }}</span></div>
                     <div class="share">
-                        <button type="button" @click="share('facebook', singleNews.title)">
+                        <button type="button" aria-label="Поділитися у Facebook" @click="share('facebook', singleNews.title)">
                             <FaIcon name="facebook" class="fa-facebook"/>
                         </button>
 
-                        <button type="button" @click="share('telegram', singleNews.title)">
+                        <button type="button" aria-label="Поділитися в Telegram" @click="share('telegram', singleNews.title)">
                             <FaIcon name="telegram" class="fa-telegram"/>
                         </button>
 
-                        <button type="button" @click="share('viber', singleNews.title)">
+                        <button type="button" aria-label="Поділитися у Viber" @click="share('viber', singleNews.title)">
                             <FaIcon name="viber" class="fa-viber"/>
                         </button>
 
-                        <button type="button" @click="share('print', singleNews.title)">
+                        <button type="button" aria-label="Надрукувати новину" @click="share('print', singleNews.title)">
                             <FaIcon name="print" class="fa-print"/>
                         </button>
                     </div>

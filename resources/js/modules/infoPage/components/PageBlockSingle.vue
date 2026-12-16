@@ -242,8 +242,9 @@ const isPdf = computed(() => {
         width: 363px;
         height: 48px;
 
+        // Темний текст на жовтій кнопці, як у глобальному .el-button--warning (контраст AA)
         span {
-            color: white !important;
+            color: $color-black !important;
         }
     }
 }

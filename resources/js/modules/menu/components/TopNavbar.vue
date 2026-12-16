@@ -121,11 +121,10 @@ const {staticMenu} = storeToRefs(menuStore);
             white-space: nowrap;
 
             &:hover, &.active {
-                color: $color-accent;
+                color: $color-accent-on-primary;
             }
 
             &.active {
-                color: $color-accent;
                 border-bottom-color: $color-accent;
             }
         }

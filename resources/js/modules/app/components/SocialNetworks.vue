@@ -37,6 +37,7 @@ const fontSizeStyle = computed(() => ({
             href="https://www.instagram.com/vaslovivtsi.school/"
             target="_blank"
             class="social-link"
+            aria-label="Instagram"
         >
             <FaIcon
                 name="instagram"
@@ -49,6 +50,7 @@ const fontSizeStyle = computed(() => ({
             href="https://nz.ua/school/wall?id=5561"
             target="_blank"
             class="social-link"
+            aria-label="Нові Знання"
         >
             <NzUaIcon :size="size" :bg="bg" :path-fill="pathFill"/>
         </a>

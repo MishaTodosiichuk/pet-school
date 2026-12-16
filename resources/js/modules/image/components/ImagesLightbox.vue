@@ -3,6 +3,7 @@ import {Swiper, SwiperSlide} from 'swiper/vue';
 import {Navigation, Pagination, Keyboard} from 'swiper/modules';
 import {ImageType} from "@/modules/image/types";
 import {useSwiperLightbox} from "@/modules/image/composables";
+import {useGsapTransition} from "@/modules/app/composables";
 
 import 'swiper/css';
 import 'swiper/css/navigation';
@@ -21,6 +22,7 @@ const emit = defineEmits<{
 }>();
 
 const modules = [Navigation, Pagination, Keyboard];
+const fadeTransition = useGsapTransition('fade');
 
 const {onSwiper, close} = useSwiperLightbox(
     () => props.modelValue,
@@ -29,7 +31,7 @@ const {onSwiper, close} = useSwiperLightbox(
 </script>
 
 <template>
-    <Transition name="fade">
+    <Transition :css="false" v-bind="fadeTransition">
         <div v-if="modelValue !== null" class="lightbox-overlay" @click.self="close">
             <button class="close-btn" @click="close" aria-label="Закрити">×</button>
             <div class="lightbox-container">
@@ -118,13 +120,5 @@ const {onSwiper, close} = useSwiperLightbox(
     cursor: pointer;
     z-index: 10000;
     line-height: 1;
-}
-
-.fade-enter-active, .fade-leave-active {
-    transition: opacity 0.3s ease;
-}
-
-.fade-enter-from, .fade-leave-to {
-    opacity: 0;
 }
 </style>

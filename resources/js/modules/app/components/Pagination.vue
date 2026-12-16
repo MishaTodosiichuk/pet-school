@@ -2,6 +2,7 @@
 import {ElPagination} from 'element-plus'
 import 'element-plus/es/components/pagination/style/css'
 import {MetaType} from "@/modules/app/types";
+import {scrollToTop} from "@/modules/app/composables";
 
 const props = withDefaults(defineProps<{
     meta: MetaType | null
@@ -11,7 +12,7 @@ const props = withDefaults(defineProps<{
 })
 const handlePageChange = async (page: number) => {
     await props.fetchData(page, false)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollToTop()
 }
 
 const loadMore = async () => {

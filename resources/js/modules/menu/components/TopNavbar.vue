@@ -4,6 +4,14 @@ import {useRoute} from "vue-router";
 import {useMenuStore} from "@/modules/menu/stores/menuStore";
 import {storeToRefs} from "pinia";
 
+// sticky — копія навбару у FixedMainMenu: без бургера (він є у самій панелі) і без id,
+// бо за id="main-navigate" FixedMainMenu відстежує основний навбар
+withDefaults(defineProps<{
+    sticky?: boolean
+}>(), {
+    sticky: false,
+})
+
 const route = useRoute()
 
 const menuStore = useMenuStore()
@@ -13,7 +21,17 @@ const {staticMenu} = storeToRefs(menuStore);
 </script>
 
 <template>
-    <nav class="navbar-menu" aria-label="Основна навігація" id="main-navigate">
+    <nav class="navbar-menu" aria-label="Основна навігація" :id="sticky ? undefined : 'main-navigate'">
+        <!-- Планшет: бічного меню ще немає, а sticky-панель з'являється лише після прокрутки -->
+        <button
+            v-if="!sticky"
+            type="button"
+            class="navbar-menu__burger"
+            aria-label="Відкрити меню"
+            @click="menuStore.openSideMenu()"
+        >
+            <i class="fas fa-bars" aria-hidden="true"></i>
+        </button>
         <ul class="navbar-menu__list">
             <li
                 v-for="(menu, index) in staticMenu"
@@ -47,6 +65,26 @@ const {staticMenu} = storeToRefs(menuStore);
     @media (max-width: $breakpoint-lg) {
         border-radius: 4px;
         padding: 0 $space-4;
+    }
+
+    &__burger {
+        display: none;
+        align-items: center;
+        margin-right: $space-6;
+        background: none;
+        border: none;
+        font-size: 1.75rem;
+        color: white;
+        cursor: pointer;
+        transition: color 0.3s ease;
+
+        &:hover {
+            color: $color-gray-400;
+        }
+
+        @media (max-width: $breakpoint-lg) {
+            display: flex;
+        }
     }
 
     &__list {

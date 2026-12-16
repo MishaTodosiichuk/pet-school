@@ -5,7 +5,7 @@ import 'element-plus/es/components/icon/style/css'
 import {computed, inject, watch, type Ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {MenuType} from "@/modules/menu/types"
-import {useCollapseAnimation} from "@/modules/menu/composables"
+import {useGsapTransition} from "@/modules/app/composables"
 
 const props = withDefaults(defineProps<{
     menu: MenuType | null
@@ -56,7 +56,7 @@ const handleToggle = () => {
     }
 }
 
-const {beforeEnter, enter, leave} = useCollapseAnimation()
+const collapseTransition = useGsapTransition('collapse')
 </script>
 
 <template>
@@ -83,11 +83,7 @@ const {beforeEnter, enter, leave} = useCollapseAnimation()
                 </el-icon>
             </button>
 
-            <Transition
-                @before-enter="beforeEnter"
-                @enter="enter"
-                @leave="leave"
-            >
+            <Transition :css="false" v-bind="collapseTransition">
                 <ul
                     v-show="show"
                     class="sidebar-menu__list"
@@ -115,6 +111,10 @@ const {beforeEnter, enter, leave} = useCollapseAnimation()
 </template>
 
 <style scoped lang="scss">
+// Виділення пункту без зміни font-weight: шрифт підключено окремими вагами, тож 400→600 стрибає
+// і розширює текст. Тінь кольору тексту плавно анімується наявним transition і ширину не змінює
+$menu-fake-bold: 0 0 0.6px currentColor, 0 0 0.6px currentColor;
+
 .sidebar-menu {
     &__list {
         list-style: none;
@@ -159,7 +159,7 @@ const {beforeEnter, enter, leave} = useCollapseAnimation()
             &.is-expanded {
                 > .sidebar-menu__button {
                     color: $color-accent;
-                    font-weight: 600;
+                    text-shadow: $menu-fake-bold;
 
                     .el-icon {
                         color: $color-accent;
@@ -170,7 +170,7 @@ const {beforeEnter, enter, leave} = useCollapseAnimation()
             &.active-self {
                 > a {
                     color: $color-accent;
-                    font-weight: 600;
+                    text-shadow: $menu-fake-bold;
                     text-decoration: underline;
                 }
             }

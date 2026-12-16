@@ -1,10 +1,27 @@
 <script setup lang="ts">
 import logoSrc from '/public/images/header/logo.png';
 import otherLogoSrc from '/public/images/header/otherLogo.png';
+import {onMounted, onUnmounted, ref} from 'vue';
+import {gsap, NO_MOTION_PREFERENCE_QUERY} from '@/modules/app/composables';
+
+const headerRef = ref<HTMLElement | null>(null);
+const mm = gsap.matchMedia();
+
+// Одноразова поява шапки під час першого завантаження сайту
+onMounted(() => {
+    mm.add(NO_MOTION_PREFERENCE_QUERY, () => {
+        gsap.timeline({defaults: {duration: 0.9, ease: 'power3.out'}})
+            .from('.header-content__logo', {x: -40, autoAlpha: 0})
+            .from('.header-content__other-logo', {x: 40, autoAlpha: 0}, '<')
+            .from('.header-content__text', {y: 20, autoAlpha: 0}, '<0.2');
+    }, headerRef.value ?? undefined);
+});
+
+onUnmounted(() => mm.revert());
 </script>
 
 <template>
-    <header class="header">
+    <header ref="headerRef" class="header">
         <div class="container-site">
             <div class="header-content">
                 <img class="header-content__logo" :src="logoSrc" width="90" height="140"

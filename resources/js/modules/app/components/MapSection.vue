@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {CustomMarker, GoogleMap} from "vue3-google-map";
+import {onBeforeUnmount, ref, watch} from "vue";
 import {BaseSection} from "@/modules/app/components";
+import {gsap, isReducedMotion} from "@/modules/app/composables";
 
 const center = {lat: 48.4494, lng: 25.919}
 
@@ -16,6 +18,26 @@ declare global {
 }
 
 const mapKey = window.mapApiKey;
+
+// Маркер монтується лише після завантаження карти, тому пульс стартує, коли з'являється сам елемент
+const pulseRef = ref<HTMLElement | null>(null);
+let pulseTween: gsap.core.Tween | null = null;
+
+watch(pulseRef, (el) => {
+    pulseTween?.kill();
+    pulseTween = null;
+
+    if (!el || isReducedMotion()) return;
+
+    pulseTween = gsap.fromTo(el,
+        {xPercent: -50, scale: 1, opacity: 0.8},
+        {scale: 4, opacity: 0, duration: 2, ease: 'power1.out', repeat: -1}
+    );
+});
+
+onBeforeUnmount(() => {
+    pulseTween?.kill();
+});
 </script>
 
 <template>
@@ -39,7 +61,7 @@ const mapKey = window.mapApiKey;
                                     fill="currentColor"/>
                             </svg>
                         </div>
-                        <div class="marker-pulse"></div>
+                        <div ref="pulseRef" class="marker-pulse"></div>
                     </div>
                 </div>
             </CustomMarker>
@@ -80,18 +102,6 @@ const mapKey = window.mapApiKey;
         border-radius: 50%;
         z-index: 1;
         opacity: 0.6;
-        animation: marker-pulse 2s infinite ease-out;
-    }
-}
-
-@keyframes marker-pulse {
-    0% {
-        transform: translateX(-50%) scale(1);
-        opacity: 0.8;
-    }
-    100% {
-        transform: translateX(-50%) scale(4);
-        opacity: 0;
     }
 }
 </style>

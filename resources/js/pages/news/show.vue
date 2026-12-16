@@ -1,13 +1,13 @@
 <script setup lang="ts">
 
 import {useRoute, useRouter} from "vue-router";
-import {onMounted} from "vue";
+import {onBeforeUnmount, onMounted, ref, watch} from "vue";
 import {useNewsStore} from "@/modules/news/stores/";
 import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
 import {BaseSection, BaseLine} from "@/modules/app/components";
-import {sanitizeHtml} from "@/modules/app/composables";
+import {gsap, isReducedMotion, sanitizeHtml} from "@/modules/app/composables";
 
 const route = useRoute()
 const router = useRouter()
@@ -16,6 +16,26 @@ const newsStore = useNewsStore()
 const {share} = useShare()
 
 const {singleNews} = storeToRefs(newsStore)
+
+// Мерехтіння скелетона, поки новина вантажиться; зникає разом зі скелетоном
+const skeletonRef = ref<HTMLElement | null>(null)
+let shimmerTween: gsap.core.Tween | null = null
+
+watch(skeletonRef, (el) => {
+    shimmerTween?.kill()
+    shimmerTween = null
+
+    if (!el || isReducedMotion()) return
+
+    shimmerTween = gsap.fromTo(el.querySelectorAll('div'),
+        {backgroundPosition: '-468px 0'},
+        {backgroundPosition: '468px 0', duration: 1.5, ease: 'none', repeat: -1}
+    )
+})
+
+onBeforeUnmount(() => {
+    shimmerTween?.kill()
+})
 
 const slug = route.params.slug as string
 
@@ -95,7 +115,7 @@ onMounted(async () => {
             </BaseSection>
         </div>
 
-        <div v-else class="news-page skeleton">
+        <div v-else ref="skeletonRef" class="news-page skeleton">
             <div class="skeleton__title"></div>
             <div class="skeleton__info">
                 <div class="skeleton__line short"></div>
@@ -186,15 +206,6 @@ onMounted(async () => {
     }
 }
 
-@keyframes shimmer {
-    0% {
-        background-position: -468px 0;
-    }
-    100% {
-        background-position: 468px 0;
-    }
-}
-
 .skeleton {
     &__title {
         height: 40px;
@@ -235,7 +246,6 @@ onMounted(async () => {
     div {
         background: linear-gradient(to right, #eeeeee 8%, #dddddd 18%, #eeeeee 33%);
         background-size: 800px 104px;
-        animation: shimmer 1.5s forwards infinite linear;
         border-radius: 4px;
     }
 }

@@ -2,18 +2,22 @@
 import ImagesLightbox from "./ImagesLightbox.vue";
 import {ref} from "vue";
 import {ImageType} from "@/modules/image/types";
+import {useReveal} from "@/modules/app/composables";
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
     images: ImageType[] | null
 }>(),{
     images: () => [],
 })
 
 const activeIndex = ref<number | null>(null);
+const gridRef = ref<HTMLElement | null>(null);
+
+useReveal(gridRef, '.image-item', () => props.images);
 </script>
 
 <template>
-    <div class="images-block">
+    <div ref="gridRef" class="images-block">
         <div
             v-for="(image, index) in images"
             :key="index"

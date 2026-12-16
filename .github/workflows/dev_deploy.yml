@@ -4,7 +4,51 @@ on:
     branches:
       - main
 jobs:
+  # Перевірки перед деплоєм: якщо хоч одна впаде, deploy не запуститься і сервер лишиться на попередній версії
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pgsql, gd, bcmath, intl
+          coverage: none
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      # Тестам потрібен лише ключ застосунку; база — SQLite у пам'яті з phpunit.xml, секрети сервера не потрібні
+      - name: Prepare .env for tests
+        run: cp .env.example .env && php artisan key:generate
+
+      - name: Install node_modules
+        run: npm ci && npm install --save-dev @rollup/rollup-linux-x64-gnu
+
+      - name: Typecheck (vue-tsc)
+        run: npm run typecheck
+
+      # Збірка потрібна й тестам: сторінки входу підключають ресурси з Vite-маніфесту
+      - name: Build assets (Vite)
+        run: npm run build
+
+      - name: Code style (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Tests
+        run: php artisan test --parallel
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -78,17 +122,46 @@ jobs:
 
       - name: Deploy to server (PHP actions)
         uses: appleboy/ssh-action@master
+        # Доступ до бази для бекапу передається змінними середовища (envs), а не текстом скрипта
+        env:
+          DB_HOST: ${{ secrets.DEV__DB_HOST }}
+          DB_DATABASE: ${{ secrets.DEV__DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DEV__DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DEV__DB_PASSWORD }}
         with:
           host: ${{ secrets.DEV__REMOTE_HOST }}
           username: ${{ secrets.DEV__REMOTE_USER }}
           port: 22
           key: ${{ secrets.DEV__SSH_PRIVATE_KEY }}
-          script: "cd ${{ vars.DEV__REMOTE_PATH }} &&
-            export PATH=/usr/bin:/usr/local/bin:$PATH &&
-            /usr/bin/php8.4 /usr/local/bin/composer install --prefer-dist --no-dev --no-interaction --optimize-autoloader &&
-            /usr/bin/php8.4 artisan storage:link &&
-            /usr/bin/php8.4 artisan migrate --force &&
-            /usr/bin/php8.4 artisan cache:clear &&
-            /usr/bin/php8.4 artisan view:cache &&
-            /usr/bin/php8.4 artisan config:cache &&
-            /usr/bin/php8.4 artisan up"
+          envs: DB_HOST,DB_DATABASE,DB_USERNAME,DB_PASSWORD
+          script: |
+            set -e
+            cd ${{ vars.DEV__REMOTE_PATH }}
+            export PATH=/usr/bin:/usr/local/bin:$PATH
+            /usr/bin/php8.4 /usr/local/bin/composer install --prefer-dist --no-dev --no-interaction --optimize-autoloader
+            /usr/bin/php8.4 artisan storage:link
+
+            # Бекап бази перед міграціями: без вдалого бекапу міграції не запускаються, сайт лишається в режимі
+            # обслуговування. Файли — у storage/app/backups (не публічна тека, rsync її не видаляє), зберігаються
+            # останні 10.
+            BACKUP_DIR=storage/app/backups
+            mkdir -p "$BACKUP_DIR"
+            chmod 700 "$BACKUP_DIR"
+            BACKUP="$BACKUP_DIR/db-$(date +%Y%m%d-%H%M%S)-${{ github.sha }}.sql"
+            DB_CNF=$(mktemp)
+            # Файл з доступом і недописаний дамп прибираються за будь-якого виходу (після gzip .sql вже немає)
+            trap 'rm -f "$DB_CNF" "$BACKUP"' EXIT
+            DB_PASSWORD_ESCAPED=$(printf '%s' "$DB_PASSWORD" | sed 's/\\/\\\\/g; s/"/\\"/g')
+            printf '[client]\nhost=%s\nport=3306\nuser=%s\npassword="%s"\n' "$DB_HOST" "$DB_USERNAME" "$DB_PASSWORD_ESCAPED" > "$DB_CNF"
+            mysqldump --defaults-extra-file="$DB_CNF" --single-transaction --no-tablespaces --routines "$DB_DATABASE" > "$BACKUP"
+            # mysqldump дописує цей рядок лише в кінці повного дампу
+            tail -n 1 "$BACKUP" | grep -q -- '-- Dump completed'
+            gzip "$BACKUP"
+            ls -1t "$BACKUP_DIR"/db-*.sql.gz | tail -n +11 | xargs -r rm --
+            echo "Database backup: $BACKUP.gz"
+
+            /usr/bin/php8.4 artisan migrate --force
+            /usr/bin/php8.4 artisan cache:clear
+            /usr/bin/php8.4 artisan view:cache
+            /usr/bin/php8.4 artisan config:cache
+            /usr/bin/php8.4 artisan up

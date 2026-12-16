@@ -56,20 +56,22 @@ const loadMore = async () => {
 
 .el-pagination.is-background .el-pager li:not(.is-disabled).is-active {
     background-color:$color-accent !important;
+    color: $color-black !important;
 }
 
 .load-more-btn {
     padding: 10px 25px;
     background-color: $color-accent;
     border: 2px solid $color-accent;
-    color: $color-white;
+    // Білий текст на $color-accent має контраст 2.1:1, чорний — 8:1 (як у .el-button--warning)
+    color: $color-black;
     border-radius: 8px;
     cursor: pointer;
     font-weight: bold;
     transition: all 0.3s ease;
 
     &:hover {
-        color: white;
+        color: $color-black;
         border-color: #bd7905;
         box-shadow: $shadow-lg;
     }

@@ -4,9 +4,12 @@ import {sanitizeHtml} from "@/modules/app/composables";
 import {imageSrcset} from "@/modules/image/composables/useImageSrcset";
 
 withDefaults(defineProps<{
-    news: NewsType | null
+    news: NewsType | null,
+    // h2, коли над списком немає заголовка секції (сторінка новин), щоб рівні заголовків не перескакували
+    headingTag?: 'h2' | 'h3'
 }>(), {
-    news: null
+    news: null,
+    headingTag: 'h3'
 })
 </script>
 
@@ -24,9 +27,9 @@ withDefaults(defineProps<{
         </div>
 
         <div class="news-item__info">
-            <h3>
+            <component :is="headingTag" class="news-item__title">
                 {{ news?.title }}
-            </h3>
+            </component>
             <div class="news-item__info-description" v-html="sanitizeHtml(news?.description)">
             </div>
             <span>
@@ -54,7 +57,7 @@ withDefaults(defineProps<{
         box-shadow: $shadow-lg;
         background: $color-gray-100;
 
-        h3 {
+        .news-item__title {
             color: $color-accent;
             text-decoration: underline;
         }
@@ -101,7 +104,10 @@ withDefaults(defineProps<{
             padding: 0;
         }
 
-        h3 {
+        // Розмір глобального h3 і для h2-варіанта
+        .news-item__title {
+            font-size: clamp(1.255rem, 0vw + 1.3rem, 1.25rem);
+            transition: 0.3s ease;
             display: -webkit-box;
             -webkit-line-clamp: 1;
             -webkit-box-orient: vertical;

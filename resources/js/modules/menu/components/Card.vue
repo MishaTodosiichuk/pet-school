@@ -142,34 +142,34 @@ $menu-fake-bold: 0 0 0.6px currentColor, 0 0 0.6px currentColor;
                 text-decoration: none;
 
                 &:hover {
-                    color: $color-accent;
+                    color: $color-accent-on-light;
                     text-decoration: underline;
                 }
             }
 
             > .sidebar-menu__button:hover {
-                color: $color-accent;
+                color: $color-accent-on-light;
                 text-decoration: underline;
 
                 .el-icon {
-                    color: $color-accent;
+                    color: $color-accent-on-light;
                 }
             }
 
             &.is-expanded {
                 > .sidebar-menu__button {
-                    color: $color-accent;
+                    color: $color-accent-on-light;
                     text-shadow: $menu-fake-bold;
 
                     .el-icon {
-                        color: $color-accent;
+                        color: $color-accent-on-light;
                     }
                 }
             }
 
             &.active-self {
                 > a {
-                    color: $color-accent;
+                    color: $color-accent-on-light;
                     text-shadow: $menu-fake-bold;
                     text-decoration: underline;
                 }

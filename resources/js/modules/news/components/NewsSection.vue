@@ -18,7 +18,12 @@ withDefaults(defineProps<{
 <template>
     <BaseSection>
         <h2 v-if="withTitle" class="heading-line">Новини</h2>
-        <CardList :news="news" :is-filtered="isFiltered" :is-loading="isLoading"/>
+        <CardList
+            :news="news"
+            :is-filtered="isFiltered"
+            :is-loading="isLoading"
+            :heading-tag="withTitle ? 'h3' : 'h2'"
+        />
         <RouterLink v-if="withTitle" :to="{ name: 'news' }" class="el-button el-button--warning">
             <span>Переглянути усі</span>
         </RouterLink>

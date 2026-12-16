@@ -2,7 +2,7 @@
 import {vMaska} from "maska/vue"
 import {useContactStore} from "@/modules/contact/stores/contactStore"
 import {storeToRefs} from "pinia"
-import {onMounted, onUnmounted, reactive} from "vue"
+import {onUnmounted, reactive} from "vue"
 import {useNotify} from '@/modules/app/composables/useNotify'
 import {loadRecaptcha, removeRecaptcha, useRecaptcha} from '@/modules/app/composables/useRecaptcha'
 import {BaseSection} from "@/modules/app/components";
@@ -29,12 +29,14 @@ const clearForm = () => {
     form.message = ''
 }
 
-// reCAPTCHA v3 вантажимо разом із формою, щоб вона встигла оцінити поведінку до відправки, і прибираємо з нею
-onMounted(async () => {
+// reCAPTCHA v3 (~250 КБ скриптів Google) вантажимо, коли користувач почав заповнювати форму, а не з відкриттям
+// сторінки: так вона ще встигає оцінити поведінку до відправки, а відвідувачі без форми її не завантажують.
+// Якщо відправка станеться раніше, executeRecaptcha довантажить скрипт сам
+const onFormFocus = () => {
     if (window.recaptchaSiteKey) {
-        await loadRecaptcha(window.recaptchaSiteKey)
+        loadRecaptcha(window.recaptchaSiteKey)
     }
-})
+}
 
 onUnmounted(() => {
     removeRecaptcha()
@@ -63,7 +65,7 @@ const handleSubmit = async () => {
     <BaseSection>
         <h2 class="heading-line">Контактна форма</h2>
 
-        <form @submit.prevent="handleSubmit" class="contact-form">
+        <form @submit.prevent="handleSubmit" @focusin.once="onFormFocus" class="contact-form">
             <FormGroup
                 id="name"
                 label="Прізвище та ініціали"

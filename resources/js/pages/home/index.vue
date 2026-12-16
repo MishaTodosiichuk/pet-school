@@ -11,7 +11,7 @@ import {BaseSection} from "@/modules/app/components";
 
 const newsStore = useNewsStore()
 
-const {news} = storeToRefs(newsStore)
+const {news, isLoading} = storeToRefs(newsStore)
 
 onMounted(async () => {
     // Головна завжди показує останні новини: фільтр дат зі сторінки «Новини» тут не застосовується
@@ -33,7 +33,7 @@ onMounted(async () => {
             <MainSwiper/>
         </div>
     </BaseSection>
-    <NewsSection :news="news"/>
+    <NewsSection :news="news" :is-loading="isLoading"/>
     <RandomImagesSection/>
 </template>
 

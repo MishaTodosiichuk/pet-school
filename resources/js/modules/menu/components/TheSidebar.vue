@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import List from "./List.vue";
-import {Organization, Schedule, SocialNetworks} from "@/modules/app/components";
+import Organization from "@/modules/app/components/Organization.vue";
+import Schedule from "@/modules/app/components/Schedule.vue";
+import SocialNetworks from "@/modules/app/components/SocialNetworks.vue";
 
 </script>
 

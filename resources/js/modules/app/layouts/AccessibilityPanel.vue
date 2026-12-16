@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {useAccessibilityStore} from '@/modules/app/stores/accessibilityStore';
 import {watchEffect} from 'vue';
+import FaIcon from "@/modules/app/components/FaIcon.vue";
 
 const store = useAccessibilityStore();
 
@@ -26,7 +27,7 @@ watchEffect(() => {
                     class="acc-btn"
                     :class="{ 'active': store.isContrast }"
                 >
-                    <i class="fas fa-adjust"></i>
+                    <FaIcon name="adjust"/>
                     {{ store.isContrast ? 'Звичайний вид' : 'Контраст' }}
                 </button>
 

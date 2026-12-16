@@ -8,6 +8,7 @@ use App\Models\Image;
 use App\Models\News;
 use App\Models\PhotoGallery;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\LazyCollection;
 
 class ImageRepository extends BaseRepository
 {
@@ -46,6 +47,17 @@ class ImageRepository extends BaseRepository
             ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('image_news'))
             ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('photo_galleries_image'))
             ->get();
+    }
+
+    /**
+     * Зображення на диску public (завантажені через адмінку), для яких ще немає зменшеної копії. Перебір за id, тож
+     * оновлювати thumb_url під час обходу безпечно.
+     *
+     * @return LazyCollection<int, Image>
+     */
+    public function uploadedWithoutThumb(): LazyCollection
+    {
+        return $this->query()->where('disk', 'public')->whereNull('thumb_url')->lazyById();
     }
 
     /**

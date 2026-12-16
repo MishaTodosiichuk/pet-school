@@ -6,11 +6,6 @@
 
         <title>{{ config('app.name', 'Laravel') }}</title>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
-
-        <link rel="stylesheet" href="{{asset('plugins/fontawesome-free/css/all.min.css')}}">
         <!-- Favicon-->
         <link rel="icon" type="image/x-icon" href="{{asset('/favicon.ico?v=1')}}">
 
@@ -20,6 +15,9 @@
         <link rel="apple-touch-icon" sizes="180x180" href="{{asset('/apple-touch-icon.png?v=1')}}">
 
         <link rel="manifest" href="{{asset('/site.webmanifest')}}">
+
+        <!-- Фон основного блоку — найбільший елемент першого екрана (LCP); без preload браузер знаходить його лише з CSS -->
+        <link rel="preload" as="image" href="{{asset('/images/body/bg-image.webp')}}" type="image/webp" fetchpriority="high">
 
         <script>
             window.recaptchaSiteKey = "{{ config('services.recaptcha.key') }}";

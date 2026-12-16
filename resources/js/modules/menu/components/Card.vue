@@ -5,7 +5,7 @@ import 'element-plus/es/components/icon/style/css'
 import {computed, inject, watch, type Ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {MenuType} from "@/modules/menu/types"
-import {useGsapTransition} from "@/modules/app/composables"
+import {useGsapTransition} from "@/modules/app/composables/useGsapTransition"
 
 const props = withDefaults(defineProps<{
     menu: MenuType | null

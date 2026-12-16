@@ -12,9 +12,19 @@ use App\Services\BaseService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Format;
+use Intervention\Image\ImageManager;
 
 class ImageService extends BaseService implements ImageServiceInterface
 {
+    /**
+     * Найбільша сторона зменшеної копії: з запасом на екрани 2x для карток новин (281px) і слайдера на головній.
+     */
+    private const THUMB_MAX_SIDE = 1024;
+
+    private const THUMB_QUALITY = 78;
+
     public function __construct(private readonly ImageRepository $imageRepository)
     {
         parent::__construct($imageRepository);
@@ -51,6 +61,7 @@ class ImageService extends BaseService implements ImageServiceInterface
                 'disk' => 'public',
                 'size' => $file->getSize(),
                 'mime_type' => $file->getMimeType(),
+                ...$this->storeThumb("{$directory}/{$filename}"),
             ])->id;
         }
 
@@ -59,6 +70,62 @@ class ImageService extends BaseService implements ImageServiceInterface
         $this->imageRepository->syncToOwner($owner, $imageIds);
 
         $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+    }
+
+    public function optimizeStoredImages(): int
+    {
+        $optimized = 0;
+
+        foreach ($this->imageRepository->uploadedWithoutThumb() as $image) {
+            $path = $this->publicDiskPath($image->url);
+
+            if ($path === null || ! Storage::disk('public')->exists($path)) {
+                continue;
+            }
+
+            $this->imageRepository->update($image, $this->storeThumb($path));
+            $optimized++;
+        }
+
+        return $optimized;
+    }
+
+    /**
+     * Створює поряд з оригіналом зменшену WebP-копію ({ім'я}-thumb.webp) і повертає атрибути для запису зображення:
+     * розміри оригіналу (з урахуванням EXIF-орієнтації) і URL копії.
+     *
+     * @return array{width: int, height: int, thumb_url: string}
+     */
+    private function storeThumb(string $path): array
+    {
+        $disk = Storage::disk('public');
+
+        $image = ImageManager::usingDriver(Driver::class)->decodePath($disk->path($path));
+        $width = $image->width();
+        $height = $image->height();
+
+        $thumbPath = preg_replace('/\.[^.\/]+$/', '', $path).'-thumb.webp';
+
+        $disk->put(
+            $thumbPath,
+            $image->scaleDown(self::THUMB_MAX_SIDE, self::THUMB_MAX_SIDE)
+                ->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)
+                ->toString()
+        );
+
+        return [
+            'width' => $width,
+            'height' => $height,
+            'thumb_url' => Storage::url($thumbPath),
+        ];
+    }
+
+    /**
+     * Шлях на диску public для URL завантаженого через адмінку файлу (/storage/uploads/...), інакше null.
+     */
+    private function publicDiskPath(?string $url): ?string
+    {
+        return $url !== null && preg_match('#/storage/(uploads/.+)$#', $url, $matches) ? $matches[1] : null;
     }
 
     /**
@@ -76,9 +143,11 @@ class ImageService extends BaseService implements ImageServiceInterface
         foreach ($this->imageRepository->orphanedAmong($detachedIds) as $image) {
             $this->imageRepository->delete($image);
 
-            // Файл лежить на диску public лише для завантажених через адмінку зображень (/storage/uploads/...)
-            if ($image->disk === 'public' && preg_match('#/storage/(uploads/.+)$#', $image->url, $matches)) {
-                Storage::disk('public')->delete($matches[1]);
+            // Файли лежать на диску public лише для завантажених через адмінку зображень (/storage/uploads/...)
+            if ($image->disk === 'public') {
+                $paths = array_filter([$this->publicDiskPath($image->url), $this->publicDiskPath($image->thumb_url)]);
+
+                Storage::disk('public')->delete($paths);
             }
         }
     }

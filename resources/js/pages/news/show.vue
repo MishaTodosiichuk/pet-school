@@ -6,7 +6,7 @@ import {useNewsStore} from "@/modules/news/stores/";
 import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
-import {BaseSection, BaseLine} from "@/modules/app/components";
+import {BaseSection, BaseLine, FaIcon} from "@/modules/app/components";
 import {gsap, isReducedMotion, sanitizeHtml} from "@/modules/app/composables";
 
 const route = useRoute()
@@ -70,19 +70,19 @@ onMounted(async () => {
                     <div>Кількість переглядів: <span>{{ singleNews?.viewsCount }}</span></div>
                     <div class="share">
                         <button type="button" @click="share('facebook', singleNews.title)">
-                            <i class="fab fa-facebook"></i>
+                            <FaIcon name="facebook" class="fa-facebook"/>
                         </button>
 
                         <button type="button" @click="share('telegram', singleNews.title)">
-                            <i class="fab fa-telegram"></i>
+                            <FaIcon name="telegram" class="fa-telegram"/>
                         </button>
 
                         <button type="button" @click="share('viber', singleNews.title)">
-                            <i class="fab fa-viber"></i>
+                            <FaIcon name="viber" class="fa-viber"/>
                         </button>
 
                         <button type="button" @click="share('print', singleNews.title)">
-                            <i class="fas fa-print"></i>
+                            <FaIcon name="print" class="fa-print"/>
                         </button>
                     </div>
                 </div>

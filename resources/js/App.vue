@@ -2,7 +2,10 @@
 import {TheSidebar} from "@/modules/menu/components";
 import {TheMainContent, TheFooter, TheHeader} from "@/modules/app/layouts";
 import {FixedMainMenu, SideMenuModal} from "@/modules/menu/components";
-import {BackToTop, Loader} from "@/modules/app/components";
+// Каркас імпортує компоненти напряму, а не з barrel: інакше в головний бандл потрапляють компоненти сторінок
+// (MapSection з Google Maps, Datepicker і Pagination з Element Plus)
+import BackToTop from "@/modules/app/components/BackToTop.vue";
+import Loader from "@/modules/app/components/Loader.vue";
 
 </script>
 
@@ -198,7 +201,7 @@ p {
 
 
 .bg-image {
-    background-image: url('/images/body/bg-image.jpeg');
+    background-image: url('/images/body/bg-image.webp');
 
     background-repeat: repeat-y;
     background-position: center top;

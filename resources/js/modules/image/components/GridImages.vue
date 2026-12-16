@@ -24,7 +24,7 @@ useReveal(gridRef, '.image-item', () => props.images);
             class="image-item"
             @click="activeIndex = index"
         >
-            <img :src="image.url" :alt="image.alt ?? undefined" width="150" height="150">
+            <img :src="image.thumbUrl ?? image.url" :alt="image.alt ?? undefined" width="150" height="150">
         </div>
     </div>
     <ImagesLightbox

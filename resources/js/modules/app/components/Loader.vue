@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {onBeforeUnmount, ref, watch} from 'vue'
 import {useLoading} from '@/modules/app/composables/useLoading'
-import {gsap, useGsapTransition} from '@/modules/app/composables'
+import {gsap} from '@/modules/app/composables/useGsap'
+import {useGsapTransition} from '@/modules/app/composables/useGsapTransition'
 
 const {activeLoading} = useLoading()
 const fadeTransition = useGsapTransition('fade')

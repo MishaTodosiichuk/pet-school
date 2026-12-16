@@ -15,6 +15,7 @@ class Image extends Model
     protected $fillable =
         [
             'url',
+            'thumb_url',
             'alt',
             'disk',
             'mime_type',

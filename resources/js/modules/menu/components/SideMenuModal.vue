@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {onUnmounted} from 'vue';
 import {storeToRefs} from "pinia";
-import {Organization} from "@/modules/app/components";
-import {useGsapTransition, useModalLock} from "@/modules/app/composables";
+import Organization from "@/modules/app/components/Organization.vue";
+import FaIcon from "@/modules/app/components/FaIcon.vue";
+import {useGsapTransition} from "@/modules/app/composables/useGsapTransition";
+import {useModalLock} from "@/modules/app/composables/useModalLock";
 import {useMenuStore} from "@/modules/menu/stores";
 import List from "./List.vue";
 
@@ -32,7 +34,7 @@ onUnmounted(() => {
                 <div class="side-menu-content__header">
                     <span class="side-menu-content__title">Меню навігації</span>
                     <button type="button" class="side-menu-content__close" aria-label="Закрити меню" @click="closeMenu">
-                        <i class="fas fa-times" aria-hidden="true"></i>
+                        <FaIcon name="times"/>
                     </button>
                 </div>
 

@@ -4,7 +4,8 @@ import {newsRoutes} from "@/modules/news/routes";
 import {galleryRoutes} from "@/modules/gallery/routes";
 import {contactRoutes} from "@/modules/contact/routes";
 import {infoPageRoutes} from "@/modules/infoPage/routes";
-import {motionDuration, PAGE_LEAVE_DURATION, scrollToTop} from "@/modules/app/composables";
+import {motionDuration, PAGE_LEAVE_DURATION} from "@/modules/app/composables/useGsap";
+import {scrollToTop} from "@/modules/app/composables/useScrollTo";
 
 const routes: RouteRecordRaw[] = [
     ...appRoutes,

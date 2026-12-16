@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import NzUaIcon from './NzUaIcon.vue'
+import FaIcon from './FaIcon.vue'
 
 interface Props {
     size?: number | string
@@ -18,8 +19,12 @@ const props = withDefaults(defineProps<Props>(), {
     justifyContent: 'space-around'
 })
 
+// Градієнт Instagram задається всередині SVG; id унікальний, бо блок соцмереж є на сторінці кілька разів
+const instagramGradientId = `instagram-gradient-${Math.random().toString(36).slice(2)}`
+
 const fontSizeStyle = computed(() => ({
-    fontSize: `${Number(props.size) - 2}px`
+    fontSize: `${Number(props.size) - 2}px`,
+    '--instagram-gradient': `url(#${instagramGradientId})`
 }))
 </script>
 
@@ -33,10 +38,11 @@ const fontSizeStyle = computed(() => ({
             target="_blank"
             class="social-link"
         >
-            <i
-                class="fab fa-instagram"
+            <FaIcon
+                name="instagram"
+                class="fa-instagram"
                 :style="fontSizeStyle"
-            ></i>
+            />
         </a>
 
         <a
@@ -46,6 +52,18 @@ const fontSizeStyle = computed(() => ({
         >
             <NzUaIcon :size="size" :bg="bg" :path-fill="pathFill"/>
         </a>
+
+        <svg class="social-defs" aria-hidden="true" focusable="false">
+            <defs>
+                <radialGradient :id="instagramGradientId" cx="30%" cy="107%" r="130%">
+                    <stop offset="0%" stop-color="#fdf497"/>
+                    <stop offset="5%" stop-color="#fdf497"/>
+                    <stop offset="45%" stop-color="#fd5949"/>
+                    <stop offset="60%" stop-color="#d6249f"/>
+                    <stop offset="90%" stop-color="#285aeb"/>
+                </radialGradient>
+            </defs>
+        </svg>
     </div>
 </template>
 
@@ -66,39 +84,28 @@ i {
     transition: all 0.3s ease;
 }
 
+.social-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
 .fa-instagram {
     @media (max-width: $breakpoint-md) {
-        background: radial-gradient(
-                circle at 30% 107%,
-                #fdf497 0%,
-                #fdf497 5%,
-                #fd5949 45%,
-                #d6249f 60%,
-                #285aeb 90%
-        );
-
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+
+        :deep(svg) {
+            fill: var(--instagram-gradient);
+        }
     }
 
     &:hover {
         transform: translateY(-3px);
-
-        background: radial-gradient(
-                circle at 30% 107%,
-                #fdf497 0%,
-                #fdf497 5%,
-                #fd5949 45%,
-                #d6249f 60%,
-                #285aeb 90%
-        );
-
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+
+        :deep(svg) {
+            fill: var(--instagram-gradient);
+        }
     }
 }
 </style>

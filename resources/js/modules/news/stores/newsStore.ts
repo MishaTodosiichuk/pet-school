@@ -18,6 +18,7 @@ export const useNewsStore = defineStore('news', {
         },
         links: null as LinksType | null,
         meta: null as MetaType | null,
+        isLoading: false,
     }),
 
     actions: {
@@ -26,6 +27,7 @@ export const useNewsStore = defineStore('news', {
                 this.filters.dates = dates
             }
 
+            this.isLoading = true
             await showLoading()
 
             try {
@@ -50,6 +52,7 @@ export const useNewsStore = defineStore('news', {
                 )
             } finally {
                 hideLoading()
+                this.isLoading = false
             }
         },
 

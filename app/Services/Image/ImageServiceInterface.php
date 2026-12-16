@@ -28,4 +28,12 @@ interface ImageServiceInterface
      * @param  list<UploadedFile>  $uploads
      */
     public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads): void;
+
+    /**
+     * Створює зменшені копії й записує розміри для завантажених раніше зображень, у яких копії ще немає.
+     * Повторний запуск обробляє лише ті, що лишилися.
+     *
+     * @return int кількість оброблених зображень
+     */
+    public function optimizeStoredImages(): int;
 }

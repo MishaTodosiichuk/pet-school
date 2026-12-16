@@ -39,6 +39,7 @@ jobs:
           echo "RECAPTCHA_SITE_KEY=\"${{ secrets.DEV__RECAPTCHA_SITE_KEY }}\"" >> .env
           echo "RECAPTCHA_SECRET_KEY=\"${{ secrets.DEV__RECAPTCHA_SECRET_KEY }}\"" >> .env
           echo "MAPS_API_KEY=\"${{ secrets.DEV__MAPS_API_KEY }}\"" >> .env
+          echo "TRUSTED_PROXIES=\"${{ vars.DEV__TRUSTED_PROXIES }}\"" >> .env
 
       - name: Install node_modules
         run: npm ci && npm install --save-dev @rollup/rollup-linux-x64-gnu

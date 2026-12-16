@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {NewsType} from "@/modules/news/types/news";
 import {sanitizeHtml} from "@/modules/app/composables";
+import {imageSrcset} from "@/modules/image/composables/useImageSrcset";
 
 withDefaults(defineProps<{
     news: NewsType | null
@@ -15,6 +16,8 @@ withDefaults(defineProps<{
             <img
                 loading="lazy"
                 :src="news?.image?.thumbUrl ?? news?.image?.url"
+                :srcset="imageSrcset(news?.image)"
+                sizes="(max-width: 640px) 100vw, 281px"
                 :alt="news?.image?.alt ?? undefined"
                 :width="news?.image?.width ?? undefined"
                 :height="news?.image?.height ?? undefined">

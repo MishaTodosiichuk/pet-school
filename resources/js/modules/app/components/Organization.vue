@@ -37,7 +37,8 @@ const organizations = [
         src: '/images/organizations/osvita-ua.jpg',
         alt: 'Освіта.ua',
         width: '250px',
-        height: '76px',
+        // Пропорція файлу 500×168: висота 76px сплющувала логотип
+        height: '84px',
     }
 ]
 </script>

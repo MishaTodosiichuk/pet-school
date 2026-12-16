@@ -3,6 +3,7 @@ import ImagesLightbox from "./ImagesLightbox.vue";
 import {ref} from "vue";
 import {ImageType} from "@/modules/image/types";
 import {useReveal} from "@/modules/app/composables";
+import {imageSrcset} from "@/modules/image/composables/useImageSrcset";
 
 const props = withDefaults(defineProps<{
     images: ImageType[] | null
@@ -24,7 +25,14 @@ useReveal(gridRef, '.image-item', () => props.images);
             class="image-item"
             @click="activeIndex = index"
         >
-            <img :src="image.thumbUrl ?? image.url" :alt="image.alt ?? undefined" width="150" height="150">
+            <img
+                :src="image.thumbUrl ?? image.url"
+                :srcset="imageSrcset(image)"
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 220px"
+                :alt="image.alt ?? undefined"
+                width="150"
+                height="150"
+            >
         </div>
     </div>
     <ImagesLightbox

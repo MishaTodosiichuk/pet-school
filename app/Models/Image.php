@@ -16,6 +16,7 @@ class Image extends Model
         [
             'url',
             'thumb_url',
+            'thumb_small_url',
             'alt',
             'disk',
             'mime_type',

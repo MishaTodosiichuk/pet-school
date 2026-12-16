@@ -19,9 +19,15 @@ use Intervention\Image\ImageManager;
 class ImageService extends BaseService implements ImageServiceInterface
 {
     /**
-     * Найбільша сторона зменшеної копії: з запасом на екрани 2x для карток новин (281px) і слайдера на головній.
+     * Найбільша сторона зменшеної копії: для слайдера на головній і широких екранів.
      */
     private const THUMB_MAX_SIDE = 1024;
+
+    /**
+     * Ширина малої копії для srcset: картки й сітка фото обрізаються (object-fit: cover), тож важить ширина. 720px
+     * покривають мобільну картку на екрані 2x і десктопну (281px) на 2x.
+     */
+    private const THUMB_SMALL_MAX_WIDTH = 720;
 
     private const THUMB_QUALITY = 78;
 
@@ -76,7 +82,7 @@ class ImageService extends BaseService implements ImageServiceInterface
     {
         $optimized = 0;
 
-        foreach ($this->imageRepository->uploadedWithoutThumb() as $image) {
+        foreach ($this->imageRepository->uploadedWithoutThumbs() as $image) {
             $path = $this->publicDiskPath($image->url);
 
             if ($path === null || ! Storage::disk('public')->exists($path)) {
@@ -91,10 +97,10 @@ class ImageService extends BaseService implements ImageServiceInterface
     }
 
     /**
-     * Створює поряд з оригіналом зменшену WebP-копію ({ім'я}-thumb.webp) і повертає атрибути для запису зображення:
-     * розміри оригіналу (з урахуванням EXIF-орієнтації) і URL копії.
+     * Створює поряд з оригіналом зменшені WebP-копії ({ім'я}-thumb.webp і {ім'я}-thumb-small.webp) і повертає
+     * атрибути для запису зображення: розміри оригіналу (з урахуванням EXIF-орієнтації) і URL копій.
      *
-     * @return array{width: int, height: int, thumb_url: string}
+     * @return array{width: int, height: int, thumb_url: string, thumb_small_url: string}
      */
     private function storeThumb(string $path): array
     {
@@ -104,11 +110,21 @@ class ImageService extends BaseService implements ImageServiceInterface
         $width = $image->width();
         $height = $image->height();
 
-        $thumbPath = preg_replace('/\.[^.\/]+$/', '', $path).'-thumb.webp';
+        $basePath = preg_replace('/\.[^.\/]+$/', '', $path);
+        $thumbPath = $basePath.'-thumb.webp';
+        $thumbSmallPath = $basePath.'-thumb-small.webp';
 
+        // scaleDown змінює зображення на місці, тож мала копія робиться з уже зменшеної, а не з оригіналу
         $disk->put(
             $thumbPath,
             $image->scaleDown(self::THUMB_MAX_SIDE, self::THUMB_MAX_SIDE)
+                ->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)
+                ->toString()
+        );
+
+        $disk->put(
+            $thumbSmallPath,
+            $image->scaleDown(width: self::THUMB_SMALL_MAX_WIDTH)
                 ->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)
                 ->toString()
         );
@@ -117,6 +133,7 @@ class ImageService extends BaseService implements ImageServiceInterface
             'width' => $width,
             'height' => $height,
             'thumb_url' => Storage::url($thumbPath),
+            'thumb_small_url' => Storage::url($thumbSmallPath),
         ];
     }
 
@@ -145,7 +162,11 @@ class ImageService extends BaseService implements ImageServiceInterface
 
             // Файли лежать на диску public лише для завантажених через адмінку зображень (/storage/uploads/...)
             if ($image->disk === 'public') {
-                $paths = array_filter([$this->publicDiskPath($image->url), $this->publicDiskPath($image->thumb_url)]);
+                $paths = array_filter([
+                    $this->publicDiskPath($image->url),
+                    $this->publicDiskPath($image->thumb_url),
+                    $this->publicDiskPath($image->thumb_small_url),
+                ]);
 
                 Storage::disk('public')->delete($paths);
             }

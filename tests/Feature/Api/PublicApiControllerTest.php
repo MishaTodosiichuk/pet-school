@@ -226,7 +226,7 @@ class PublicApiControllerTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonCount(10, 'data');
-        $response->assertJsonStructure(['data' => ['*' => ['url', 'alt', 'width', 'height']]]);
+        $response->assertJsonStructure(['data' => ['*' => ['url', 'thumbUrl', 'thumbSmallUrl', 'alt', 'width', 'height']]]);
         $this->assertCount(10, array_unique(array_column($response->json('data'), 'url')));
     }
 

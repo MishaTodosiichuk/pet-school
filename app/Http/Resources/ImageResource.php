@@ -17,6 +17,7 @@ class ImageResource extends JsonResource
         return [
             'url' => $this->url,
             'thumbUrl' => $this->thumb_url,
+            'thumbSmallUrl' => $this->thumb_small_url,
             'alt' => $this->alt,
             'width' => $this->width,
             'height' => $this->height,

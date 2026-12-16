@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title>{{ config('app.name', 'Laravel') }}</title>
+        <meta name="description" content="Сайт Васловівського ЗЗСО І-ІІІ ступенів: новини школи, фотогалерея, розклад уроків, інформація про заклад і контакти.">
 
         <!-- Favicon-->
         <link rel="icon" type="image/x-icon" href="{{asset('/favicon.ico?v=1')}}">

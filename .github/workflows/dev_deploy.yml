@@ -161,6 +161,9 @@ jobs:
             echo "Database backup: $BACKUP.gz"
 
             /usr/bin/php8.4 artisan migrate --force
+            # Прев'ю й розміри для зображень, завантажених до появи thumb_url; нові отримують їх під час
+            # завантаження. Обробляє лише зображення без прев'ю, тож на звичайному деплої нічого не робить
+            /usr/bin/php8.4 artisan images:optimize
             /usr/bin/php8.4 artisan cache:clear
             /usr/bin/php8.4 artisan view:cache
             /usr/bin/php8.4 artisan config:cache

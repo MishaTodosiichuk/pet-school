@@ -17,6 +17,18 @@ export default defineConfig({
             '@scss': fileURLToPath(new URL('./resources/scss', import.meta.url)),
         },
     },
+    build: {
+        rolldownOptions: {
+            treeshake: {
+                // Модуль .vue лише оголошує компонент, тож невикористаний реекспорт з barrel (index.ts) можна
+                // відкинути разом з його залежностями: інакше сторінка, що бере з barrel один BaseSection, тягнула
+                // Google Maps, Datepicker і Pagination. Стилі SFC (id з ?vue&type=style) під правило не потрапляють
+                moduleSideEffects: [
+                    {test: /\.vue$/, sideEffects: false},
+                ],
+            },
+        },
+    },
     css: {
         preprocessorOptions: {
             scss: {

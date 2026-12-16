@@ -32,6 +32,7 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads): void
     {
+        $previousIds = $this->imageRepository->idsOfOwner($owner);
         $uploadedIds = [];
 
         // Тека за uuid власника: публічний URL зображення не розкриває його id.
@@ -53,6 +54,32 @@ class ImageService extends BaseService implements ImageServiceInterface
             ])->id;
         }
 
-        $this->imageRepository->syncToOwner($owner, array_merge($keptImageIds, $uploadedIds));
+        $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
+
+        $this->imageRepository->syncToOwner($owner, $imageIds);
+
+        $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+    }
+
+    /**
+     * Відв'язані зображення, які більше ніде не використовуються, видаляються з бази й диска: бібліотеки зображень
+     * в адмінці немає, тож інакше вони лишалися б на диску й серед випадкових зображень на сайті.
+     *
+     * @param  list<int>  $detachedIds
+     */
+    private function deleteOrphans(array $detachedIds): void
+    {
+        if ($detachedIds === []) {
+            return;
+        }
+
+        foreach ($this->imageRepository->orphanedAmong($detachedIds) as $image) {
+            $this->imageRepository->delete($image);
+
+            // Файл лежить на диску public лише для завантажених через адмінку зображень (/storage/uploads/...)
+            if ($image->disk === 'public' && preg_match('#/storage/(uploads/.+)$#', $image->url, $matches)) {
+                Storage::disk('public')->delete($matches[1]);
+            }
+        }
     }
 }

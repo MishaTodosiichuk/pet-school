@@ -25,6 +25,30 @@ class ImageRepository extends BaseRepository
     }
 
     /**
+     * @return list<int>
+     */
+    public function idsOfOwner(News|PhotoGallery $owner): array
+    {
+        return $owner->images()->pluck('images.id')->all();
+    }
+
+    /**
+     * Зображення з переданих id, які не прив'язані ні до новини, ні до галереї. Прив'язка до видаленої (soft delete)
+     * новини чи галереї теж рахується: запис можна відновити разом із зображеннями.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Image>
+     */
+    public function orphanedAmong(array $ids): Collection
+    {
+        return $this->query()
+            ->whereKey($ids)
+            ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('image_news'))
+            ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('photo_galleries_image'))
+            ->get();
+    }
+
+    /**
      * Замінює набір зображень власника переданими id.
      *
      * @param  list<int>  $imageIds

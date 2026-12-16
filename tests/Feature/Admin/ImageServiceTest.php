@@ -154,4 +154,44 @@ class ImageServiceTest extends TestCase
         $this->assertStringEndsWith('.png', $image->url);
         Storage::disk('public')->assertExists(str_replace('/storage/', '', $image->url));
     }
+
+    public function test_detached_image_used_nowhere_else_is_deleted_with_its_file(): void
+    {
+        Storage::fake('public');
+
+        $news = News::factory()->create();
+        $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')]);
+        [$kept, $removed] = $news->fresh()->images->sortBy('id')->values()->all();
+
+        $this->imageService->syncImages($news, [$kept->id], []);
+
+        $this->assertModelMissing($removed);
+        Storage::disk('public')->assertMissing(str_replace('/storage/', '', $removed->url));
+        $this->assertModelExists($kept);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $kept->url));
+    }
+
+    public function test_detached_image_still_used_by_another_owner_or_deleted_owner_is_kept(): void
+    {
+        Storage::fake('public');
+
+        $news = News::factory()->create();
+        $this->imageService->syncImages($news, [], [
+            UploadedFile::fake()->image('shared.jpg'),
+            UploadedFile::fake()->image('trashed-owner.jpg'),
+        ]);
+        [$shared, $ofTrashed] = $news->fresh()->images->sortBy('id')->values()->all();
+
+        PhotoGallery::factory()->create()->images()->attach($shared->id);
+        $trashedNews = News::factory()->create();
+        $trashedNews->images()->attach($ofTrashed->id);
+        $trashedNews->delete();
+
+        $this->imageService->syncImages($news, [], []);
+
+        $this->assertModelExists($shared);
+        $this->assertModelExists($ofTrashed);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $shared->url));
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $ofTrashed->url));
+    }
 }

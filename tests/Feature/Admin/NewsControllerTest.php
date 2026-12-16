@@ -410,4 +410,49 @@ class NewsControllerTest extends TestCase
         sort($sorted);
         $this->assertSame($sorted, $ids);
     }
+
+    public function test_slug_generated_from_title_is_unique_including_deleted_news(): void
+    {
+        News::factory()->create(['title' => 'Свято', 'slug' => 'sviato'])->delete();
+        News::factory()->create(['title' => 'Свято', 'slug' => 'sviato-2']);
+
+        $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => 'Свято',
+            'slug' => '',
+            'description' => 'Опис',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.news.index'));
+
+        $this->assertSame(1, News::where('slug', 'sviato-3')->count());
+    }
+
+    public function test_slug_generated_on_update_keeps_own_slug_free(): void
+    {
+        $news = News::factory()->create(['title' => 'Свято', 'slug' => 'sviato']);
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [
+            'title' => 'Свято',
+            'slug' => '',
+            'description' => 'Опис',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.news.index'));
+
+        $this->assertSame('sviato', $news->fresh()->slug);
+    }
+
+    public function test_slug_generated_from_long_title_fits_slug_limit(): void
+    {
+        $title = str_repeat('Щасливе свято ', 10);
+
+        $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => mb_substr($title, 0, 150),
+            'slug' => '',
+            'description' => 'Опис',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.news.index'));
+
+        $slug = News::sole()->slug;
+        $this->assertLessThanOrEqual(100, strlen($slug));
+        $this->assertStringEndsNotWith('-', $slug);
+    }
 }

@@ -41,7 +41,7 @@ abstract class BaseService
 
     public function update(Model $model, Data $data): Data
     {
-        return ($this->dataClass())::from($this->repository->update($model, $this->attributes($data)));
+        return ($this->dataClass())::from($this->repository->update($model, $this->attributes($data, $model)));
     }
 
     /**
@@ -54,8 +54,9 @@ abstract class BaseService
 
     /**
      * Атрибути для збереження з вхідного DTO; модуль перевизначає, коли має бізнес-правила (наприклад, slug із назви).
+     * $model — запис, що оновлюється (null при створенні).
      */
-    protected function attributes(Data $data): array
+    protected function attributes(Data $data, ?Model $model = null): array
     {
         return $data->toArray();
     }

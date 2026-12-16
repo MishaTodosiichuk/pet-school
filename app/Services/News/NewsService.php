@@ -38,9 +38,9 @@ class NewsService extends BaseService implements NewsServiceInterface
         return NewsData::class;
     }
 
-    protected function attributes(Data $data): array
+    protected function attributes(Data $data, ?Model $model = null): array
     {
-        return $this->withSlugFromTitle($data->toArray());
+        return $this->withSlugFromTitle($data->toArray(), $model);
     }
 
     public function show(Model $model): NewsData
@@ -59,7 +59,7 @@ class NewsService extends BaseService implements NewsServiceInterface
 
     public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): NewsData
     {
-        $news = $this->newsRepository->update($model, $this->attributes($data));
+        $news = $this->newsRepository->update($model, $this->attributes($data, $model));
 
         $this->imageService->syncImages($news, $keptImageIds, $uploads);
 

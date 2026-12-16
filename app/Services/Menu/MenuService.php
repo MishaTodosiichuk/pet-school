@@ -45,9 +45,9 @@ class MenuService extends BaseService implements MenuServiceInterface
         return parent::update($model, $data);
     }
 
-    protected function attributes(Data $data): array
+    protected function attributes(Data $data, ?Model $model = null): array
     {
-        return $this->withSlugFromTitle($data->toArray());
+        return $this->withSlugFromTitle($data->toArray(), $model);
     }
 
     public function getPublishedTree(): Collection
@@ -58,7 +58,7 @@ class MenuService extends BaseService implements MenuServiceInterface
     public function getParentOptions(?int $exceptMenuId = null): Collection
     {
         // Дочірні пункти позначаються префіксом «_», щоб у списку було видно вкладеність.
-        return $this->menuRepository->allExcept($exceptMenuId)
+        return $this->menuRepository->allExceptSubtree($exceptMenuId)
             ->map(fn (Menu $menu) => new OptionData(
                 id: $menu->id,
                 display_name: ($menu->parent_id ? '_ ' : '')."{$menu->id} | {$menu->title}",
@@ -66,8 +66,13 @@ class MenuService extends BaseService implements MenuServiceInterface
             ->toBase();
     }
 
+    public function getSubtreeIds(int $menuId): array
+    {
+        return $this->menuRepository->subtreeIds($menuId);
+    }
+
     public function getWithPublishedPageBySlug(string $slug): MenuData
     {
-        return MenuData::from($this->menuRepository->findBySlugWithPublishedPageBlocksOrFail($slug));
+        return MenuData::from($this->menuRepository->findPublishedBySlugWithPublishedPageBlocksOrFail($slug));
     }
 }

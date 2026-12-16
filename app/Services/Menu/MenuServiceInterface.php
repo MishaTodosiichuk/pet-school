@@ -35,14 +35,22 @@ interface MenuServiceInterface
     public function getPublishedTree(): Collection;
 
     /**
-     * Можливі батьківські пункти для форми (без самого пункту, що редагується).
+     * Можливі батьківські пункти для форми: без пункту, що редагується, і його нащадків — інакше дерево зациклиться.
      *
      * @return Collection<int, OptionData>
      */
     public function getParentOptions(?int $exceptMenuId = null): Collection;
 
     /**
-     * Пункт меню за слагом з його сторінкою й опублікованими блоками для сайту; 404, якщо пункту немає.
+     * Id пункту меню та всіх його нащадків: жоден із них не може стати батьком цього пункту.
+     *
+     * @return list<int>
+     */
+    public function getSubtreeIds(int $menuId): array;
+
+    /**
+     * Опублікований пункт меню за слагом з його сторінкою й опублікованими блоками для сайту; 404, якщо пункту немає
+     * або його знято з публікації.
      */
     public function getWithPublishedPageBySlug(string $slug): MenuData;
 }

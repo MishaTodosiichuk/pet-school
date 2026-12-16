@@ -17,6 +17,11 @@ class StoreRequest extends FormRequest
     }
 
     /**
+     * Дія reCAPTCHA форми зворотного зв'язку: та сама, що в ContactFormSection.vue (executeRecaptcha).
+     */
+    public const RECAPTCHA_ACTION = 'feedback_submit';
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -28,7 +33,7 @@ class StoreRequest extends FormRequest
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
-            'captcha' => ['required', new Recaptcha],
+            'captcha' => ['required', new Recaptcha(self::RECAPTCHA_ACTION)],
         ];
     }
 

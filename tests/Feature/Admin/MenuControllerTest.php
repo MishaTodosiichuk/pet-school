@@ -322,4 +322,39 @@ class MenuControllerTest extends TestCase
 
         $response->assertRedirect('/login');
     }
+
+    public function test_slug_generated_from_title_is_unique(): void
+    {
+        Menu::factory()->create(['title' => 'Документи', 'slug' => 'dokumenti']);
+
+        $this->actingAs($this->admin)->post(route('admin.menus.store'), [
+            'title' => 'Документи',
+            'slug' => '',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.menus.index'));
+
+        $this->assertDatabaseHas('menus', ['title' => 'Документи', 'slug' => 'dokumenti-2']);
+    }
+
+    public function test_menu_cannot_become_child_of_itself_or_its_descendant(): void
+    {
+        $root = Menu::factory()->create(['title' => 'Корінь']);
+        $child = Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
+        $grandchild = Menu::factory()->create(['title' => 'Онук', 'parent_id' => $child->id]);
+        $other = Menu::factory()->create(['title' => 'Інший']);
+
+        foreach ([$root->id, $child->id, $grandchild->id] as $parentId) {
+            $this->actingAs($this->admin)->patch(route('admin.menus.update', $root), [
+                'title' => 'Корінь',
+                'slug' => $root->slug,
+                'parent_id' => $parentId,
+                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            ])->assertSessionHasErrors('parent_id');
+        }
+
+        $this->assertNull($root->fresh()->parent_id);
+
+        $fields = $this->actingAs($this->admin)->get(route('admin.menus.edit', $root))->viewData('formConfig')['fields'];
+        $this->assertSame([$other->id], $fields['parent_id']['options']->pluck('id')->all());
+    }
 }

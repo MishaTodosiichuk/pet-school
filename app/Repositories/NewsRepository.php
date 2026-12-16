@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Models\News;
+use App\Repositories\Concerns\ChecksSlugUniqueness;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
 class NewsRepository extends BaseRepository
 {
+    use ChecksSlugUniqueness;
+
     protected function modelClass(): string
     {
         return News::class;

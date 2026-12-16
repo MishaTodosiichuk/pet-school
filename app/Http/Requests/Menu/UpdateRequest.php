@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Menu;
 
+use App\Services\Menu\MenuServiceInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,7 +35,13 @@ class UpdateRequest extends FormRequest
                 'min:3',
                 Rule::unique('menus', 'slug')->ignore($menuId)],
             'publish' => ['nullable', 'boolean'],
-            'parent_id' => ['nullable', 'integer', 'exists:menus,id'],
+            // Пункт не може стати дочірнім до себе чи свого нащадка: дерево зациклиться
+            'parent_id' => [
+                'nullable',
+                'integer',
+                'exists:menus,id',
+                Rule::notIn(app(MenuServiceInterface::class)->getSubtreeIds((int) $menuId)),
+            ],
             'page_id' => ['nullable', 'integer', 'exists:pages,id'],
         ];
     }

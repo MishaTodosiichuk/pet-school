@@ -233,7 +233,7 @@ class PublicApiControllerTest extends TestCase
     public function test_store_contact_feedback_saves_data_and_validates(): void
     {
         Http::fake([
-            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9]),
+            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9, 'action' => 'feedback_submit']),
         ]);
 
         $feedbackData = [
@@ -257,7 +257,7 @@ class PublicApiControllerTest extends TestCase
     public function test_store_contact_feedback_without_phone_keeps_timestamps(): void
     {
         Http::fake([
-            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9]),
+            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9, 'action' => 'feedback_submit']),
         ]);
 
         $response = $this->postJson(route('contact-feedback'), [
@@ -278,7 +278,7 @@ class PublicApiControllerTest extends TestCase
     public function test_store_contact_feedback_rejects_low_recaptcha_score(): void
     {
         Http::fake([
-            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.1]),
+            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.1, 'action' => 'feedback_submit']),
         ]);
 
         $response = $this->postJson(route('contact-feedback'), [
@@ -350,5 +350,104 @@ class PublicApiControllerTest extends TestCase
         $response = $this->getJson(route('get-page-info-by-slug', ['slug' => 'non-existent-page-slug']));
 
         $response->assertStatus(404);
+    }
+
+    public function test_get_page_info_by_slug_returns_404_for_unpublished_menu(): void
+    {
+        $page = Page::factory()->create();
+        Menu::factory()->create(['slug' => 'chernetka', 'page_id' => $page->id, 'publish' => false]);
+
+        $this->getJson(route('get-page-info-by-slug', ['slug' => 'chernetka']))->assertNotFound();
+    }
+
+    public function test_feedback_is_rate_limited_per_ip(): void
+    {
+        // Без полів: запит відхиляє валідація (422), але ліміт рахує кожну спробу
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson(route('contact-feedback'), [])->assertStatus(422);
+        }
+
+        $this->postJson(route('contact-feedback'), [])->assertStatus(429);
+    }
+
+    public function test_news_views_are_rate_limited_per_ip(): void
+    {
+        $news = $this->createNewsWithRelations();
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
+        }
+
+        $this->postJson("/api/news/{$news->slug}/views")->assertStatus(429);
+    }
+
+    public function test_get_contact_info_without_contacts_returns_empty_data(): void
+    {
+        $this->getJson(route('get-contact-info'))
+            ->assertOk()
+            ->assertExactJson(['data' => null]);
+    }
+
+    public function test_store_contact_feedback_rejects_token_of_another_recaptcha_action(): void
+    {
+        Http::fake([
+            'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9, 'action' => 'login']),
+        ]);
+
+        $this->postJson(route('contact-feedback'), [
+            'name' => 'Test',
+            'email' => 'test@example.com',
+            'message' => 'Мене цікавить співпраця.',
+            'captcha' => 'token-of-other-action',
+        ])->assertJsonValidationErrors('captcha');
+
+        $this->assertDatabaseCount('feedback', 0);
+    }
+
+    public function test_store_contact_feedback_fails_validation_when_recaptcha_is_unreachable(): void
+    {
+        Http::fake([
+            'www.google.com/recaptcha/*' => Http::failedConnection(),
+        ]);
+
+        $this->postJson(route('contact-feedback'), [
+            'name' => 'Test',
+            'email' => 'test@example.com',
+            'message' => 'Мене цікавить співпраця.',
+            'captcha' => 'any-token',
+        ])->assertStatus(422)->assertJsonValidationErrors('captcha');
+    }
+
+    public function test_visitor_ip_is_taken_from_forwarded_header_only_behind_trusted_proxy(): void
+    {
+        $news = $this->createNewsWithRelations();
+        $url = "/api/news/{$news->slug}/views";
+
+        // Без довірених проксі X-Forwarded-For ігнорується: два «різні» відвідувачі — один IP, один перегляд
+        $this->postJson($url, [], ['X-Forwarded-For' => '203.0.113.1']);
+        $this->postJson($url, [], ['X-Forwarded-For' => '203.0.113.2']);
+        $this->assertSame(1, $news->fresh()->views_count);
+
+        // Запити приходять від проксі 127.0.0.1: тепер IP відвідувача береться із заголовка
+        config(['trustedproxy.proxies' => '127.0.0.1']);
+        $this->postJson($url, [], ['X-Forwarded-For' => '203.0.113.3']);
+        $this->postJson($url, [], ['X-Forwarded-For' => '203.0.113.4']);
+        $this->assertSame(3, $news->fresh()->views_count);
+    }
+
+    public function test_trusted_proxies_are_read_from_env_and_empty_value_trusts_nobody(): void
+    {
+        $read = function (string $value): mixed {
+            $_ENV['TRUSTED_PROXIES'] = $_SERVER['TRUSTED_PROXIES'] = $value;
+
+            return (require config_path('trustedproxy.php'))['proxies'];
+        };
+
+        try {
+            $this->assertSame('10.0.0.0/8,172.16.0.1', $read('10.0.0.0/8,172.16.0.1'));
+            $this->assertNull($read(''));
+        } finally {
+            unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
+        }
     }
 }

@@ -4,6 +4,7 @@ import {Swiper, SwiperSlide} from 'swiper/vue';
 import {Navigation, Pagination, Autoplay} from 'swiper/modules';
 import {storeToRefs} from 'pinia';
 import {useGalleryStore} from "@/modules/gallery/stores";
+import {imageSrcset} from "@/modules/image/composables/useImageSrcset";
 
 import 'swiper/css';
 import 'swiper/css/navigation';
@@ -34,6 +35,8 @@ onMounted(() => {
             <img
                 class="swiper-image"
                 :src="image.thumbUrl ?? image.url"
+                :srcset="imageSrcset(image)"
+                sizes="(max-width: 1024px) 100vw, 1100px"
                 :alt="image.alt ?? undefined"
                 :width="image.width ?? undefined"
                 :height="image.height ?? undefined"

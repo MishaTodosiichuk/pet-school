@@ -7,10 +7,12 @@ import Card from "./Card.vue";
 
 const props = withDefaults(defineProps<{
     news: NewsType[] | null,
-    isFiltered?: boolean
+    isFiltered?: boolean,
+    isLoading?: boolean
 }>(), {
     news: () => [],
     isFiltered: false,
+    isLoading: false,
 })
 
 const listRef = ref<HTMLElement | null>(null)
@@ -30,7 +32,9 @@ useReveal(listRef, 'article', () => props.news)
         </article>
     </div>
     <div v-else class="unfounded-block">
-        <div v-if="isFiltered" class="unfounded-content">
+        <!-- Поки новини вантажаться, блок лише тримає місце: без цього спершу блимало «Новин поки немає» -->
+        <div v-if="isLoading" class="unfounded-content"></div>
+        <div v-else-if="isFiltered" class="unfounded-content">
             <p>Нам шкода, за заданими датами нічого не знайдено :(</p>
             <span>Спробуйте змінити фільтр</span>
         </div>

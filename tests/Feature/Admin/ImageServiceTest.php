@@ -194,4 +194,90 @@ class ImageServiceTest extends TestCase
         Storage::disk('public')->assertExists(str_replace('/storage/', '', $shared->url));
         Storage::disk('public')->assertExists(str_replace('/storage/', '', $ofTrashed->url));
     }
+
+    public function test_upload_stores_original_dimensions_and_scaled_down_webp_thumb(): void
+    {
+        Storage::fake('public');
+
+        $news = News::factory()->create();
+
+        $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('wide.jpg', 2000, 1000)]);
+
+        $image = $news->fresh()->images->sole();
+        $this->assertSame(2000, $image->width);
+        $this->assertSame(1000, $image->height);
+        $this->assertStringEndsWith('-thumb.webp', $image->thumb_url);
+
+        $thumb = Storage::disk('public')->path(str_replace('/storage/', '', $image->thumb_url));
+        [$thumbWidth, $thumbHeight, $thumbType] = getimagesize($thumb);
+        $this->assertSame([1024, 512, IMAGETYPE_WEBP], [$thumbWidth, $thumbHeight, $thumbType]);
+    }
+
+    public function test_thumb_of_small_image_is_not_upscaled(): void
+    {
+        Storage::fake('public');
+
+        $news = News::factory()->create();
+
+        $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('small.png', 300, 200)]);
+
+        $image = $news->fresh()->images->sole();
+        $thumb = Storage::disk('public')->path(str_replace('/storage/', '', $image->thumb_url));
+
+        $this->assertSame([300, 200], array_slice(getimagesize($thumb), 0, 2));
+    }
+
+    public function test_detached_image_is_deleted_with_its_thumb(): void
+    {
+        Storage::fake('public');
+
+        $news = News::factory()->create();
+        $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('a.jpg')]);
+        $image = $news->fresh()->images->sole();
+
+        $this->imageService->syncImages($news, [], []);
+
+        Storage::disk('public')->assertMissing(str_replace('/storage/', '', $image->url));
+        Storage::disk('public')->assertMissing(str_replace('/storage/', '', $image->thumb_url));
+    }
+
+    public function test_optimize_creates_thumbs_only_for_stored_uploads_without_one(): void
+    {
+        Storage::fake('public');
+
+        Storage::disk('public')->put('uploads/news/legacy/photo.jpg', UploadedFile::fake()->image('photo.jpg', 1600, 1200)->getContent());
+        $legacy = Image::factory()->create([
+            'url' => '/storage/uploads/news/legacy/photo.jpg',
+            'disk' => 'public',
+            'thumb_url' => null,
+            'width' => null,
+            'height' => null,
+        ]);
+        $missingFile = Image::factory()->create(['url' => '/storage/uploads/news/legacy/gone.jpg', 'disk' => 'public', 'thumb_url' => null]);
+        $external = Image::factory()->create(['disk' => 's3', 'thumb_url' => null]);
+
+        $this->assertSame(1, $this->imageService->optimizeStoredImages());
+
+        $legacy->refresh();
+        $this->assertSame([1600, 1200], [$legacy->width, $legacy->height]);
+        $this->assertSame('/storage/uploads/news/legacy/photo-thumb.webp', $legacy->thumb_url);
+        Storage::disk('public')->assertExists('uploads/news/legacy/photo-thumb.webp');
+        $this->assertNull($missingFile->fresh()->thumb_url);
+        $this->assertNull($external->fresh()->thumb_url);
+
+        // Повторний запуск нічого не переробляє
+        $this->assertSame(0, $this->imageService->optimizeStoredImages());
+    }
+
+    public function test_optimize_command_reports_processed_images(): void
+    {
+        Storage::fake('public');
+
+        Storage::disk('public')->put('uploads/news/legacy/photo.jpg', UploadedFile::fake()->image('photo.jpg')->getContent());
+        Image::factory()->create(['url' => '/storage/uploads/news/legacy/photo.jpg', 'disk' => 'public', 'thumb_url' => null]);
+
+        $this->artisan('images:optimize')
+            ->expectsOutput('Оброблено зображень: 1')
+            ->assertSuccessful();
+    }
 }

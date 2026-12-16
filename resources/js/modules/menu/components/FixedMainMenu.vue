@@ -2,7 +2,8 @@
 import {ref, onMounted, onBeforeUnmount} from 'vue'
 import {TopNavbar} from "@/modules/menu/components";
 import {useMenuStore} from "@/modules/menu/stores";
-import {useGsapTransition} from "@/modules/app/composables";
+import {useGsapTransition} from "@/modules/app/composables/useGsapTransition";
+import FaIcon from "@/modules/app/components/FaIcon.vue";
 
 const menuStore = useMenuStore()
 const isStickyVisible = ref(false)
@@ -38,7 +39,7 @@ onBeforeUnmount(() => {
                 <div class="sticky-menu-block">
                     <div class="sticky-menu-block__left">
                         <button type="button" aria-label="Відкрити меню" @click="menuStore.openSideMenu()">
-                            <i class="fas fa-bars" aria-hidden="true"></i>
+                            <FaIcon name="bars"/>
                         </button>
                     </div>
                     <div class="sticky-menu-block__right">

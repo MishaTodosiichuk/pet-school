@@ -33,11 +33,12 @@ onMounted(() => {
         <swiper-slide v-for="(image, index) in mainGallery.images" :key="image.url">
             <img
                 class="swiper-image"
-                :src="image.url"
+                :src="image.thumbUrl ?? image.url"
                 :alt="image.alt ?? undefined"
                 :width="image.width ?? undefined"
                 :height="image.height ?? undefined"
                 :loading="index === 0 ? 'eager' : 'lazy'"
+                :fetchpriority="index === 0 ? 'high' : 'auto'"
             >
         </swiper-slide>
     </swiper>
@@ -49,7 +50,9 @@ onMounted(() => {
 
 <style scoped lang="scss">
 
-.swiper {
+// Заглушка займає ту саму висоту, що й слайдер: інакше після завантаження галереї секції нижче стрибали (CLS)
+.swiper,
+.loader {
     width: 100%;
     height: 430px;
 
@@ -60,6 +63,12 @@ onMounted(() => {
     @media (max-width: $breakpoint-sm) {
         height: 280px;
     }
+}
+
+.loader {
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .swiper-slide {

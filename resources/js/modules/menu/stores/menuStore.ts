@@ -14,7 +14,8 @@ export const useMenuStore = defineStore('menus', {
             { title: 'Фотогалерея', link: '/gallery' },
             { title: 'Контакти', link: '/contacts' }
         ] as StaticMenuType[],
-        isSideMenuOpen: false
+        isSideMenuOpen: false,
+        isLoading: false
     }),
 
     getters: {},
@@ -29,6 +30,7 @@ export const useMenuStore = defineStore('menus', {
         },
 
         async getMenus() {
+            this.isLoading = true
             await showLoading()
             try {
                 const res = await apiMenus.getMenus();
@@ -37,6 +39,7 @@ export const useMenuStore = defineStore('menus', {
                 console.error('Помилка завантаження меню:', error);
             } finally {
                 hideLoading()
+                this.isLoading = false
             }
         }
     },

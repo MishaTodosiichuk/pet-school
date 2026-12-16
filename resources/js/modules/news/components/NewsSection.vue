@@ -6,17 +6,19 @@ import CardList from "./CardList.vue";
 withDefaults(defineProps<{
     withTitle?: boolean,
     isFiltered?: boolean,
+    isLoading?: boolean,
     news: NewsType[] | null
 }>(), {
     withTitle: true,
     isFiltered: false,
+    isLoading: false,
 })
 </script>
 
 <template>
     <BaseSection>
         <h2 v-if="withTitle" class="heading-line">Новини</h2>
-        <CardList :news="news" :is-filtered="isFiltered"/>
+        <CardList :news="news" :is-filtered="isFiltered" :is-loading="isLoading"/>
         <RouterLink v-if="withTitle" :to="{ name: 'news' }" class="el-button el-button--warning">
             <span>Переглянути усі</span>
         </RouterLink>

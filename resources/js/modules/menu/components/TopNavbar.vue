@@ -3,6 +3,7 @@
 import {useRoute} from "vue-router";
 import {useMenuStore} from "@/modules/menu/stores/menuStore";
 import {storeToRefs} from "pinia";
+import FaIcon from "@/modules/app/components/FaIcon.vue";
 
 // sticky — копія навбару у FixedMainMenu: без бургера (він є у самій панелі) і без id,
 // бо за id="main-navigate" FixedMainMenu відстежує основний навбар
@@ -30,7 +31,7 @@ const {staticMenu} = storeToRefs(menuStore);
             aria-label="Відкрити меню"
             @click="menuStore.openSideMenu()"
         >
-            <i class="fas fa-bars" aria-hidden="true"></i>
+            <FaIcon name="bars"/>
         </button>
         <ul class="navbar-menu__list">
             <li

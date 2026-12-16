@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {TopNavbar} from "@/modules/menu/components";
-import {useGsapTransition} from "@/modules/app/composables";
+import {useGsapTransition} from "@/modules/app/composables/useGsapTransition";
 
 const pageTransition = useGsapTransition('fadeUp');
 </script>

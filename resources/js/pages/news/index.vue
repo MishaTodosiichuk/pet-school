@@ -7,7 +7,7 @@ import {BaseSection, Datepicker, Pagination} from "@/modules/app/components";
 
 const newsStore = useNewsStore()
 
-const {news} = storeToRefs(newsStore)
+const {news, isLoading} = storeToRefs(newsStore)
 
 // Без dates (пагінація, «Показати ще») стор лишає обраний період; null — скидає фільтр
 const fetchNews = async (page = 1, append = false, dates?: string[] | null) => {
@@ -29,6 +29,7 @@ onMounted(async () => {
         <NewsSection
             :with-title="false"
             :is-filtered="!!newsStore.filters.dates?.length"
+            :is-loading="isLoading"
             :news="news"
         />
         <Pagination

@@ -14,7 +14,7 @@ withDefaults(defineProps<{
         <div class="news-item__image">
             <img
                 loading="lazy"
-                :src="news?.image?.url"
+                :src="news?.image?.thumbUrl ?? news?.image?.url"
                 :alt="news?.image?.alt ?? undefined"
                 :width="news?.image?.width ?? undefined"
                 :height="news?.image?.height ?? undefined">

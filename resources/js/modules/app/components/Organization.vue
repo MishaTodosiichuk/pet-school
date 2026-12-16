@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import {BaseLine} from "@/modules/app/components/index";
+import BaseLine from "./BaseLine.vue";
 
 // Логотипи лежать у public/images/organizations, щоб не залежати від чужих серверів
 const organizations = [

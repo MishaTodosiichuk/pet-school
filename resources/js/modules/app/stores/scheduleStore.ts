@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { ScheduleType } from "@/modules/app/types"
-import {getNowMinutes, timeToMinutes} from "@/modules/app/composables";
+import {getNowMinutes, timeToMinutes} from "@/modules/app/composables/useManageTime";
 
 export const useScheduleStore = defineStore('schedule', () => {
     const schedule = ref<ScheduleType[]>([

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import logoSrc from '/public/images/header/logo.png';
-import otherLogoSrc from '/public/images/header/otherLogo.png';
+import otherLogoSrc from '/public/images/header/otherLogo.webp';
 import {onMounted, onUnmounted, ref} from 'vue';
-import {gsap, NO_MOTION_PREFERENCE_QUERY} from '@/modules/app/composables';
+import {gsap, NO_MOTION_PREFERENCE_QUERY} from '@/modules/app/composables/useGsap';
 
 const headerRef = ref<HTMLElement | null>(null);
 const mm = gsap.matchMedia();
@@ -41,7 +41,7 @@ onUnmounted(() => mm.revert());
 .header {
     background: $color-gray-200;
 
-    background-image: url('/images/header/header.jpg');
+    background-image: url('/images/header/header.webp');
 
     background-repeat: no-repeat;
     background-position: center;

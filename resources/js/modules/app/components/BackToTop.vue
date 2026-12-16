@@ -3,7 +3,8 @@ import {ref, onMounted, onBeforeUnmount} from 'vue'
 import {ArrowUp} from "@element-plus/icons-vue"
 import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
-import {scrollToTop, useGsapTransition} from '@/modules/app/composables'
+import {scrollToTop} from '@/modules/app/composables/useScrollTo'
+import {useGsapTransition} from '@/modules/app/composables/useGsapTransition'
 
 const isVisible = ref(false)
 let lastScrollTop: number = 0

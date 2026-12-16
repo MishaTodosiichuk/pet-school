@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Admin;
+namespace Tests\Feature\Services;
 
 use App\Data\PageData;
 use App\Models\Page;

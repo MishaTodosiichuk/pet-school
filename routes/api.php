@@ -30,3 +30,7 @@ Route::post('contact-feedback', [StoreFeedbackController::class, 'storeFeedback'
     ->name('contact-feedback');
 
 Route::get('page-info-by-slug/{slug}', [PageController::class, 'getPageInfoBySlug'])->name('get-page-info-by-slug');
+
+// Невідомий API-маршрут: JSON 404, а не HTML-оболонка SPA з fallback у web.php (fallback-и перевіряються в порядку
+// реєстрації, а api.php підключається раніше за web.php)
+Route::fallback(fn () => response()->json(['message' => 'Not Found.'], 404));

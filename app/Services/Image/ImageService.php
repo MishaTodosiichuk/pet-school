@@ -10,11 +10,13 @@ use App\Models\PhotoGallery;
 use App\Repositories\ImageRepository;
 use App\Services\BaseService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
+use Throwable;
 
 class ImageService extends BaseService implements ImageServiceInterface
 {
@@ -50,32 +52,45 @@ class ImageService extends BaseService implements ImageServiceInterface
     {
         $previousIds = $this->imageRepository->idsOfOwner($owner);
         $uploadedIds = [];
+        $storedPaths = [];
 
         // Тека за uuid власника: публічний URL зображення не розкриває його id.
         $directory = "uploads/{$owner->getTable()}/{$owner->uuid}";
 
-        foreach ($uploads as $file) {
-            // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем x.html
-            // інакше ліг би як .html і відкривався б на домені сайту.
-            $filename = Str::uuid().'.'.$file->extension();
+        try {
+            foreach ($uploads as $file) {
+                // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
+                // x.html інакше ліг би як .html і відкривався б на домені сайту.
+                $path = "{$directory}/".Str::uuid().'.'.$file->extension();
 
-            Storage::disk('public')->putFileAs($directory, $file, $filename);
+                // Шляхи реєструються до запису: файл, записаний перед збоєм, теж буде прибрано
+                array_push($storedPaths, $path, ...$this->thumbPaths($path));
 
-            $uploadedIds[] = $this->imageRepository->create([
-                'url' => Storage::url("{$directory}/{$filename}"),
-                'alt' => $owner->title ?? $filename,
-                'disk' => 'public',
-                'size' => $file->getSize(),
-                'mime_type' => $file->getMimeType(),
-                ...$this->storeThumb("{$directory}/{$filename}"),
-            ])->id;
+                Storage::disk('public')->putFileAs($directory, $file, basename($path));
+
+                $thumb = $this->storeThumb($path);
+
+                $uploadedIds[] = $this->imageRepository->create([
+                    'url' => Storage::url($path),
+                    'alt' => $owner->title ?? basename($path),
+                    'disk' => 'public',
+                    'size' => $file->getSize(),
+                    'mime_type' => $file->getMimeType(),
+                    ...$thumb,
+                ])->id;
+            }
+
+            $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
+
+            $this->imageRepository->syncToOwner($owner, $imageIds);
+
+            $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+        } catch (Throwable $exception) {
+            // Файли цього виклику не мають лишитися на диску без запису: транзакція викликача відкотить і записи
+            Storage::disk('public')->delete($storedPaths);
+
+            throw $exception;
         }
-
-        $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
-
-        $this->imageRepository->syncToOwner($owner, $imageIds);
-
-        $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
     }
 
     public function optimizeStoredImages(): int
@@ -98,9 +113,10 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     /**
      * Створює поряд з оригіналом зменшені WebP-копії ({ім'я}-thumb.webp і {ім'я}-thumb-small.webp) і повертає
-     * атрибути для запису зображення: розміри оригіналу (з урахуванням EXIF-орієнтації) і URL копій.
+     * атрибути для запису зображення: розміри оригіналу (з урахуванням EXIF-орієнтації), URL і фактичні ширини копій
+     * (для srcset на сайті).
      *
-     * @return array{width: int, height: int, thumb_url: string, thumb_small_url: string}
+     * @return array{width: int, height: int, thumb_url: string, thumb_small_url: string, thumb_width: int, thumb_small_width: int}
      */
     private function storeThumb(string $path): array
     {
@@ -110,31 +126,37 @@ class ImageService extends BaseService implements ImageServiceInterface
         $width = $image->width();
         $height = $image->height();
 
-        $basePath = preg_replace('/\.[^.\/]+$/', '', $path);
-        $thumbPath = $basePath.'-thumb.webp';
-        $thumbSmallPath = $basePath.'-thumb-small.webp';
+        [$thumbPath, $thumbSmallPath] = $this->thumbPaths($path);
 
         // scaleDown змінює зображення на місці, тож мала копія робиться з уже зменшеної, а не з оригіналу
-        $disk->put(
-            $thumbPath,
-            $image->scaleDown(self::THUMB_MAX_SIDE, self::THUMB_MAX_SIDE)
-                ->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)
-                ->toString()
-        );
+        $image->scaleDown(self::THUMB_MAX_SIDE, self::THUMB_MAX_SIDE);
+        $thumbWidth = $image->width();
+        $disk->put($thumbPath, $image->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)->toString());
 
-        $disk->put(
-            $thumbSmallPath,
-            $image->scaleDown(width: self::THUMB_SMALL_MAX_WIDTH)
-                ->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)
-                ->toString()
-        );
+        $image->scaleDown(width: self::THUMB_SMALL_MAX_WIDTH);
+        $thumbSmallWidth = $image->width();
+        $disk->put($thumbSmallPath, $image->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)->toString());
 
         return [
             'width' => $width,
             'height' => $height,
             'thumb_url' => Storage::url($thumbPath),
             'thumb_small_url' => Storage::url($thumbSmallPath),
+            'thumb_width' => $thumbWidth,
+            'thumb_small_width' => $thumbSmallWidth,
         ];
+    }
+
+    /**
+     * Шляхи копій поряд з оригіналом: {ім'я}-thumb.webp і {ім'я}-thumb-small.webp.
+     *
+     * @return array{string, string}
+     */
+    private function thumbPaths(string $path): array
+    {
+        $basePath = preg_replace('/\.[^.\/]+$/', '', $path);
+
+        return [$basePath.'-thumb.webp', $basePath.'-thumb-small.webp'];
     }
 
     /**
@@ -147,7 +169,8 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     /**
      * Відв'язані зображення, які більше ніде не використовуються, видаляються з бази й диска: бібліотеки зображень
-     * в адмінці немає, тож інакше вони лишалися б на диску й серед випадкових зображень на сайті.
+     * в адмінці немає, тож інакше вони лишалися б на диску й серед випадкових зображень на сайті. Файли видаляються
+     * лише після коміту транзакції викликача: якщо збереження відкотиться, запис повернеться разом із файлом.
      *
      * @param  list<int>  $detachedIds
      */
@@ -168,7 +191,7 @@ class ImageService extends BaseService implements ImageServiceInterface
                     $this->publicDiskPath($image->thumb_small_url),
                 ]);
 
-                Storage::disk('public')->delete($paths);
+                DB::afterCommit(fn () => Storage::disk('public')->delete($paths));
             }
         }
     }

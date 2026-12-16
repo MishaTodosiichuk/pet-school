@@ -14,6 +14,8 @@ class ImageData extends Data
         public string $url,
         public ?string $thumb_url,
         public ?string $thumb_small_url,
+        public ?int $thumb_width,
+        public ?int $thumb_small_width,
         public ?string $alt,
         public ?int $width,
         public ?int $height,

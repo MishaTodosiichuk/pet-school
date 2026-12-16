@@ -5,6 +5,7 @@ import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
 import type {PageBlockType} from '@/modules/infoPage/types'
 import {gsap, motionDuration, MOTION_INOUT_EASE, sanitizeHtml} from '@/modules/app/composables'
+import {isPdfFile} from '@/modules/infoPage/composables'
 
 const props = defineProps<{
     block: PageBlockType
@@ -129,11 +130,23 @@ onBeforeUnmount(() => {
 
             <div v-if="block.filePath && isOpened" class="pdf-container">
                 <iframe
+                    v-if="isPdfFile(block.filePath)"
                     :src="`${block.filePath}#toolbar=0`"
                     :title="block.title ?? 'Документ'"
                     width="100%"
                     height="500"
                 />
+
+                <!-- Word/Excel в iframe браузер не показує, а завантажує при кожному розгортанні блоку -->
+                <a
+                    v-else
+                    :href="block.filePath"
+                    target="_blank"
+                    class="download-file"
+                    @click.stop
+                >
+                    Відкрити документ
+                </a>
             </div>
         </div>
 
@@ -157,9 +170,10 @@ onBeforeUnmount(() => {
     &:hover:not(.is-disabled) {
         background-color: $color-gray-100;
 
+        // $color-accent на світлому фоні має контраст 2:1
         h3,
         .accordion-arrow {
-            color: $color-accent;
+            color: $color-accent-on-light;
         }
     }
 
@@ -243,6 +257,12 @@ onBeforeUnmount(() => {
     background: $color-gray-200;
 }
 
+.download-file {
+    display: inline-block;
+    padding: $space-3;
+    text-decoration: none;
+}
+
 .accordion-arrow {
     display: inline-flex;
     align-items: center;
@@ -256,7 +276,7 @@ onBeforeUnmount(() => {
 
     &.is-rotated {
         transform: rotate(180deg);
-        color: $color-accent;
+        color: $color-accent-on-light;
     }
 }
 </style>

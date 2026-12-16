@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  * Бізнес-правило модулів зі слагом (меню, новини): порожній slug будується з назви й робиться унікальним
  * (`nazva`, `nazva-2`, …), бо сайт шукає запис за slug і другий запис з тим самим slug був би недосяжним.
  *
- * Репозиторій сервісу має використовувати {@see ChecksSlugUniqueness}.
+ * Сервіс реалізує {@see slugExists()} через свій репозиторій з {@see ChecksSlugUniqueness}.
  */
 trait GeneratesSlugFromTitle
 {
@@ -28,10 +28,16 @@ trait GeneratesSlugFromTitle
         }
 
         $base = rtrim(Str::substr(Str::slug($attributes['title']), 0, self::SLUG_MAX_LENGTH - 4), '-');
+
+        // Назва без літер і цифр («!!!») дає порожній slug, і запис був би недосяжним на сайті
+        if ($base === '') {
+            $base = Str::lower(Str::random(8));
+        }
+
         $slug = $base;
         $suffix = 2;
 
-        while ($this->repository->slugExists($slug, $model?->getKey())) {
+        while ($this->slugExists($slug, $model?->getKey())) {
             $slug = "{$base}-{$suffix}";
             $suffix++;
         }
@@ -40,4 +46,9 @@ trait GeneratesSlugFromTitle
 
         return $attributes;
     }
+
+    /**
+     * Чи зайнятий slug іншим записом модуля (зокрема видаленим).
+     */
+    abstract protected function slugExists(string $slug, ?int $exceptId): bool;
 }

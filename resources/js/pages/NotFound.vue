@@ -9,13 +9,8 @@
                 На жаль, такої сторінки не існує або її було перенесено.
             </p>
 
-            <RouterLink to="/" class="unfounded-link">
-                <button
-                    type="button"
-                    class="el-button el-button--warning button-contacts"
-                >
-                    Перейти на головну
-                </button>
+            <RouterLink to="/" class="el-button el-button--warning button-contacts">
+                Перейти на головну
             </RouterLink>
         </div>
     </div>
@@ -47,29 +42,14 @@
         margin: 0;
     }
 
-    // На вузьких екранах (320px) кнопка не ширша за контент, інакше з'являється горизонтальний скрол
-    .unfounded-link {
-        width: 100%;
-        max-width: 363px;
-        text-decoration: none;
-    }
-
+    // На вузьких екранах (320px) кнопка не ширша за контент, інакше з'являється горизонтальний скрол.
+    // Темний текст дає глобальний .el-button--warning (App.vue)
     .button-contacts {
         width: 100%;
+        max-width: 363px;
         height: 48px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
         font-weight: 500;
-
-        // Темний текст на жовтій кнопці, як у глобальному .el-button--warning (контраст AA)
-        &.el-button {
-            color: $color-black !important;
-
-            :deep(span) {
-                color: $color-black !important;
-            }
-        }
+        text-decoration: none;
     }
 }
 </style>

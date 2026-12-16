@@ -7,7 +7,8 @@ import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
 import {BaseSection, BaseLine, FaIcon} from "@/modules/app/components";
-import {gsap, isReducedMotion, sanitizeHtml} from "@/modules/app/composables";
+import {gsap, isReducedMotion, sanitizeHtml, showNotFound} from "@/modules/app/composables";
+import {imageSrcset} from "@/modules/image/composables";
 
 const route = useRoute()
 const router = useRouter()
@@ -43,13 +44,8 @@ onMounted(async () => {
     await newsStore.getNewsBySlug(slug)
 
     if (!singleNews.value) {
-        // Новини немає (або її зняли з публікації): сторінка 404 замість безкінечного скелетона, адреса лишається
-        await router.replace({
-            name: 'not-found',
-            params: {pathMatch: route.path.substring(1).split('/')},
-            query: route.query,
-            hash: route.hash,
-        })
+        // Новини немає (або її зняли з публікації): сторінка 404 замість безкінечного скелетона
+        await showNotFound(router, route)
 
         return
     }
@@ -92,8 +88,11 @@ onMounted(async () => {
 
             <BaseSection>
                 <div class="news-page__image">
+                    <!-- WebP-копія замість оригіналу (до 2 МБ): блок не ширший за 600px -->
                     <img
-                        :src="singleNews?.image?.url"
+                        :src="singleNews?.image?.thumbUrl ?? singleNews?.image?.url"
+                        :srcset="imageSrcset(singleNews?.image)"
+                        sizes="(max-width: 600px) 100vw, 600px"
                         :alt="singleNews?.image?.alt ?? undefined"
                         :width="singleNews?.image?.width ?? undefined"
                         :height="singleNews?.image?.height ?? undefined"

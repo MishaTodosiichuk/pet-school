@@ -4,6 +4,9 @@ export interface ImageType {
     thumbUrl: string | null,
     // Менша WebP-копія (до 720px завширшки) для srcset; null, якщо її ще не створено
     thumbSmallUrl: string | null,
+    // Фактичні ширини копій від бекенду (дескриптори w у srcset); null, доки images:optimize їх не записав
+    thumbWidth: number | null,
+    thumbSmallWidth: number | null,
     alt: string | null,
     width: number | null,
     height: number | null,

@@ -21,8 +21,9 @@
         <link rel="preload" as="image" href="{{asset('/images/body/bg-image.webp')}}" type="image/webp" fetchpriority="high">
 
         <script>
-            window.recaptchaSiteKey = "{{ config('services.recaptcha.key') }}";
-            window.mapApiKey = "{{ config('services.maps.key') }}";
+            {{-- @json кодує значення для JS-контексту: HTML-екранування {{ }} тут не підходить --}}
+            window.recaptchaSiteKey = @json((string) config('services.recaptcha.key'));
+            window.mapApiKey = @json((string) config('services.maps.key'));
         </script>
         <!-- Styles / Scripts -->
         @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))

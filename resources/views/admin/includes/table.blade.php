@@ -13,8 +13,6 @@
         unset($routes['restore']);
     }
 
-    $serviceWidth = '80px';
-    $actionsWidth = '100px';
 @endphp
 
 @include('admin.includes.action-notification')
@@ -60,27 +58,21 @@
             <thead>
             <tr>
                 @foreach($columns as $key => $column)
-                    @php
-                        $width = 'auto';
-                        if ($key === 'id' || $key === 'publish') {
-                            $width = $serviceWidth;
-                        }
-                    @endphp
-                    <th class="{{ $column['class'] ?? '' }}" style="width: {{ $width }};">
+                    <th class="{{ $column['class'] ?? '' }} {{ in_array($key, ['id', 'publish'], true) ? 'table-col-service' : '' }}">
                         {{ $column['label'] }}
                     </th>
                 @endforeach
                 @if(isset($routes['edit']))
-                    <th class="text-center" style="width: {{ $actionsWidth }};">Змінити</th>
+                    <th class="text-center table-col-action">Змінити</th>
                 @endif
                 @if(isset($routes['show']))
-                    <th class="text-center" style="width: {{ $actionsWidth }};">Переглянути</th>
+                    <th class="text-center table-col-action">Переглянути</th>
                 @endif
                 @if(isset($routes['destroy']))
-                    <th class="text-center" style="width: {{ $actionsWidth }};">Видалити</th>
+                    <th class="text-center table-col-action">Видалити</th>
                 @endif
                 @if(isset($routes['restore']))
-                    <th class="text-center" style="width: {{ $actionsWidth }};">Відновити</th>
+                    <th class="text-center table-col-action">Відновити</th>
                 @endif
             </tr>
             </thead>

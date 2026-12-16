@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\News;
 
+use App\Services\Image\ImageServiceInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -32,7 +33,12 @@ class StoreRequest extends FormRequest
             'images.*' => ['integer', 'exists:images,id'],
 
             'images_uploads' => ['nullable', 'array'],
-            'images_uploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'images_uploads.*' => [
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+                'dimensions:max_width='.ImageServiceInterface::MAX_UPLOAD_SIDE.',max_height='.ImageServiceInterface::MAX_UPLOAD_SIDE,
+            ],
         ];
     }
 }

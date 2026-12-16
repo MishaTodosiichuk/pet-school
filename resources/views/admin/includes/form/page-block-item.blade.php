@@ -7,10 +7,20 @@
         $dynamicFields = [];
     }
 
+    // id наявного блоку: з ним сервіс оновлює блок на місці, а не створює новий. Після помилки валідації блок — масив
+    // з old(), у нового блоку ключа id немає; data_get однаково читає і масив, і PageBlockData.
+    $blockId = old("{$oldPrefix}.id", data_get($block, 'id'));
+
+    // Збережений блок з DTO сторінки: файли не потрапляють в old(), тож після помилки валідації поточний файл
+    // наявного блоку беремо звідси, інакше посилання «Поточний файл» зникало б
+    $savedBlock = $blockId && isset($model)
+        ? collect(data_get($model, 'blocks'))->firstWhere('id', (int) $blockId)
+        : null;
+
     foreach ($dynamicFields as $fieldName => $field) {
         $dynamicFields[$fieldName]['value'] = old(
             "{$oldPrefix}.{$fieldName}",
-            $blockData[$fieldName] ?? ($block?->{$fieldName} ?? ($field['value'] ?? null))
+            $blockData[$fieldName] ?? ($block?->{$fieldName} ?? (data_get($savedBlock, $fieldName) ?? ($field['value'] ?? null)))
         );
     }
 
@@ -22,10 +32,6 @@
 
     $dynamicSideFields = collect($dynamicFields)
         ->filter(fn($f) => ($f['column'] ?? 'side') === 'side');
-
-    // id наявного блоку: з ним сервіс оновлює блок на місці, а не створює новий. Після помилки валідації блок — масив
-    // з old(), у нового блоку ключа id немає; data_get однаково читає і масив, і PageBlockData.
-    $blockId = old("{$oldPrefix}.id", data_get($block, 'id'));
 @endphp
 
 <div class="page-block-item col-12 border rounded p-3 mb-3" data-index="{{ $index }}">

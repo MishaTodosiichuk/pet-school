@@ -2,20 +2,24 @@ $.ajaxSetup({
     headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}
 });
 
+// Налаштування редактора: і для полів сторінки, і для доданих кнопкою «+» динамічних блоків.
+const SUMMERNOTE_OPTIONS = {
+    height: 300,
+    lang: 'uk-UA',
+    toolbar: [
+        ['style', ['style']],
+        ['font', ['bold', 'underline', 'clear']],
+        ['color', ['color']],
+        ['para', ['ul', 'ol', 'paragraph']],
+        ['table', ['table']],
+        ['insert', ['link', 'picture', 'video']],
+        ['view', ['fullscreen', 'codeview', 'help']]
+    ]
+};
+
 $(document).ready(function () {
-    $('.summernote').summernote({
-        height: 300,
-        lang: 'uk-UA',
-        toolbar: [
-            ['style', ['style']],
-            ['font', ['bold', 'underline', 'clear']],
-            ['color', ['color']],
-            ['para', ['ul', 'ol', 'paragraph']],
-            ['table', ['table']],
-            ['insert', ['link', 'picture', 'video']],
-            ['view', ['fullscreen', 'codeview', 'help']]
-        ]
-    });
+    // Шаблон нового блоку лежить у <template>: його textarea редактор не отримує, лише вставлені копії.
+    $('.summernote').summernote(SUMMERNOTE_OPTIONS);
 
     $('.select2-init').select2({
         theme: 'bootstrap4',
@@ -122,7 +126,14 @@ function initPageBlocks() {
         return;
     }
 
-    let blockIndex = wrapper.querySelectorAll('.page-block-item').length;
+    // Наступний індекс — після найбільшого наявного, а не за кількістю блоків: після помилки валідації блоки
+    // приходять з old() з «дірками» в індексах (0, 2), і новий блок з індексом 2 перезаписав би поля наявного.
+    let blockIndex = Math.max(-1, ...Array.from(wrapper.querySelectorAll('.page-block-item'), function (item) {
+        return Number(item.dataset.index);
+    })) + 1;
+
+    // Номери блоків з old() теж мають «дірки» (Блок 1, Блок 3) — перенумеровуємо одразу.
+    updateBlockNumbers();
 
     addButton.addEventListener('click', function () {
         const html = template.innerHTML
@@ -133,6 +144,8 @@ function initPageBlocks() {
         blockIndex++;
 
         updateBlockNumbers();
+
+        $(wrapper.lastElementChild).find('.summernote').summernote(SUMMERNOTE_OPTIONS);
 
         bsCustomFileInput.destroy();
         bsCustomFileInput.init();

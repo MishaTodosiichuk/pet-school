@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -92,7 +92,7 @@ jobs:
         run: npm run build
 
       - name: Set maintenance mode
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5: закріплено комітом, дія отримує SSH-ключ і пароль БД
         with:
           host: ${{ secrets.DEV__REMOTE_HOST }}
           username: ${{ secrets.DEV__REMOTE_USER }}
@@ -121,7 +121,7 @@ jobs:
           remote_path: "${{ vars.DEV__REMOTE_PATH }}/storage"
 
       - name: Deploy to server (PHP actions)
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5: закріплено комітом, дія отримує SSH-ключ і пароль БД
         # Доступ до бази для бекапу передається змінними середовища (envs), а не текстом скрипта
         env:
           DB_HOST: ${{ secrets.DEV__DB_HOST }}
@@ -164,7 +164,9 @@ jobs:
             # Прев'ю й розміри для зображень, завантажених до появи thumb_url; нові отримують їх під час
             # завантаження. Обробляє лише зображення без прев'ю, тож на звичайному деплої нічого не робить
             /usr/bin/php8.4 artisan images:optimize
-            /usr/bin/php8.4 artisan cache:clear
+            # cache:clear не викликаємо: у кеші лише ключі «новину переглянуто за 24 год», і їх скидання на кожному
+            # деплої дає повторний підрахунок переглядів
             /usr/bin/php8.4 artisan view:cache
             /usr/bin/php8.4 artisan config:cache
+            /usr/bin/php8.4 artisan route:cache
             /usr/bin/php8.4 artisan up

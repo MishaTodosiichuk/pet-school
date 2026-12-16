@@ -57,13 +57,14 @@ withDefaults(defineProps<{
         box-shadow: $shadow-lg;
         background: $color-gray-100;
 
+        // $color-accent на світлому фоні має контраст 2:1
         .news-item__title {
-            color: $color-accent;
+            color: $color-accent-on-light;
             text-decoration: underline;
         }
 
         span {
-            color: $color-accent;
+            color: $color-accent-on-light;
         }
     }
 

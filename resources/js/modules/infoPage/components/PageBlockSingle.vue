@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 import {PageBlockType} from "@/modules/infoPage/types";
 import {sanitizeHtml} from "@/modules/app/composables";
+import {isPdfFile} from "@/modules/infoPage/composables";
 
 const props = defineProps<{
     blocks: PageBlockType[]
@@ -15,9 +16,7 @@ const singleBlock = computed(() => {
         : null
 })
 
-const isPdf = computed(() => {
-    return singleBlock.value?.filePath?.toLowerCase()?.endsWith('.pdf')
-})
+const isPdf = computed(() => isPdfFile(singleBlock.value?.filePath))
 </script>
 
 <template>
@@ -50,6 +49,7 @@ const isPdf = computed(() => {
                     <template v-if="isPdf">
                         <iframe
                             :src="`${singleBlock.filePath}#toolbar=0`"
+                            :title="singleBlock.title ?? 'Документ'"
                             width="100%"
                             height="800"
                         />
@@ -79,13 +79,8 @@ const isPdf = computed(() => {
                         Спробуйте звʼязатися з адміністрацією
                     </span>
 
-                    <RouterLink to="/contacts">
-                        <button
-                            type="button"
-                            class="el-button el-button--warning button-contacts"
-                        >
-                            Перейти на сторінку контактів
-                        </button>
+                    <RouterLink to="/contacts" class="el-button el-button--warning button-contacts">
+                        Перейти на сторінку контактів
                     </RouterLink>
                 </div>
             </div>
@@ -238,14 +233,13 @@ const isPdf = computed(() => {
         color: $color-gray-400;
     }
 
+    // Темний текст дає глобальний .el-button--warning (App.vue)
     .button-contacts {
-        width: 363px;
+        width: 100%;
+        max-width: 363px;
         height: 48px;
-
-        // Темний текст на жовтій кнопці, як у глобальному .el-button--warning (контраст AA)
-        span {
-            color: $color-black !important;
-        }
+        margin: 0 auto;
+        text-decoration: none;
     }
 }
 </style>

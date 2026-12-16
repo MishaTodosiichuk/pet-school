@@ -1,9 +1,11 @@
 import {defineStore} from 'pinia'
+import axios from 'axios'
 import {ContactType, FeedbackFormType} from "@/modules/contact/types/contact";
-import { useLoading } from '@/modules/app/composables/useLoading'
+import {useLoading} from '@/modules/app/composables/useLoading'
+import {useRequest} from '@/modules/app/composables'
 import {apiContact} from "@/modules/contact/api";
 
-const {showLoading, hideLoading} = useLoading()
+const {wrap} = useLoading()
 
 export const useContactStore = defineStore('contact', {
     state: () => ({
@@ -16,33 +18,27 @@ export const useContactStore = defineStore('contact', {
 
     actions: {
         async getContact() {
-            await showLoading()
-            try {
-                const {data} = await apiContact.getContact()
-                this.contact = data.data
-            } catch (error) {
-                console.error('Помилка завантаження ' + error);
-                return null;
-            } finally {
-                hideLoading()
+            const res = await useRequest(apiContact.getContact(), 'Помилка завантаження контактів:')
+
+            if (res) {
+                this.contact = res.data
             }
         },
+        // Не через useRequest: сторінці потрібні помилки валідації (422) з відповіді
         async sendFeedback(formData: FeedbackFormType) {
             this.isSubmitting = true;
             this.errors = {};
-            await showLoading()
             try {
-                await apiContact.sendFeedback(formData);
+                await wrap(() => apiContact.sendFeedback(formData));
                 return true;
-            } catch (error: any) {
-                if (error.response && error.response.status === 422) {
+            } catch (error: unknown) {
+                if (axios.isAxiosError<{ errors: Record<string, string[]> }>(error) && error.response?.status === 422) {
                     this.errors = error.response.data.errors;
                 }
                 console.error('Помилка відправки', error);
                 return false;
             } finally {
                 this.isSubmitting = false;
-                hideLoading()
             }
         }
     }

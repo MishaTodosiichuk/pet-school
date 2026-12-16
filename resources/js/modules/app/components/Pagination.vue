@@ -6,7 +6,7 @@ import {scrollToTop} from "@/modules/app/composables";
 
 const props = withDefaults(defineProps<{
     meta: MetaType | null
-    fetchData: Function
+    fetchData: (page: number, append: boolean) => Promise<void>
 }>(), {
     meta: null,
 })
@@ -45,7 +45,7 @@ const loadMore = async () => {
         </button>
     </section>
 </template>
-<style lang="scss">
+<style scoped lang="scss">
 .pagination-wrapper {
     display: flex;
     flex-direction: column;
@@ -54,7 +54,8 @@ const loadMore = async () => {
     margin-top: 2rem;
 }
 
-.el-pagination.is-background .el-pager li:not(.is-disabled).is-active {
+// Елементи сторінок рендерить ElPagination: у scoped-стилях — через :deep
+.pagination-wrapper :deep(.el-pagination.is-background .el-pager li:not(.is-disabled).is-active) {
     background-color:$color-accent !important;
     color: $color-black !important;
 }

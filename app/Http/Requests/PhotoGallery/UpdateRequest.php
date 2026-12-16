@@ -3,19 +3,13 @@
 namespace App\Http\Requests\PhotoGallery;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateRequest extends FormRequest
+/**
+ * Правила як у створенні; ключ унікальний серед інших галерей.
+ */
+class UpdateRequest extends StoreRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Get the validation rules that apply to the request.
      *
@@ -26,15 +20,8 @@ class UpdateRequest extends FormRequest
         $galleryId = $this->route('gallery')->id ?? $this->route('gallery');
 
         return [
-            'title' => ['required', 'string', 'max:150', 'min:3'],
+            ...parent::rules(),
             'key' => ['required', 'string', 'max:150', 'min:3', Rule::unique('photo_galleries', 'key')->ignore($galleryId)],
-            'publish' => ['nullable', 'boolean'],
-
-            'images' => ['nullable', 'array'],
-            'images.*' => ['integer', 'exists:images,id'],
-
-            'images_uploads' => ['nullable', 'array'],
-            'images_uploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 }

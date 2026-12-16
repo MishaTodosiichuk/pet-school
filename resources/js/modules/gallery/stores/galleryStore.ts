@@ -1,9 +1,7 @@
 import { defineStore } from 'pinia'
-import { useLoading } from '@/modules/app/composables/useLoading'
+import {useRequest} from '@/modules/app/composables'
 import {GalleryType} from "@/modules/gallery/types";
 import {apiGallery} from "@/modules/gallery/api";
-
-const {showLoading, hideLoading} = useLoading()
 
 export const useGalleryStore = defineStore('gallery', {
     state: () => ({
@@ -17,16 +15,14 @@ export const useGalleryStore = defineStore('gallery', {
     actions: {
         async fetchGallery(endpoint: 'main-gallery' | 'page-gallery', target: 'mainGallery' | 'pageGallery') {
             this.isLoading = true
-            await showLoading()
-            try {
-                const res = await apiGallery.fetchGallery(endpoint)
-                this[target] = res.data.data
-            } catch (error) {
-                console.error(`Помилка завантаження ${endpoint}:`, error)
-            } finally {
-                hideLoading()
-                this.isLoading = false
+
+            const res = await useRequest(apiGallery.fetchGallery(endpoint), `Помилка завантаження ${endpoint}:`)
+
+            if (res) {
+                this[target] = res.data
             }
+
+            this.isLoading = false
         },
 
         async getMainGallery() {

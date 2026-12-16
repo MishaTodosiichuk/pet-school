@@ -19,10 +19,13 @@ useReveal(gridRef, '.image-item', () => props.images);
 
 <template>
     <div ref="gridRef" class="images-block">
-        <div
+        <!-- Кнопка, а не div: лайтбокс відкривається й з клавіатури -->
+        <button
             v-for="(image, index) in images"
             :key="index"
+            type="button"
             class="image-item"
+            :aria-label="`Відкрити фото ${index + 1}${image.alt ? `: ${image.alt}` : ''}`"
             @click="activeIndex = index"
         >
             <img
@@ -33,7 +36,7 @@ useReveal(gridRef, '.image-item', () => props.images);
                 width="150"
                 height="150"
             >
-        </div>
+        </button>
     </div>
     <ImagesLightbox
         v-if="images?.length"
@@ -54,6 +57,18 @@ useReveal(gridRef, '.image-item', () => props.images);
 
     @media (max-width: $breakpoint-md) {
         grid-template-columns: repeat(2, 1fr);
+    }
+
+    .image-item {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: none;
+
+        &:focus-visible {
+            outline: 2px solid $color-accent-on-light;
+            outline-offset: 2px;
+        }
     }
 
     img {

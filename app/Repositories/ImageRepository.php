@@ -50,7 +50,7 @@ class ImageRepository extends BaseRepository
     }
 
     /**
-     * Зображення на диску public (завантажені через адмінку), яким бракує хоча б однієї зменшеної копії. Перебір за
+     * Зображення на диску public (завантажені через адмінку), яким бракує хоча б однієї зменшеної копії чи її ширини. Перебір за
      * id, тож оновлювати копії під час обходу безпечно.
      *
      * @return LazyCollection<int, Image>
@@ -59,7 +59,11 @@ class ImageRepository extends BaseRepository
     {
         return $this->query()
             ->where('disk', 'public')
-            ->where(fn ($query) => $query->whereNull('thumb_url')->orWhereNull('thumb_small_url'))
+            ->where(fn ($query) => $query
+                ->whereNull('thumb_url')
+                ->orWhereNull('thumb_small_url')
+                ->orWhereNull('thumb_width')
+                ->orWhereNull('thumb_small_width'))
             ->lazyById();
     }
 

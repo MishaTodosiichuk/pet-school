@@ -47,6 +47,17 @@ class MenuControllerTest extends TestCase
         $this->assertInstanceOf(MenuData::class, $menus->first());
     }
 
+    public function test_index_lists_menus_as_tree_with_children_under_their_parent(): void
+    {
+        $first = Menu::factory()->create(['title' => 'Перший']);
+        $second = Menu::factory()->create(['title' => 'Другий']);
+        $child = Menu::factory()->create(['title' => 'Дочірній першого', 'parent_id' => $first->id]);
+
+        $menus = $this->actingAs($this->admin)->get(route('admin.menus.index'))->viewData('menus');
+
+        $this->assertSame([$first->id, $child->id, $second->id], collect($menus->items())->pluck('id')->all());
+    }
+
     public function test_menu_service_is_bound_as_singleton(): void
     {
         $service = app(MenuServiceInterface::class);

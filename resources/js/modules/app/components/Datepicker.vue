@@ -4,10 +4,11 @@ import {ElDatePicker} from 'element-plus'
 import 'element-plus/es/components/date-picker/style/css'
 
 const props = defineProps<{
-    fetchData: (page: number, isMore: boolean, range: any) => Promise<void>
+    fetchData: (page: number, append: boolean, dates: string[] | null) => Promise<void>
 }>()
 
-const dateRange = ref<[Date, Date] | []>([])
+// value-format="YYYY-MM-DD": ElDatePicker віддає рядки дат, а після очищення — null
+const dateRange = ref<string[] | null>([])
 
 const handleClick = async () => {
     await props.fetchData(1, false, dateRange.value)

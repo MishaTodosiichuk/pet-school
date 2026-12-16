@@ -10,8 +10,12 @@ declare global {
     }
 }
 
+// Одне завантаження на сторінку: форма починає вантажити скрипт за фокусом, а відправка до його завантаження чекає на
+// той самий проміс, а не додає другий <script>.
+let loading: Promise<void> | null = null
+
 export const loadRecaptcha = (siteKey: string): Promise<void> => {
-    return new Promise((resolve) => {
+    loading ??= new Promise<void>((resolve, reject) => {
         if (window.grecaptcha) {
             resolve();
             return;
@@ -24,11 +28,22 @@ export const loadRecaptcha = (siteKey: string): Promise<void> => {
         script.onload = () => {
             window.grecaptcha?.ready(() => resolve());
         };
+        // Скрипт заблоковано або немає мережі: без reject відправка форми чекала б вічно. Наступна спроба вантажить
+        // скрипт заново
+        script.onerror = () => {
+            script.remove();
+            loading = null;
+            reject(new Error('reCAPTCHA script failed to load'));
+        };
         document.head.appendChild(script);
     });
+
+    return loading;
 };
 
 export const removeRecaptcha = () => {
+    loading = null;
+
     const script = document.querySelector(`script[src*="recaptcha/api.js"]`);
     if (script) script.remove();
 

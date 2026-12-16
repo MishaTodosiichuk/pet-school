@@ -89,8 +89,9 @@ onUnmounted(() => {
     border: 0;
 }
 
+// Поточний урок: $color-error має контраст AA на білому, а стандартний red — лише 4:1
 .active {
-    color: red !important;
+    color: $color-error !important;
 }
 
 .schedule__table {

@@ -9,6 +9,7 @@ use App\Repositories\PhotoGalleryRepository;
 use App\Services\BaseService;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Spatie\LaravelData\Data;
 
 class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInterface
@@ -30,22 +31,29 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
         return PhotoGalleryData::from($this->photoGalleryRepository->withImages($model));
     }
 
+    /**
+     * Галерея та її зображення зберігаються разом: якщо обробка зображення впала, галерея не створюється.
+     */
     public function create(Data $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData
     {
-        $gallery = $this->photoGalleryRepository->create($this->attributes($data));
+        return DB::transaction(function () use ($data, $keptImageIds, $uploads): PhotoGalleryData {
+            $gallery = $this->photoGalleryRepository->create($this->attributes($data));
 
-        $this->imageService->syncImages($gallery, $keptImageIds, $uploads);
+            $this->imageService->syncImages($gallery, $keptImageIds, $uploads);
 
-        return PhotoGalleryData::from($gallery);
+            return PhotoGalleryData::from($gallery);
+        });
     }
 
     public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData
     {
-        $gallery = $this->photoGalleryRepository->update($model, $this->attributes($data));
+        return DB::transaction(function () use ($model, $data, $keptImageIds, $uploads): PhotoGalleryData {
+            $gallery = $this->photoGalleryRepository->update($model, $this->attributes($data));
 
-        $this->imageService->syncImages($gallery, $keptImageIds, $uploads);
+            $this->imageService->syncImages($gallery, $keptImageIds, $uploads);
 
-        return PhotoGalleryData::from($gallery);
+            return PhotoGalleryData::from($gallery);
+        });
     }
 
     public function getPublishedByKey(string $key): PhotoGalleryData

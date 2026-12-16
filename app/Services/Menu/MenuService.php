@@ -80,4 +80,9 @@ class MenuService extends BaseService implements MenuServiceInterface
     {
         return MenuData::from($this->menuRepository->findPublishedBySlugWithPublishedPageBlocksOrFail($slug));
     }
+
+    protected function slugExists(string $slug, ?int $exceptId): bool
+    {
+        return $this->menuRepository->slugExists($slug, $exceptId);
+    }
 }

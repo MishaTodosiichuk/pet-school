@@ -8,8 +8,19 @@ import {gsap, ScrollTrigger, MOTION_EASE, NO_MOTION_PREFERENCE_QUERY} from './us
  */
 export function useReveal(container: Ref<HTMLElement | null>, itemSelector: string, source: WatchSource) {
     const mm = gsap.matchMedia()
+    // Тригери ще не показаних елементів: якщо елемент прибрали зі списку (інша сторінка пагінації) до появи на
+    // екрані, його тригер інакше жив би до розмонтування компонента
+    let triggers: ScrollTrigger[] = []
 
     const reveal = () => {
+        triggers = triggers.filter(trigger => {
+            if (trigger.trigger?.isConnected) return true
+
+            trigger.kill()
+
+            return false
+        })
+
         if (!container.value) return
 
         const items = Array.from(container.value.querySelectorAll<HTMLElement>(itemSelector))
@@ -24,7 +35,7 @@ export function useReveal(container: Ref<HTMLElement | null>, itemSelector: stri
         mm.add(NO_MOTION_PREFERENCE_QUERY, () => {
             gsap.set(items, {autoAlpha: 0, y: 30})
 
-            ScrollTrigger.batch(items, {
+            triggers.push(...ScrollTrigger.batch(items, {
                 once: true,
                 start: 'top 95%',
                 onEnter: batch => gsap.to(batch, {
@@ -35,7 +46,7 @@ export function useReveal(container: Ref<HTMLElement | null>, itemSelector: stri
                     stagger: 0.1,
                     overwrite: true,
                 }),
-            })
+            }))
         })
     }
 

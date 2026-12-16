@@ -250,6 +250,38 @@ class PageControllerTest extends TestCase
         $response->assertDontSee('name="blocks[1][id]"', false);
     }
 
+    public function test_edit_form_keeps_gapped_block_indexes_and_current_file_after_validation_error(): void
+    {
+        $page = Page::factory()->create();
+        $first = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Перший', 'sort_order' => 0]);
+        $last = PageBlock::factory()->create([
+            'page_id' => $page->id,
+            'title' => 'Останній',
+            'file' => 'page-blocks/statut.pdf',
+            'sort_order' => 2,
+        ]);
+
+        // Середній блок прибрано у формі: індекси 0 і 2. admin.js рахує наступний індекс від найбільшого data-index,
+        // тож новий блок отримає 3 і не перезапише поля блоку з індексом 2.
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), [
+                'title' => 'ab',
+                'blocks' => [
+                    0 => ['id' => $first->id, 'title' => 'Перший', 'sort_order' => '0'],
+                    2 => ['id' => $last->id, 'title' => 'Останній', 'sort_order' => '1'],
+                ],
+                'redirect_after' => 'save',
+            ]);
+
+        $response->assertOk();
+        $response->assertSee('data-index="2"', false);
+        $response->assertSee('name="blocks[2][id]" value="'.$last->id.'"', false);
+        // Файли не потрапляють в old(): поточний файл наявного блоку береться зі збереженої сторінки
+        $response->assertSee(Storage::url('page-blocks/statut.pdf'), false);
+    }
+
     public function test_block_file_with_html_or_svg_content_named_as_document_is_rejected(): void
     {
         Storage::fake('public');

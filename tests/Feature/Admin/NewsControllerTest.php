@@ -7,11 +7,13 @@ use App\Http\Controllers\Admin\CrudActions;
 use App\Models\Image;
 use App\Models\News;
 use App\Models\User;
+use App\Services\Image\ImageServiceInterface;
 use App\Services\News\NewsService;
 use App\Services\News\NewsServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class NewsControllerTest extends TestCase
@@ -238,6 +240,28 @@ class NewsControllerTest extends TestCase
         );
     }
 
+    public function test_news_is_not_created_when_its_images_fail_to_process(): void
+    {
+        $this->mock(ImageServiceInterface::class)
+            ->shouldReceive('syncImages')
+            ->andThrow(new RuntimeException('GD failed'));
+
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($this->admin)->post(route('admin.news.store'), [
+                'title' => 'Новина з фото',
+                'description' => 'Опис',
+                'redirect_after' => 'save',
+            ]);
+            $this->fail('Очікувався виняток обробки зображення');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('GD failed', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('news', 0);
+    }
+
     public function test_news_can_be_updated_with_image(): void
     {
         Storage::fake('public');
@@ -455,6 +479,17 @@ class NewsControllerTest extends TestCase
         $slug = News::sole()->slug;
         $this->assertLessThanOrEqual(100, strlen($slug));
         $this->assertStringEndsNotWith('-', $slug);
+    }
+
+    public function test_slug_is_not_empty_when_title_has_no_letters_or_digits(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => '!!!',
+            'description' => 'Опис',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertRedirect(route('admin.news.index'));
+
+        $this->assertMatchesRegularExpression('/^[a-z0-9]{8}$/', News::sole()->slug);
     }
 
     public function test_search_treats_percent_and_underscore_as_plain_characters(): void

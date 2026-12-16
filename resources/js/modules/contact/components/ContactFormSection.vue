@@ -31,10 +31,11 @@ const clearForm = () => {
 
 // reCAPTCHA v3 (~250 КБ скриптів Google) вантажимо, коли користувач почав заповнювати форму, а не з відкриттям
 // сторінки: так вона ще встигає оцінити поведінку до відправки, а відвідувачі без форми її не завантажують.
-// Якщо відправка станеться раніше, executeRecaptcha довантажить скрипт сам
+// Якщо відправка станеться раніше, executeRecaptcha дочекається того самого завантаження. Помилку завантаження тут
+// не показуємо: про неї повідомить відправка
 const onFormFocus = () => {
     if (window.recaptchaSiteKey) {
-        loadRecaptcha(window.recaptchaSiteKey)
+        loadRecaptcha(window.recaptchaSiteKey).catch(() => undefined)
     }
 }
 

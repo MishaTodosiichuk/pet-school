@@ -1,8 +1,4 @@
 import {defineStore} from 'pinia'
-import {useLoading} from '@/modules/app/composables/useLoading'
-
-const {showLoading, hideLoading} = useLoading()
-
 import {NewsType, ItemShowType} from '@/modules/news/types/news'
 import {LinksType, MetaType} from "@/modules/app/types/pagination";
 
@@ -28,32 +24,23 @@ export const useNewsStore = defineStore('news', {
             }
 
             this.isLoading = true
-            await showLoading()
 
-            try {
-                const res = await apiNews.getNews({
-                    page,
-                    startDate: this.filters.dates?.[0],
-                    endDate: this.filters.dates?.[1],
-                })
+            const data = await useRequest(apiNews.getNews({
+                page,
+                startDate: this.filters.dates?.[0],
+                endDate: this.filters.dates?.[1],
+            }), 'Помилка завантаження списку новин:')
 
-                const data = res.data
-
+            if (data) {
                 this.news = append
                     ? [...this.news, ...data.data]
                     : data.data
 
                 this.links = data.links
                 this.meta = data.meta
-            } catch (error) {
-                console.error(
-                    'Помилка завантаження списку новин:',
-                    error
-                )
-            } finally {
-                hideLoading()
-                this.isLoading = false
             }
+
+            this.isLoading = false
         },
 
         async getNewsBySlug(slug: string) {

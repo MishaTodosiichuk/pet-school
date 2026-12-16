@@ -6,6 +6,7 @@ namespace App\Repositories;
 
 use App\Models\Menu;
 use App\Repositories\Concerns\ChecksSlugUniqueness;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class MenuRepository extends BaseRepository
@@ -20,6 +21,14 @@ class MenuRepository extends BaseRepository
     protected function searchableColumns(): array
     {
         return ['id', 'title'];
+    }
+
+    /**
+     * Список меню в адмінці — деревом (nestedset): дочірні пункти одразу під батьківським.
+     */
+    protected function applyListOrder(Builder $query): void
+    {
+        $query->defaultOrder();
     }
 
     /**

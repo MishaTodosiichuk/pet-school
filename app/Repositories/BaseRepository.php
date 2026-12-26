@@ -91,6 +91,14 @@ abstract class BaseRepository
     }
 
     /**
+     * Запис за id разом із видаленими (для моделей з SoftDeletes); null — такого немає.
+     */
+    public function findWithTrashed(int $id): ?Model
+    {
+        return $this->query()->withTrashed()->find($id);
+    }
+
+    /**
      * @param  list<string>  $columns
      */
     public function all(array $columns = ['*']): Collection

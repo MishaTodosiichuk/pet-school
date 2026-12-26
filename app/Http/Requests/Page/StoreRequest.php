@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Page;
 
+use App\Rules\AllowedVideoSources;
 use App\Services\Page\PageServiceInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -57,7 +58,7 @@ class StoreRequest extends FormRequest
     {
         $validator->sometimes(
             'blocks.*.text',
-            ['max:20000', 'not_regex:/<img\\b/i'],
+            ['max:20000', 'not_regex:/<img\\b/i', new AllowedVideoSources],
             // Блок, який не є масивом, приходить сюди як є: його відхиляє правило blocks.*
             fn (Fluent $input, mixed $block) => $block instanceof Fluent && $this->blockTextChanged($block),
         );

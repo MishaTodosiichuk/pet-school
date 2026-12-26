@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\News;
 
 use App\Http\Requests\Concerns\ValidatesImages;
+use App\Http\Requests\Concerns\ValidatesSlug;
+use App\Rules\AllowedVideoSources;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,7 +14,7 @@ use Illuminate\Support\Fluent;
 
 class StoreRequest extends FormRequest
 {
-    use ValidatesImages;
+    use ValidatesImages, ValidatesSlug;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -31,8 +33,8 @@ class StoreRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:150', 'min:3'],
-            'slug' => ['nullable', 'string', 'max:100', 'min:3', 'unique:news,slug'],
-            // Заборона зображень — у withValidator(): лише для нового й зміненого опису
+            'slug' => $this->slugRules('news'),
+            // Заборона зображень і чужих відео — у withValidator(): лише для нового й зміненого опису
             'description' => ['required', 'string', 'max:10000'],
             'publish' => ['nullable', 'boolean'],
 
@@ -41,15 +43,15 @@ class StoreRequest extends FormRequest
     }
 
     /**
-     * Зображення в описі лягали б base64 у HTML і роздували відповіді API: для них є поле images_uploads. Заборона
-     * з'явилась пізніше за контент, тож перевіряється лише для нового й зміненого опису: стару новину з картинкою в
+     * Зображення в описі лягали б base64 у HTML і роздували відповіді API: для них є поле images_uploads. Обмеження
+     * з'явились пізніше за контент, тож перевіряються лише для нового й зміненого опису: стару новину з картинкою в
      * описі можна зберегти, не чіпаючи опис.
      */
     public function withValidator(Validator $validator): void
     {
         $validator->sometimes(
             'description',
-            ['not_regex:/<img\\b/i'],
+            ['not_regex:/<img\\b/i', new AllowedVideoSources],
             fn (Fluent $input) => $this->descriptionChanged($input->get('description')),
         );
     }

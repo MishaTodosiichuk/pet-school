@@ -38,7 +38,7 @@ jobs:
         run: cp .env.example .env && php artisan key:generate
 
       - name: Install node_modules
-        run: npm ci && npm install --save-dev @rollup/rollup-linux-x64-gnu
+        run: npm ci
 
       - name: Typecheck (vue-tsc)
         run: npm run typecheck
@@ -93,7 +93,7 @@ jobs:
           echo "TRUSTED_PROXIES=\"${{ vars.DEV__TRUSTED_PROXIES }}\"" >> .env
 
       - name: Install node_modules
-        run: npm ci && npm install --save-dev @rollup/rollup-linux-x64-gnu
+        run: npm ci
 
       - name: Build assets (Vite)
         run: npm run build

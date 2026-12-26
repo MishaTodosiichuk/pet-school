@@ -8,6 +8,8 @@ import {useRequest} from "@/modules/app/composables";
 
 // Номер останнього запиту списку: відповідь старішого, яка прийшла пізніше, не перезаписує новішу
 let lastListRequest = 0
+// Те саме для окремої новини
+let lastSingleRequest = 0
 
 export const useNewsStore = defineStore('news', {
     state: () => ({
@@ -26,9 +28,9 @@ export const useNewsStore = defineStore('news', {
     actions: {
         // applyAfter — дані застосовуються лише після нього (наприклад, прокрутки вгору), хоч запит іде одразу
         async getNews(page = 1, append = false, dates?: string[] | null, applyAfter?: Promise<void>) {
-            if (dates !== undefined) {
-                this.filters.dates = dates
-            }
+            // Новий період запам'ятовується лише разом зі своїми новинами: після збою лишаються старі, і «Показати ще»
+            // має довантажувати їх, а не новини нового періоду
+            const period = dates === undefined ? this.filters.dates : dates
 
             const request = ++lastListRequest
             let requestError: LoadErrorType | null = null
@@ -37,8 +39,8 @@ export const useNewsStore = defineStore('news', {
 
             const data = await useRequest(apiNews.getNews({
                 page,
-                startDate: this.filters.dates?.[0],
-                endDate: this.filters.dates?.[1],
+                startDate: period?.[0],
+                endDate: period?.[1],
             }), 'Помилка завантаження списку новин:', (error) => {
                 requestError = error
             })
@@ -50,6 +52,7 @@ export const useNewsStore = defineStore('news', {
             this.newsError = requestError
 
             if (data) {
+                this.filters.dates = period
                 this.news = append
                     ? [...this.news, ...data.data]
                     : data.data
@@ -66,11 +69,17 @@ export const useNewsStore = defineStore('news', {
             this.singleNews = null
             this.singleNewsError = null
 
+            const request = ++lastSingleRequest
+            let requestError: LoadErrorType | null = null
+
             const res = await useRequest(apiNews.getNewsBySlug(slug), 'Помилка завантаження новини:', (error) => {
-                this.singleNewsError = error
+                requestError = error
             })
 
+            if (request !== lastSingleRequest) return
+
             this.singleNews = res?.data ?? null
+            this.singleNewsError = requestError
         },
 
         async incrementViews(slug: string) {

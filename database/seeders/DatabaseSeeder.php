@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserSeeder::class,
             ImageSeeder::class,
-            // MenuSeeder::class,
             NewsSeeder::class,
             ImageNewsSeeder::class,
             PhotoGallerySeeder::class,

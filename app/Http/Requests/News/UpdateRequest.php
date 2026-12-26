@@ -6,10 +6,9 @@ namespace App\Http\Requests\News;
 
 use App\Http\Requests\Concerns\DetectsChangedText;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Validation\Rule;
 
 /**
- * Правила як у створенні; slug унікальний серед інших новин, заборона зображень — лише для зміненого опису.
+ * Правила як у створенні; slug унікальний серед інших новин, обмеження опису — лише для зміненого.
  */
 class UpdateRequest extends StoreRequest
 {
@@ -22,11 +21,9 @@ class UpdateRequest extends StoreRequest
      */
     public function rules(): array
     {
-        $newsId = $this->route('news')->id ?? $this->route('news');
-
         return [
             ...parent::rules(),
-            'slug' => ['nullable', 'string', 'max:100', 'min:3', Rule::unique('news', 'slug')->ignore($newsId)],
+            'slug' => $this->slugRules('news', $this->route('news')),
         ];
     }
 

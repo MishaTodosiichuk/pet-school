@@ -25,7 +25,8 @@
     </div>
 
     <small class="text-muted d-block mb-3">
-        JPG, PNG або WebP, кожен до 2 МБ, за один раз не більше ніж {{ $field['maxUploads'] }}. Решту додайте наступним збереженням.
+        JPG, PNG або WebP, кожен до 2 МБ, за один раз не більше ніж {{ $field['maxUploads'] }}. @if($formConfig['maxRequestBytes'])Разом — до {{ intdiv($formConfig['maxRequestBytes'], 1024 * 1024) }} МБ. @endif
+        Решту додайте наступним збереженням.
     </small>
 
     <div id="preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}" class="row">

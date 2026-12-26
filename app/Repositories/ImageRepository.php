@@ -78,6 +78,16 @@ class ImageRepository extends BaseRepository
     }
 
     /**
+     * Усі зображення на диску public (завантажені через адмінку).
+     *
+     * @return LazyCollection<int, Image>
+     */
+    public function uploaded(): LazyCollection
+    {
+        return $this->query()->where('disk', 'public')->lazyById();
+    }
+
+    /**
      * Замінює набір зображень власника переданими id.
      *
      * @param  list<int>  $imageIds

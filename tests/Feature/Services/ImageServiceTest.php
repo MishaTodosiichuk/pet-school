@@ -470,4 +470,96 @@ class ImageServiceTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
         $this->assertDatabaseCount('images', 0);
     }
+
+    /**
+     * JPEG 200 × 100 з EXIF: координати зйомки (GPS) і поворот на 90° (Orientation 6), як у фото з телефона.
+     */
+    private function photoWithGps(): string
+    {
+        ob_start();
+        imagejpeg(imagecreatetruecolor(200, 100));
+        $jpeg = ob_get_clean();
+
+        $tiff = "II*\0".pack('V', 8)
+            .pack('v', 2).pack('vvVvv', 0x0112, 3, 1, 6, 0).pack('vvVV', 0x8825, 4, 1, 38).pack('V', 0)
+            .pack('v', 2).pack('vvV', 1, 2, 2)."N\0\0\0".pack('vvVV', 2, 5, 3, 68).pack('V', 0)
+            .pack('V*', 48, 1, 26, 1, 57, 1);
+        $exif = "Exif\0\0".$tiff;
+
+        return substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+    }
+
+    public function test_upload_stores_original_without_gps_and_already_rotated(): void
+    {
+        Storage::fake('public');
+        $photo = $this->photoWithGps();
+        $this->assertStringContainsString("Exif\0\0", $photo);
+
+        $news = News::factory()->create();
+        $this->imageService->syncImages($news, [], [UploadedFile::fake()->createWithContent('phone.jpg', $photo)]);
+
+        $image = $news->fresh()->images->sole();
+        $path = str_replace('/storage/', '', $image->url);
+        $stored = Storage::disk('public')->get($path);
+
+        $this->assertStringNotContainsString("Exif\0\0", $stored);
+        // Без EXIF браузер не повертає фото сам, тож повернутим має бути сам файл
+        $this->assertSame([100, 200, IMAGETYPE_JPEG], array_slice(getimagesizefromstring($stored), 0, 3));
+        $this->assertSame([100, 200], [$image->width, $image->height]);
+        $this->assertSame(strlen($stored), (int) $image->size);
+        $this->assertCount(3, Storage::disk('public')->allFiles());
+    }
+
+    public function test_original_without_metadata_is_stored_unchanged(): void
+    {
+        Storage::fake('public');
+        $file = UploadedFile::fake()->image('clean.jpg', 300, 200);
+        $contents = $file->getContent();
+
+        $news = News::factory()->create();
+        $this->imageService->syncImages($news, [], [$file]);
+
+        $path = str_replace('/storage/', '', $news->fresh()->images->sole()->url);
+        $this->assertSame($contents, Storage::disk('public')->get($path));
+    }
+
+    public function test_strip_metadata_command_cleans_only_photos_that_have_it(): void
+    {
+        Storage::fake('public');
+        Exceptions::fake();
+        $disk = Storage::disk('public');
+
+        $clean = UploadedFile::fake()->image('clean.jpg')->getContent();
+        $disk->put('uploads/news/old/gps.jpg', $this->photoWithGps());
+        $disk->put('uploads/news/old/clean.jpg', $clean);
+        $disk->put('uploads/news/old/broken.jpg', "Exif\0\0 not an image");
+        foreach (['broken', 'gps', 'clean'] as $name) {
+            Image::factory()->create(['url' => "/storage/uploads/news/old/{$name}.jpg", 'disk' => 'public']);
+        }
+
+        $this->artisan('images:strip-metadata')->expectsOutput('Очищено зображень: 1')->assertSuccessful();
+
+        Exceptions::assertReportedCount(1);
+        $this->assertStringNotContainsString("Exif\0\0", $disk->get('uploads/news/old/gps.jpg'));
+        $this->assertSame($clean, $disk->get('uploads/news/old/clean.jpg'));
+        $this->assertSame("Exif\0\0 not an image", $disk->get('uploads/news/old/broken.jpg'));
+    }
+
+    public function test_optimize_does_not_store_urls_of_thumbs_it_failed_to_write(): void
+    {
+        Storage::fake('public');
+        Exceptions::fake();
+
+        $disk = Storage::disk('public');
+        $disk->put('uploads/news/old/photo.jpg', UploadedFile::fake()->image('photo.jpg')->getContent());
+        // На місці копії лежить тека, тож записати файл не вийде
+        $disk->makeDirectory('uploads/news/old/photo-thumb.webp');
+        $image = Image::factory()->create(['url' => '/storage/uploads/news/old/photo.jpg', 'disk' => 'public', 'thumb_url' => null]);
+
+        $this->assertSame(0, $this->imageService->optimizeStoredImages());
+
+        Exceptions::assertReportedCount(1);
+        $this->assertNull($image->fresh()->thumb_url);
+        $this->assertNotNull($image->fresh()->thumbs_failed_at);
+    }
 }

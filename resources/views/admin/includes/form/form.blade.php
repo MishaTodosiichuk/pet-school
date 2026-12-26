@@ -1,6 +1,7 @@
 @include('admin.includes.action-notification')
 
-<form action="{{ $formConfig['action'] }}" method="post" enctype="multipart/form-data">
+<form action="{{ $formConfig['action'] }}" method="post" enctype="multipart/form-data"
+      data-max-bytes="{{ $formConfig['maxRequestBytes'] }}">
     @csrf
 
     @if($formConfig['method'] === 'patch')

@@ -482,4 +482,12 @@ class PageControllerTest extends TestCase
 
         $this->assertDatabaseCount('pages', 0);
     }
+
+    public function test_block_video_from_unsupported_site_is_rejected(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Сторінка',
+            'blocks' => [['title' => 'Відео', 'text' => '<iframe src="//www.dailymotion.com/embed/video/x"></iframe>']],
+        ])->assertSessionHasErrors('blocks.0.text');
+    }
 }

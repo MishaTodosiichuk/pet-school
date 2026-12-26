@@ -21,18 +21,18 @@ class UpdateRequest extends StoreRequest
      */
     public function rules(): array
     {
-        $menuId = $this->route('menu')->id ?? $this->route('menu');
+        $menu = $this->route('menu');
         $rules = parent::rules();
 
         return [
             ...$rules,
-            'slug' => ['nullable', 'string', 'max:100', 'min:3', Rule::unique('menus', 'slug')->ignore($menuId)],
+            'slug' => $this->slugRules('menus', $menu),
             // Так само виключено й зациклення дерева: батько — не сам пункт; пункт із дочірніми лишається верхнього
             // рівня, інакше його дочірні опинилися б на третьому
             'parent_id' => [
                 ...$rules['parent_id'],
-                Rule::notIn([(int) $menuId]),
-                Rule::prohibitedIf(fn () => app(MenuServiceInterface::class)->hasChildren((int) $menuId)),
+                Rule::notIn([$menu->id]),
+                Rule::prohibitedIf(fn () => app(MenuServiceInterface::class)->hasChildren($menu->id)),
             ],
         ];
     }

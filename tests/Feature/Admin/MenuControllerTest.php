@@ -525,4 +525,33 @@ class MenuControllerTest extends TestCase
 
         $this->assertDatabaseMissing('menus', ['title' => 'Документи']);
     }
+
+    public function test_edit_form_keeps_deleted_page_so_link_is_not_lost_silently(): void
+    {
+        $page = Page::create(['title' => 'Статут']);
+        $menu = Menu::factory()->create(['title' => 'Документи', 'page_id' => $page->id]);
+        $page->delete();
+
+        $field = $this->actingAs($this->admin)->get(route('admin.menus.edit', $menu))->viewData('formConfig')['fields']['page_id'];
+        $this->assertSame($page->id, $field['value']);
+        $this->assertSame(
+            ["{$page->id} | Статут (видалена, оберіть іншу сторінку)"],
+            $field['options']->pluck('display_name')->all(),
+        );
+
+        $this->actingAs($this->admin)->patch(route('admin.menus.update', $menu), [
+            'title' => 'Нова назва',
+            'slug' => $menu->slug,
+            'page_id' => $page->id,
+        ])->assertSessionHasErrors(['page_id' => 'Цю сторінку видалено: відновіть її або оберіть іншу.']);
+
+        $this->assertSame($page->id, $menu->fresh()->page_id);
+    }
+
+    public function test_menu_slug_with_characters_that_break_the_address_is_rejected(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.menus.store'), ['title' => 'Статут', 'slug' => 'statut/2026'])
+            ->assertSessionHasErrors('slug');
+    }
 }

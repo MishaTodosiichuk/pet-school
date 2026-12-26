@@ -3,11 +3,11 @@ import {useGalleryStore} from "@/modules/gallery/stores/galleryStore";
 import {storeToRefs} from "pinia";
 import {onMounted} from "vue";
 import {GridImages} from "@/modules/image/components";
-import {BaseSection} from "@/modules/app/components";
+import {BaseSection, EmptyState} from "@/modules/app/components";
 
 const galleryStore = useGalleryStore()
 
-const {pageGallery} = storeToRefs(galleryStore)
+const {pageGallery, pageGalleryError} = storeToRefs(galleryStore)
 
 onMounted(async () => {
     await galleryStore.getPageGallery()
@@ -19,6 +19,13 @@ onMounted(async () => {
         <h1 class="heading-line">Фотогалерея</h1>
     </BaseSection>
     <BaseSection>
-        <GridImages :images="pageGallery?.images ?? []"/>
+        <GridImages v-if="pageGallery?.images.length" :images="pageGallery.images"/>
+        <EmptyState
+            v-else-if="pageGalleryError === 'failed'"
+            title="Не вдалося завантажити фото"
+            text="Спробуйте оновити сторінку"
+        />
+        <!-- Галерею не створено чи знято з публікації (404) або в ній ще немає фото -->
+        <EmptyState v-else-if="pageGallery || pageGalleryError" title="Фото поки немає"/>
     </BaseSection>
 </template>

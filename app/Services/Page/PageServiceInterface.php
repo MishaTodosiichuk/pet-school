@@ -66,11 +66,12 @@ interface PageServiceInterface
     public function restore(Page $page): void;
 
     /**
-     * Сторінки, які можна прив'язати до пункту меню.
+     * Сторінки, які можна прив'язати до пункту меню. Поточна сторінка пункту ($currentPageId), якщо вона в кошику,
+     * додається першою з позначкою «видалена»: форма не втрачає значення, а валідація його відхиляє.
      *
      * @return Collection<int, OptionData>
      */
-    public function getOptions(): Collection;
+    public function getOptions(?int $currentPageId = null): Collection;
 
     /**
      * Збережені тексти блоків сторінки за id блоку.

@@ -17,6 +17,8 @@ use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
+use RuntimeException;
 use Throwable;
 
 class ImageService extends BaseService implements ImageServiceInterface
@@ -33,6 +35,16 @@ class ImageService extends BaseService implements ImageServiceInterface
     private const THUMB_SMALL_MAX_WIDTH = 720;
 
     private const THUMB_QUALITY = 78;
+
+    /**
+     * Якість оригіналу, який перезаписується без метаданих.
+     */
+    private const ORIGINAL_QUALITY = 90;
+
+    /**
+     * Ознаки метаданих (EXIF, XMP, IPTC) у вмісті JPEG, PNG і WebP: серед них бувають координати зйомки.
+     */
+    private const METADATA_MARKERS = ["Exif\0\0", 'eXIf', 'EXIF', 'Raw profile type', 'x:xmpmeta', 'XML:com.adobe.xmp', 'Photoshop 3.0'];
 
     public function __construct(private readonly ImageRepository $imageRepository)
     {
@@ -84,7 +96,6 @@ class ImageService extends BaseService implements ImageServiceInterface
                     'url' => Storage::url($path),
                     'alt' => $owner->title ?? basename($path),
                     'disk' => 'public',
-                    'size' => $file->getSize(),
                     'mime_type' => $file->getMimeType(),
                     ...$thumb,
                 ])->id;
@@ -124,12 +135,34 @@ class ImageService extends BaseService implements ImageServiceInterface
         return $optimized;
     }
 
+    public function stripStoredMetadata(): int
+    {
+        $stripped = 0;
+
+        foreach ($this->imageRepository->uploaded() as $image) {
+            $path = $this->publicDiskPath($image->url);
+
+            if ($path === null || ! Storage::disk('public')->exists($path) || ! $this->hasMetadata($path)) {
+                continue;
+            }
+
+            try {
+                $this->imageRepository->update($image, $this->storeThumb($path));
+                $stripped++;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $stripped;
+    }
+
     /**
-     * Створює поряд з оригіналом зменшені WebP-копії ({ім'я}-thumb.webp і {ім'я}-thumb-small.webp) і повертає
-     * атрибути для запису зображення: розміри оригіналу (з урахуванням EXIF-орієнтації), URL і фактичні ширини копій
-     * (для srcset на сайті).
+     * Прибирає з оригіналу метадані (сайт віддає сам файл, а в них бувають координати зйомки), створює поряд з ним
+     * зменшені WebP-копії ({ім'я}-thumb.webp і {ім'я}-thumb-small.webp) і повертає атрибути для запису зображення: вагу
+     * й розміри оригіналу (з урахуванням EXIF-орієнтації), URL і фактичні ширини копій (для srcset на сайті).
      *
-     * @return array{width: int, height: int, thumb_url: string, thumb_small_url: string, thumb_width: int, thumb_small_width: int}
+     * @return array{size: int, width: int, height: int, thumb_url: string, thumb_small_url: string, thumb_width: int, thumb_small_width: int}
      */
     private function storeThumb(string $path): array
     {
@@ -141,16 +174,21 @@ class ImageService extends BaseService implements ImageServiceInterface
 
         [$thumbPath, $thumbSmallPath] = $this->thumbPaths($path);
 
+        if ($this->hasMetadata($path)) {
+            $this->replaceOriginal($path, $image);
+        }
+
         // scaleDown змінює зображення на місці, тож мала копія робиться з уже зменшеної, а не з оригіналу
         $image->scaleDown(self::THUMB_MAX_SIDE, self::THUMB_MAX_SIDE);
         $thumbWidth = $image->width();
-        $disk->put($thumbPath, $image->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)->toString());
+        $this->writeFile($thumbPath, $image->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)->toString());
 
         $image->scaleDown(width: self::THUMB_SMALL_MAX_WIDTH);
         $thumbSmallWidth = $image->width();
-        $disk->put($thumbSmallPath, $image->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)->toString());
+        $this->writeFile($thumbSmallPath, $image->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)->toString());
 
         return [
+            'size' => $disk->size($path),
             'width' => $width,
             'height' => $height,
             'thumb_url' => Storage::url($thumbPath),
@@ -158,6 +196,46 @@ class ImageService extends BaseService implements ImageServiceInterface
             'thumb_width' => $thumbWidth,
             'thumb_small_width' => $thumbSmallWidth,
         ];
+    }
+
+    private function hasMetadata(string $path): bool
+    {
+        return Str::contains((string) Storage::disk('public')->get($path), self::METADATA_MARKERS);
+    }
+
+    /**
+     * Перезаписує оригінал уже розпакованим зображенням: GD не переносить метаданих, а поворот за EXIF застосовано під
+     * час декодування. Спершу пишеться тимчасовий файл, тож збій запису не зіпсує єдиний оригінал.
+     */
+    private function replaceOriginal(string $path, ImageInterface $image): void
+    {
+        $disk = Storage::disk('public');
+        $temporaryPath = "{$path}.tmp";
+        $format = Format::create(pathinfo($path, PATHINFO_EXTENSION));
+        // PNG стискається без втрат і якості не має
+        $options = $format === Format::PNG ? [] : ['quality' => self::ORIGINAL_QUALITY];
+
+        try {
+            $this->writeFile($temporaryPath, $image->encodeUsingFormat($format, ...$options)->toString());
+
+            if (! $disk->move($temporaryPath, $path)) {
+                throw new RuntimeException("Не вдалося замінити файл {$path}");
+            }
+        } catch (Throwable $exception) {
+            $disk->delete($temporaryPath);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Диск не кидає винятків (throw => false), а запис зображення не має посилатися на файл, якого немає.
+     */
+    private function writeFile(string $path, string $contents): void
+    {
+        if (! Storage::disk('public')->put($path, $contents)) {
+            throw new RuntimeException("Не вдалося записати файл {$path}");
+        }
     }
 
     /**

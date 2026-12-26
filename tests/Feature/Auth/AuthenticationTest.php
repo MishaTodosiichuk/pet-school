@@ -51,4 +51,11 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_password_reset_is_not_available(): void
+    {
+        $this->get('/login')->assertOk()->assertDontSee('Забули пароль');
+        $this->get('/forgot-password')->assertNotFound();
+        $this->get('/reset-password/token')->assertNotFound();
+    }
 }

@@ -665,4 +665,74 @@ class NewsControllerTest extends TestCase
 
         $this->assertSoftDeleted($news);
     }
+
+    public function test_slug_with_characters_that_break_the_address_is_rejected(): void
+    {
+        foreach (['sviato/2026', 'sviato?x', 'sviato#x', 'sviato 2026'] as $slug) {
+            $this->actingAs($this->admin)
+                ->post(route('admin.news.store'), ['title' => 'Свято', 'slug' => $slug, 'description' => 'Опис'])
+                ->assertSessionHasErrors(['slug' => 'Слаг може містити лише літери, цифри, дефіс і підкреслення.']);
+        }
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.news.store'), ['title' => 'Свято', 'slug' => 'свято_2026-A', 'description' => 'Опис'])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_news_with_legacy_slug_can_be_saved_while_slug_is_unchanged(): void
+    {
+        $news = News::factory()->create(['slug' => 'sviato/2026']);
+        $data = ['title' => 'Нова назва', 'description' => 'Опис'];
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [...$data, 'slug' => 'sviato/2026'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [...$data, 'slug' => 'sviato/2027'])
+            ->assertSessionHasErrors('slug');
+
+        $this->assertSame('sviato/2026', $news->fresh()->slug);
+    }
+
+    public function test_only_youtube_and_vimeo_videos_can_be_embedded(): void
+    {
+        $post = fn (string $src) => $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => 'Відео',
+            'description' => '<p><iframe frameborder="0" src="'.$src.'" width="640"></iframe></p>',
+        ]);
+
+        foreach (['//www.youtube.com/embed/abc', 'https://www.youtube-nocookie.com/embed/abc', '//player.vimeo.com/video/1'] as $src) {
+            $post($src)->assertSessionHasNoErrors();
+        }
+
+        foreach (['//www.dailymotion.com/embed/video/x', 'https://www.facebook.com/plugins/video.php?href=x', ''] as $src) {
+            $post($src)->assertSessionHasErrors('description');
+        }
+    }
+
+    public function test_index_shows_description_as_text_without_tags(): void
+    {
+        News::factory()->create(['description' => '<p>Перший</p><p>Рибалка &amp; похід</p>']);
+
+        $this->actingAs($this->admin)->get(route('admin.news.index'))
+            ->assertSee('Перший Рибалка & похід')
+            ->assertDontSee('<p>Перший');
+    }
+
+    public function test_news_images_keep_the_order_they_were_attached_in(): void
+    {
+        $news = News::factory()->create();
+        [$first, $second] = Image::factory()->count(2)->create()->all();
+        $news->images()->attach($second->id);
+        $news->images()->attach($first->id);
+
+        $this->assertSame([$second->id, $first->id], $news->images()->pluck('images.id')->all());
+        $this->assertStringContainsString('order by "image_news"."id"', $news->images()->toSql());
+    }
+
+    public function test_form_knows_how_large_request_php_accepts(): void
+    {
+        $limit = ini_parse_quantity(ini_get('post_max_size'));
+
+        $this->actingAs($this->admin)->get(route('admin.news.create'))
+            ->assertSee('data-max-bytes="'.$limit.'"', false);
+    }
 }

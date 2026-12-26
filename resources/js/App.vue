@@ -106,12 +106,6 @@ p {
     }
 }
 
-.layout {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
 .content {
     padding: $space-8 0;
     display: flex;

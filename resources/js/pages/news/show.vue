@@ -45,9 +45,13 @@ watch(singleNews, (news) => {
 })
 
 const slug = route.params.slug as string
+const path = route.path
 
 onMounted(async () => {
     await newsStore.getNewsBySlug(slug)
+
+    // Поки новина вантажилась, відкрили іншу сторінку: 404 замінила б уже її, а перегляд зарахувався б іншій новині
+    if (route.path !== path) return
 
     if (!singleNews.value) {
         // Новини немає (або її зняли з публікації): сторінка 404. Збій сервера чи мережі — не 404: замість

@@ -6,7 +6,7 @@
                value="1"
                class="custom-control-input"
                id="{{ $name }}"
-            {{ old($name, $field['value'] ?? false) ? 'checked' : '' }}>
+            {{ ! empty($field['value']) ? 'checked' : '' }}>
         <label class="custom-control-label" for="{{ $name }}">
             {{ $field['label'] }}
         </label>

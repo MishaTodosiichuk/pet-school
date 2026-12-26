@@ -356,13 +356,15 @@ class PageServiceTest extends TestCase
     {
         $page = Page::factory()->create();
         $video = '<p><iframe src="//www.youtube.com/embed/abc"></iframe></p>';
+        $videoFile = '<p><video controls="" src="https://example.com/film.mp4"></video></p>';
 
         $this->saveBlocks($page, [
             ['title' => null, 'text' => '<p>&nbsp;<br></p>', 'publish' => true, 'sort_order' => 0],
             ['title' => null, 'text' => $video, 'publish' => true, 'sort_order' => 1],
+            ['title' => null, 'text' => $videoFile, 'publish' => true, 'sort_order' => 2],
         ]);
 
-        $this->assertSame([$video], $page->blocks()->pluck('text')->all());
+        $this->assertSame([$video, $videoFile], $page->blocks()->pluck('text')->all());
     }
 
     public function test_existing_block_can_be_cleared_without_being_deleted(): void

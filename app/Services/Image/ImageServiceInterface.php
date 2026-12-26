@@ -57,4 +57,13 @@ interface ImageServiceInterface
      * @return int кількість оброблених зображень
      */
     public function optimizeStoredImages(bool $retryFailed = false): int;
+
+    /**
+     * Прибирає метадані (зокрема координати зйомки) з раніше завантажених оригіналів: перезаписує лише файли, де вони
+     * є, тож повторний запуск безпечний. Нові зображення очищаються під час завантаження. Помилка на окремому
+     * зображенні звітується (report) і не зупиняє обробку решти.
+     *
+     * @return int кількість очищених зображень
+     */
+    public function stripStoredMetadata(): int;
 }

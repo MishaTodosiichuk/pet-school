@@ -63,11 +63,13 @@ class PageService extends BaseService implements PageServiceInterface
         return PageData::from($page);
     }
 
-    public function getOptions(): Collection
+    public function getOptions(?int $currentPageId = null): Collection
     {
-        return $this->pageRepository->all(['id', 'title'])
+        $options = $this->pageRepository->all(['id', 'title'])
             ->map(fn (Page $page) => new OptionData(id: $page->id, display_name: "{$page->id} | {$page->title}"))
             ->toBase();
+
+        return $this->withUnavailableCurrent($options, $currentPageId, 'видалена, оберіть іншу сторінку');
     }
 
     public function getBlockTexts(Page $page): array
@@ -122,13 +124,13 @@ class PageService extends BaseService implements PageServiceInterface
 
     /**
      * Новий блок без назви, тексту й файлу: форма завжди показує хоча б один блок, і незаповнений не зберігається.
-     * Порожній редактор надсилає розмітку на кшталт <p><br></p>, а відео — це <iframe> без тексту.
+     * Порожній редактор надсилає розмітку на кшталт <p><br></p>, а відео — це <iframe> чи <video> (посилання на файл) без тексту.
      *
      * @param  array<string, mixed>  $block
      */
     private function isBlankNewBlock(array $block): bool
     {
-        $text = html_entity_decode(strip_tags((string) ($block['text'] ?? ''), '<iframe>'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = html_entity_decode(strip_tags((string) ($block['text'] ?? ''), '<iframe><video>'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return empty($block['id'])
             && blank($block['title'] ?? null)

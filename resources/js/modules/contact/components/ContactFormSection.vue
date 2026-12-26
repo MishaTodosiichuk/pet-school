@@ -43,6 +43,8 @@ const onFormFocus = () => {
 
 onUnmounted(() => {
     removeRecaptcha()
+    // Помилки живуть у сторі: без очищення вони показалися б на порожній формі після повернення на сторінку
+    errors.value = {}
 })
 
 const submitFeedback = async () => {

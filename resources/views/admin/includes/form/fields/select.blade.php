@@ -1,6 +1,6 @@
 @php
     $id = $name . '_' . Str::random(4);
-    $currentValue = old($name, $field['value'] ?? '');
+    $currentValue = $field['value'] ?? '';
     $isMultiple = !empty($field['multiple']) || str_ends_with($name, '[]');
 @endphp
 

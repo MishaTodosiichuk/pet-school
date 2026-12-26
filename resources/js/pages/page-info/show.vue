@@ -31,7 +31,14 @@ const fetchPageData = async (currentSlug: string) => {
         return;
     }
 
+    const path = route.path;
+
     await pageStore.getPageData(currentSlug);
+
+    // Поки дані вантажились, відкрили іншу сторінку: 404 замінила б уже її
+    if (route.path !== path) {
+        return;
+    }
 
     // Пункту меню немає (або його зняли з публікації): сторінка 404. Збій сервера чи мережі — не 404: сторінка
     // показує повідомлення про помилку завантаження

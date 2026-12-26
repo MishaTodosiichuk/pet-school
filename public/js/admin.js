@@ -73,6 +73,29 @@ $(document).on('submit', 'form[data-confirm]', function (event) {
     }
 });
 
+// Запит, більший за post_max_size, PHP відкидає цілком, і введене у форму втрачається. Тому розмір перевіряється до
+// відправки: форма лишається відкритою з усім введеним. 0 — без обмеження.
+$(document).on('submit', 'form[data-max-bytes]', function (event) {
+    const maxBytes = Number($(this).data('max-bytes'));
+
+    if (maxBytes > 0 && requestBytes(this) > maxBytes) {
+        event.preventDefault();
+
+        const maxMegabytes = Math.floor(maxBytes / 1024 / 1024);
+        showWarning(
+            'Форму не надіслано',
+            `Файли разом завеликі: за одне збереження можна надіслати до ${maxMegabytes} МБ. Приберіть частину й додайте її наступним збереженням.`
+        );
+    }
+});
+
+// Приблизний розмір multipart-запиту: вміст полів і файлів та до 512 байтів службових заголовків на кожне поле
+function requestBytes(form) {
+    return Array.from(new FormData(form).values()).reduce(function (total, value) {
+        return total + 512 + (value instanceof File ? value.size : new Blob([value]).size);
+    }, 0);
+}
+
 // Перемикач публікації в таблиці: URL маршруту приходить з data-url.
 $(document).on('change', '.publish-switch', function () {
     const $checkbox = $(this);

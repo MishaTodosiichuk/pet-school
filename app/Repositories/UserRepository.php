@@ -19,7 +19,7 @@ class UserRepository extends BaseRepository
     }
 
     /**
-     * Оновлює й службові поля, яких немає у fillable (remember_token, email_verified_at).
+     * Оновлює й службові поля, яких немає у fillable (email_verified_at).
      *
      * @param  array<string, mixed>  $attributes
      */

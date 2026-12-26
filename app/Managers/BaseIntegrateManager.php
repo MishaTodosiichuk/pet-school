@@ -6,6 +6,7 @@ namespace App\Managers;
 
 use App\Http\Controllers\Admin\CrudActions;
 use App\Services\Image\ImageServiceInterface;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Data;
@@ -78,7 +79,7 @@ abstract class BaseIntegrateManager
             }
 
             $field['images'] = $images
-                ->map(fn ($image) => ['id' => $image->id, 'url' => $image->url, 'alt' => $image->alt])
+                ->map(fn ($image) => ['id' => $image->id, 'url' => $image->thumb_small_url ?? $image->url, 'alt' => $image->alt])
                 ->all();
         }
 
@@ -208,6 +209,7 @@ abstract class BaseIntegrateManager
         return [
             'action' => $action,
             'method' => $method,
+            'maxRequestBytes' => $this->maxRequestBytes(),
             'actions' => $this->getFormActions(),
             'fields' => $this->getFields($model),
             'dynamicFields' => $this->getDynamicFields($model),
@@ -217,19 +219,32 @@ abstract class BaseIntegrateManager
     }
 
     /**
+     * Найбільший розмір запиту, який прийме PHP (0 — без обмеження). Більший він відкидає цілком, ще до валідації, і
+     * введене у форму втрачається, тож форма перевіряє розмір до відправки (public/js/admin.js).
+     */
+    private function maxRequestBytes(): int
+    {
+        return ini_parse_quantity((string) ini_get('post_max_size'));
+    }
+
+    /**
+     * Список видалених записів дає лише відновлення, звичайний — решту дій.
+     *
      * @param  bool  $trashed  список видалених записів (для модулів із маршрутом restore)
      */
     public function getTableConfig(bool $trashed = false): array
     {
         $module = $this->getModuleName();
+        $routes = $this->getRoutes($module);
 
         return [
             'columns' => $this->getTableColumns(),
-            'routes' => $this->getRoutes($module),
+            'routes' => $trashed ? Arr::only($routes, ['restore']) : Arr::except($routes, ['restore']),
             'search' => [
                 'action' => route("admin.{$module}.index"),
             ],
             'trashed' => $trashed,
+            'canRestore' => isset($routes['restore']),
             'deleteConfirmation' => $this->getDeleteConfirmation(),
         ];
     }

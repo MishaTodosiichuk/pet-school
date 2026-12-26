@@ -79,14 +79,6 @@ class MenuRepository extends BaseRepository
     }
 
     /**
-     * Пункт меню за id разом із тими, що в кошику (null — такого немає): лише id і назва.
-     */
-    public function findWithTrashed(int $id): ?Menu
-    {
-        return $this->query()->withTrashed()->find($id, ['id', 'title']);
-    }
-
-    /**
      * Лише не видалені дочірні: рівень видаленого перевіряється під час його відновлення ({@see isRoot()}).
      */
     public function hasChildren(int $id): bool

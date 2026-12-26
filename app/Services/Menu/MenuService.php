@@ -64,18 +64,8 @@ class MenuService extends BaseService implements MenuServiceInterface
                 ->map(fn (Menu $menu) => new OptionData(id: $menu->id, display_name: "{$menu->id} | {$menu->title}"))
                 ->toBase();
 
-        // Поточного батька, якого вже не можна обрати (дерево глибше двох рівнів, батько в кошику), не губимо: без
-        // опції форма надіслала б порожнє значення й пункт мовчки переїхав би в корінь. З опцією валідація відхилить
-        // значення, і адмін сам обере нового батька
-        if ($currentParentId !== null && ! $options->contains('id', $currentParentId)) {
-            $title = $this->menuRepository->findWithTrashed($currentParentId)?->title ?? 'видалений пункт';
-            $options->prepend(new OptionData(
-                id: $currentParentId,
-                display_name: "{$currentParentId} | {$title} (недоступний, оберіть іншого батька)",
-            ));
-        }
-
-        return $options;
+        // Поточний батько може бути недоступним, коли дерево глибше двох рівнів або батько в кошику
+        return $this->withUnavailableCurrent($options, $currentParentId, 'недоступний, оберіть іншого батька');
     }
 
     public function hasChildren(int $menuId): bool

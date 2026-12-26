@@ -71,7 +71,7 @@ class IntegrateManagerMenu extends BaseIntegrateManager
                 'page_id',
                 'Сторінка',
                 data_get($model, 'page_id'),
-                $this->pageService->getOptions(),
+                $this->pageService->getOptions(data_get($model, 'page_id')),
             ),
 
             'publish' => [

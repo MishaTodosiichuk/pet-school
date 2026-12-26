@@ -4,15 +4,7 @@
     $routes = $config['routes'];
     $columns = $config['columns'];
     $search = $config['search'];
-    // Список видалених записів: замість змін і видалення — лише відновлення
-    $trashed = $config['trashed'] ?? false;
-    if ($trashed) {
-        unset($routes['edit'], $routes['show'], $routes['destroy'], $routes['create']);
-    } else {
-        $restoreRoute = $routes['restore'] ?? null;
-        unset($routes['restore']);
-    }
-
+    $trashed = $config['trashed'];
 @endphp
 
 @include('admin.includes.action-notification')
@@ -26,7 +18,7 @@
             <a href="{{ $search['action'] }}" class="btn btn-default">
                 <i class="fas fa-arrow-left"></i> Усі записи
             </a>
-        @elseif($restoreRoute)
+        @elseif($config['canRestore'])
             <a href="{{ $search['action'] }}?trashed=1" class="btn btn-default">
                 <i class="fas fa-trash-restore"></i> Видалені
             </a>
@@ -87,6 +79,8 @@
                                 @include('admin.includes.buttons.actions.publish')
                             @elseif(isset($column['type']) && $column['type'] === 'id')
                                 {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
+                            @elseif(isset($column['type']) && $column['type'] === 'html')
+                                {{ Str::squish(html_entity_decode(strip_tags(str_replace('<', ' <', data_get($action, $key))))) }}
                             @else
                                 {{ data_get($action, $key) }}
                             @endif

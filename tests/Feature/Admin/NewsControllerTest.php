@@ -14,6 +14,7 @@ use App\Services\News\NewsServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -241,35 +242,38 @@ class NewsControllerTest extends TestCase
         );
     }
 
-    public function test_image_with_side_over_upload_limit_is_rejected(): void
+    /**
+     * PNG з потрібними розмірами лише в заголовку: справжнє зображення такої площі займало б сотні мегабайтів.
+     */
+    private function imageWithSize(int $width, int $height): UploadedFile
     {
-        Storage::fake('public');
+        $header = pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0);
+        $png = "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.$header.pack('N', crc32('IHDR'.$header));
 
-        $side = StoreRequest::MAX_UPLOAD_SIDE;
+        return UploadedFile::fake()->createWithContent('photo.png', $png);
+    }
 
-        $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
-            'title' => 'News with huge image',
-            'slug' => '',
-            'description' => 'Test description',
-            'publish' => true,
-            'images_uploads' => [UploadedFile::fake()->image('wide.png', $side + 1, 10)],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
-        ]);
+    public function test_image_area_is_limited_but_phone_photos_are_accepted(): void
+    {
+        $rules = ['photo' => (new StoreRequest)->rules()['images_uploads.*']];
 
-        $response->assertSessionHasErrors(['images_uploads.0']);
-        $this->assertDatabaseCount('news', 0);
+        foreach ([[4032, 3024], [4080, 3060], [4000, 4000]] as [$width, $height]) {
+            $this->assertTrue(Validator::make(['photo' => $this->imageWithSize($width, $height)], $rules)->passes(), "{$width}x{$height}");
+        }
 
-        $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
-            'title' => 'News with largest image',
-            'slug' => '',
-            'description' => 'Test description',
-            'publish' => true,
-            'images_uploads' => [UploadedFile::fake()->image('wide.png', $side, 10)],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
-        ]);
+        $this->assertSame(
+            ['Зображення завелике: 4001 × 4000 пікселів. Дозволено до 16 мегапікселів.'],
+            Validator::make(['photo' => $this->imageWithSize(4001, 4000)], $rules)->errors()->get('photo'),
+        );
+    }
 
-        $response->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('images', 1);
+    public function test_too_many_images_at_once_are_rejected(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => 'Багато фото',
+            'description' => 'Опис',
+            'images_uploads' => array_fill(0, ImageServiceInterface::MAX_UPLOADS + 1, UploadedFile::fake()->image('a.jpg')),
+        ])->assertSessionHasErrors(['images_uploads' => 'Поле «Нові зображення»: не більше ніж 20 за один раз.']);
     }
 
     public function test_news_is_not_created_when_its_images_fail_to_process(): void

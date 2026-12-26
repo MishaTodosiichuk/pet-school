@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {ref, watch} from 'vue';
+import type {Swiper as SwiperClass} from 'swiper';
 import {Swiper, SwiperSlide} from 'swiper/vue';
 import {Navigation, Pagination, Keyboard} from 'swiper/modules';
 import {ImageType} from "@/modules/image/types";
@@ -24,15 +26,38 @@ const emit = defineEmits<{
 const modules = [Navigation, Pagination, Keyboard];
 const fadeTransition = useGsapTransition('fade');
 
-const {onSwiper, close} = useSwiperLightbox(
+const overlayRef = ref<HTMLElement | null>(null);
+
+const {onSwiper, close, focusModal} = useSwiperLightbox(
     () => props.modelValue,
-    () => emit('update:modelValue', null)
+    () => emit('update:modelValue', null),
+    overlayRef,
 );
+
+// Оригінали (до 2 МБ кожен) вантажаться лише для поточного слайда й сусідніх, а не для всієї галереї одразу
+const activeSlide = ref(0);
+const isNearActive = (index: number) => Math.abs(index - activeSlide.value) <= 1;
+const onSlideChange = (swiper: SwiperClass) => {
+    activeSlide.value = swiper.activeIndex;
+};
+
+watch(() => props.modelValue, (index) => {
+    if (index !== null) activeSlide.value = index;
+}, {immediate: true});
 </script>
 
 <template>
-    <Transition :css="false" v-bind="fadeTransition">
-        <div v-if="modelValue !== null" class="lightbox-overlay" @click.self="close">
+    <Transition :css="false" v-bind="fadeTransition" @after-enter="focusModal">
+        <div
+            v-if="modelValue !== null"
+            ref="overlayRef"
+            class="lightbox-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Перегляд фото"
+            tabindex="-1"
+            @click.self="close"
+        >
             <button class="close-btn" @click="close" aria-label="Закрити">×</button>
             <div class="lightbox-container">
                 <swiper
@@ -44,11 +69,17 @@ const {onSwiper, close} = useSwiperLightbox(
                     :keyboard="{ enabled: true }"
                     :pagination="{ type: 'fraction' }"
                     @swiper="onSwiper"
+                    @slide-change="onSlideChange"
                     class="lightbox-swiper"
                 >
                     <swiper-slide v-for="(image, index) in images" :key="index">
                         <div class="image-wrapper">
-                            <img :src="image.url" :alt="image.alt ?? undefined" class="lightbox-image">
+                            <img
+                                v-if="isNearActive(index)"
+                                :src="image.url"
+                                :alt="image.alt ?? undefined"
+                                class="lightbox-image"
+                            >
                         </div>
                     </swiper-slide>
                 </swiper>
@@ -69,6 +100,7 @@ const {onSwiper, close} = useSwiperLightbox(
     display: flex;
     align-items: center;
     justify-content: center;
+    outline: none;
 }
 
 .lightbox-container {

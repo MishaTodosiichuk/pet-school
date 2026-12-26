@@ -75,4 +75,12 @@ class EmailVerificationTest extends TestCase
         Event::assertNotDispatched(Verified::class);
         $this->assertEquals($verifiedAt, $user->fresh()->email_verified_at);
     }
+
+    public function test_verified_user_is_redirected_to_admin_home_from_verification_pages(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/verify-email')->assertRedirect(route('admin.home', absolute: false));
+        $this->actingAs($user)->post('/email/verification-notification')->assertRedirect(route('admin.home', absolute: false));
+    }
 }

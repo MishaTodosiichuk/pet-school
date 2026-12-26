@@ -15,7 +15,7 @@ interface MenuServiceInterface
     /**
      * @return LengthAwarePaginator<int, MenuData>
      */
-    public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator;
+    public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator;
 
     public function show(Menu $menu): MenuData;
 
@@ -23,7 +23,21 @@ interface MenuServiceInterface
 
     public function update(Menu $menu, MenuData $data): MenuData;
 
+    /**
+     * Видаляє пункт разом з дочірніми.
+     */
     public function delete(Menu $menu): void;
+
+    /**
+     * Повертає видалений пункт зі списку «Видалені» в адмінці разом з дочірніми, видаленими водночас із ним.
+     */
+    public function restore(Menu $menu): void;
+
+    /**
+     * Чи лишиться видалений пункт після відновлення на одному з двох рівнів меню: він верхнього рівня або його батько
+     * не видалений і сам верхнього рівня.
+     */
+    public function canBeRestored(Menu $menu): bool;
 
     public function setPublished(Menu $menu, bool $publish): void;
 
@@ -45,7 +59,7 @@ interface MenuServiceInterface
     public function getParentOptions(?int $exceptMenuId = null, ?int $currentParentId = null): Collection;
 
     /**
-     * Чи є в пункту меню дочірні пункти, зокрема в кошику: такий пункт не може стати дочірнім.
+     * Чи є в пункту меню (не видалені) дочірні пункти: такий пункт не може стати дочірнім.
      */
     public function hasChildren(int $menuId): bool;
 

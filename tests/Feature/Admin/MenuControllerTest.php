@@ -451,24 +451,78 @@ class MenuControllerTest extends TestCase
         $this->assertSame($root->id, $second->fresh()->parent_id);
     }
 
-    public function test_menu_with_children_only_in_trash_cannot_become_child(): void
+    public function test_menu_with_children_only_in_trash_can_become_child(): void
     {
         $root = Menu::factory()->create(['title' => 'Корінь']);
         $child = Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
         $other = Menu::factory()->create(['title' => 'Інший']);
         $child->delete();
 
-        // Інакше відновлення дочірнього пункту з кошика поставило б його на третій рівень
         $this->actingAs($this->admin)->patch(route('admin.menus.update', $root), [
             'title' => 'Корінь',
             'slug' => $root->slug,
             'parent_id' => $other->id,
             'redirect_after' => CrudActions::SAVE_AND_CLOSE,
-        ])->assertSessionHasErrors(['parent_id' => 'Пункт меню з дочірніми пунктами (зокрема видаленими) не може стати дочірнім.']);
+        ])->assertSessionHasNoErrors();
 
-        $this->assertNull($root->fresh()->parent_id);
+        $this->assertSame($other->id, $root->fresh()->parent_id);
 
-        $fields = $this->actingAs($this->admin)->get(route('admin.menus.edit', $root))->viewData('formConfig')['fields'];
-        $this->assertSame([], $fields['parent_id']['options']->all());
+        // Відновлений дочірній пункт опинився б на третьому рівні, якого сайт не показує
+        $this->actingAs($this->admin)->from(route('admin.menus.index', ['trashed' => 1]))
+            ->patch(route('admin.menus.restore', $child))
+            ->assertRedirect(route('admin.menus.index', ['trashed' => 1]))
+            ->assertSessionHasErrors('restore');
+
+        $this->assertSoftDeleted($child);
+        $this->actingAs($this->admin)->from(route('admin.menus.index', ['trashed' => 1]))
+            ->followingRedirects()
+            ->patch(route('admin.menus.restore', $child))
+            ->assertSee('Батьківський пункт видалено або він уже не верхнього рівня.');
+    }
+
+    public function test_deleted_menu_is_listed_separately_and_restored_with_its_children(): void
+    {
+        $root = Menu::factory()->create(['title' => 'Корінь']);
+        $child = Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
+        $kept = Menu::factory()->create(['title' => 'Живий']);
+
+        $this->actingAs($this->admin)->delete(route('admin.menus.destroy', $root));
+
+        $active = $this->actingAs($this->admin)->get(route('admin.menus.index'));
+        $this->assertSame([$kept->id], collect($active->viewData('menus')->items())->pluck('id')->all());
+        $active->assertSee('Разом із ним видаляться його дочірні пункти.');
+
+        $trashed = $this->actingAs($this->admin)->get(route('admin.menus.index', ['trashed' => 1]));
+        $this->assertSame([$root->id, $child->id], collect($trashed->viewData('menus')->items())->pluck('id')->all());
+
+        // Дочірній без батька не відновлюється: на сайті він не з'явився б
+        $this->actingAs($this->admin)->patch(route('admin.menus.restore', $child))->assertSessionHasErrors('restore');
+        $this->assertSoftDeleted($child);
+
+        $this->actingAs($this->admin)->patch(route('admin.menus.restore', $root))
+            ->assertRedirect(route('admin.menus.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotSoftDeleted($root);
+        $this->assertNotSoftDeleted($child);
+        $this->assertSame($root->id, $child->fresh()->parent_id);
+        $this->assertFalse(Menu::isBroken());
+    }
+
+    public function test_slug_taken_by_concurrent_save_gives_form_error_instead_of_server_error(): void
+    {
+        // Інший запит займає slug між перевіркою й записом
+        Menu::creating(function (Menu $menu): void {
+            if ($menu->title === 'Документи') {
+                Menu::factory()->create(['title' => 'Суперник', 'slug' => $menu->slug]);
+            }
+        });
+
+        $this->actingAs($this->admin)->post(route('admin.menus.store'), [
+            'title' => 'Документи',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors('slug');
+
+        $this->assertDatabaseMissing('menus', ['title' => 'Документи']);
     }
 }

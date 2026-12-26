@@ -42,7 +42,7 @@ class UpdateRequest extends StoreRequest
         return [
             ...parent::messages(),
             'parent_id.not_in' => 'Пункт меню не може бути батьком самого себе.',
-            'parent_id.prohibited' => 'Пункт меню з дочірніми пунктами (зокрема видаленими) не може стати дочірнім.',
+            'parent_id.prohibited' => 'Пункт меню з дочірніми пунктами не може стати дочірнім.',
         ];
     }
 }

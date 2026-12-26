@@ -8,17 +8,6 @@
     @endif
 
     <div class="row">
-        @php
-            $fullFields = collect($formConfig['fields'] ?? [])
-                ->filter(fn($f) => ($f['column'] ?? 'full') === 'full');
-
-            $mainFields = collect($formConfig['fields'] ?? [])
-                ->filter(fn($f) => ($f['column'] ?? 'main') === 'main');
-
-            $sideFields = collect($formConfig['fields'] ?? [])
-                ->filter(fn($f) => ($f['column'] ?? 'side') === 'side');
-        @endphp
-
         <div class="col-md-12 form-group">
             <div class="card card-outline">
                 <div class="card-body">
@@ -27,17 +16,7 @@
             </div>
         </div>
 
-        @include('admin.includes.form.sections.full', [
-            'fullFields' => $fullFields,
-        ])
-
-        @include('admin.includes.form.sections.main', [
-            'mainFields' => $mainFields,
-        ])
-
-        @include('admin.includes.form.sections.side', [
-            'sideFields' => $sideFields,
-        ])
+        @include('admin.includes.form.sections.columns', ['fields' => $formConfig['fields'] ?? []])
 
         @if(!empty($formConfig['dynamicFields']))
             <section class="col-12">
@@ -60,7 +39,7 @@
                             $dynamicName = $formConfig['dynamicName'];
                             $dynamicItems = $formConfig['dynamicItems'];
 
-                            // Порожня форма показує один порожній блок
+                            // Порожня форма показує один порожній блок; незаповненим сервіс його не зберігає
                             if ($dynamicItems->isEmpty()) {
                                 $dynamicItems = collect([null]);
                             }

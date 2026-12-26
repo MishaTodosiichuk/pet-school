@@ -309,7 +309,7 @@ class PageControllerTest extends TestCase
             'title' => 'Документи',
             'blocks' => [['title' => 'Статут', 'text' => '<p>Текст</p><IMG src="data:image/png;base64,iVBORw0KGgo=">']],
             'redirect_after' => CrudActions::SAVE_AND_CLOSE,
-        ])->assertSessionHasErrors(['blocks.0.text' => 'Текст блоку не може містити зображень.']);
+        ])->assertSessionHasErrors(['blocks.0.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.']);
 
         $this->assertDatabaseCount('pages', 0);
     }
@@ -357,9 +357,9 @@ class PageControllerTest extends TestCase
             ],
             'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ])->assertSessionHasErrors([
-            'blocks.0.text' => 'Текст блоку не може містити зображень.',
+            'blocks.0.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.',
             'blocks.1.text' => 'Текст блоку не може бути довшим за 20000 символів.',
-            'blocks.2.text' => 'Текст блоку не може містити зображень.',
+            'blocks.2.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.',
         ]);
 
         $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
@@ -377,7 +377,7 @@ class PageControllerTest extends TestCase
             ]);
 
         $response->assertOk();
-        $response->assertSee('Текст блоку не може містити зображень.');
+        $response->assertSee('Текст блоку не може містити зображень: лише текст і посилання на відео.');
         $response->assertSee('name="blocks[0][title]"', false);
         $this->assertMatchesRegularExpression(
             '/class="form-control\s+is-invalid\s*"\s+placeholder="[^"]*"\s+value="а{256}"/u',
@@ -470,5 +470,16 @@ class PageControllerTest extends TestCase
         $this->getJson(route('get-page-info-by-slug', ['slug' => 'statut']))
             ->assertJsonPath('page.title', 'Статут')
             ->assertJsonCount(1, 'page.blocks');
+    }
+
+    public function test_block_that_is_not_an_array_is_rejected_instead_of_server_error(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => ['x'],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['blocks.0' => 'Поле «Динамічний блок» має бути списком.']);
+
+        $this->assertDatabaseCount('pages', 0);
     }
 }

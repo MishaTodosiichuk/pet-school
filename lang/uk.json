@@ -1,0 +1,17 @@
+{
+    "A new verification link has been sent to the email address you provided during registration.": "На адресу, вказану під час реєстрації, надіслано нове посилання для підтвердження.",
+    "Confirm": "Підтвердити",
+    "Confirm Password": "Підтвердіть пароль",
+    "Email": "Електронна адреса",
+    "Email Password Reset Link": "Надіслати посилання",
+    "Forgot your password?": "Забули пароль?",
+    "Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.": "Забули пароль? Вкажіть свою електронну адресу, і ми надішлемо посилання, за яким можна задати новий.",
+    "Log Out": "Вийти",
+    "Log in": "Увійти",
+    "Password": "Пароль",
+    "Remember me": "Запам’ятати мене",
+    "Resend Verification Email": "Надіслати лист ще раз",
+    "Reset Password": "Змінити пароль",
+    "Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn't receive the email, we will gladly send you another.": "Підтвердьте свою електронну адресу за посиланням, яке ми щойно надіслали. Якщо лист не надійшов, ми надішлемо ще один.",
+    "This is a secure area of the application. Please confirm your password before continuing.": "Це захищений розділ. Щоб продовжити, підтвердьте пароль."
+}

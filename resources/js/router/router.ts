@@ -4,8 +4,16 @@ import {newsRoutes} from "@/modules/news/routes";
 import {galleryRoutes} from "@/modules/gallery/routes";
 import {contactRoutes} from "@/modules/contact/routes";
 import {infoPageRoutes} from "@/modules/infoPage/routes";
+import {setPageTitle} from "@/modules/app/utils";
 import {motionDuration, PAGE_LEAVE_DURATION} from "@/modules/app/composables/useGsap";
 import {scrollToTop} from "@/modules/app/composables/useScrollTo";
+
+declare module 'vue-router' {
+    interface RouteMeta {
+        // Назва сторінки для вкладки браузера; немає — сторінка задає її сама
+        title?: string
+    }
+}
 
 const routes: RouteRecordRaw[] = [
     ...appRoutes,
@@ -39,5 +47,7 @@ const router = createRouter({
         return false;
     }
 });
+
+router.afterEach((to) => setPageTitle(to.meta.title));
 
 export default router;

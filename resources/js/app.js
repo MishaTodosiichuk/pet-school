@@ -12,6 +12,9 @@ import '@fontsource/instrument-sans/600.css'
 // 700 — для заголовків (font-weight: bold), інакше браузер малює штучне напівжирне
 import '@fontsource/instrument-sans/700.css'
 
+// Вигляд тексту з редактора (клас rich-text)
+import '@scss/rich-text.scss'
+
 import router from "./router/router";
 
 import App from './App.vue'

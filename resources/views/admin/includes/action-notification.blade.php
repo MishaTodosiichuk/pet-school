@@ -17,3 +17,8 @@
         </div>
     </div>
 @endif
+
+{{-- Відмова відновити запис зі списку «Видалені» --}}
+@error('restore')
+    <div class="alert alert-danger" role="alert">{{ $message }}</div>
+@enderror

@@ -10,7 +10,6 @@ export const useContactStore = defineStore('contact', {
     state: () => ({
         contact: null as ContactType | null,
         errors: {} as Record<string, string[]>,
-        isSubmitting: false
     }),
 
     getters: {},
@@ -25,7 +24,6 @@ export const useContactStore = defineStore('contact', {
         },
         // Не через useRequest: сторінці потрібні помилки валідації (422) з відповіді
         async sendFeedback(formData: FeedbackFormType) {
-            this.isSubmitting = true;
             this.errors = {};
             try {
                 await wrap(() => apiContact.sendFeedback(formData));
@@ -36,8 +34,6 @@ export const useContactStore = defineStore('contact', {
                 }
                 console.error('Помилка відправки', error);
                 return false;
-            } finally {
-                this.isSubmitting = false;
             }
         }
     }

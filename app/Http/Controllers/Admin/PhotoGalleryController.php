@@ -30,8 +30,9 @@ class PhotoGalleryController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs('index');
-        $gallery = $this->photoGalleryService->index($request->validated('query'));
-        $tableConfig = $this->integrateManagerPhotoGallery->getTableConfig();
+        $trashed = $request->boolean('trashed');
+        $gallery = $this->photoGalleryService->index($request->validated('query'), onlyTrashed: $trashed);
+        $tableConfig = $this->integrateManagerPhotoGallery->getTableConfig($trashed);
 
         return view('admin.pages.gallery.index', compact('gallery', 'tableConfig', 'breadcrumbs'));
     }
@@ -109,5 +110,13 @@ class PhotoGalleryController extends Controller
 
         return redirect()->route('admin.gallery.index')
             ->with('success', 'Галерею успішно оновлено!');
+    }
+
+    public function restore(PhotoGallery $gallery)
+    {
+        $this->photoGalleryService->restore($gallery);
+
+        return redirect()->route('admin.gallery.index')
+            ->with('success', 'Галерею успішно відновлено!');
     }
 }

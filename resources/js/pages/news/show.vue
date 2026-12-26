@@ -8,7 +8,7 @@ import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
 import {BaseSection, BaseLine, FaIcon} from "@/modules/app/components";
 import {gsap, isReducedMotion, sanitizeHtml} from "@/modules/app/composables";
-import {showNotFound} from "@/modules/app/utils";
+import {setPageTitle, showNotFound} from "@/modules/app/utils";
 import {imageSrcset} from "@/modules/image/composables";
 
 const route = useRoute()
@@ -37,6 +37,11 @@ watch(skeletonRef, (el) => {
 
 onBeforeUnmount(() => {
     shimmerTween?.kill()
+})
+
+// watch, а не код після запиту: зупиняється разом з компонентом, тож запізніла відповідь не змінить заголовок іншої сторінки
+watch(singleNews, (news) => {
+    if (news) setPageTitle(news.title)
 })
 
 const slug = route.params.slug as string
@@ -90,7 +95,7 @@ onMounted(async () => {
 
             <BaseLine />
 
-            <BaseSection>
+            <BaseSection v-if="singleNews.image">
                 <div class="news-page__image">
                     <!-- WebP-копія замість оригіналу (до 2 МБ): блок не ширший за 600px. Свідомий компроміс ваги й
                          різкості: широке фото при висоті 450px і object-fit: cover займає понад 600px, і на екрані 2x
@@ -106,20 +111,22 @@ onMounted(async () => {
                 </div>
             </BaseSection>
 
-            <BaseLine />
+            <BaseLine v-if="singleNews.image"/>
 
             <BaseSection>
-                <div class="news-page__description" v-html="sanitizeHtml(singleNews?.description)"></div>
+                <div class="news-page__description rich-text" v-html="sanitizeHtml(singleNews?.description)"></div>
             </BaseSection>
 
-            <BaseLine />
+            <template v-if="singleNews.images.length">
+                <BaseLine />
 
-            <BaseSection>
-                <h2 class="heading-line">Всі фотографії</h2>
-            </BaseSection>
-            <BaseSection>
-                <GridImages :images="singleNews?.images"/>
-            </BaseSection>
+                <BaseSection>
+                    <h2 class="heading-line">Всі фотографії</h2>
+                </BaseSection>
+                <BaseSection>
+                    <GridImages :images="singleNews.images"/>
+                </BaseSection>
+            </template>
         </div>
 
         <!-- Після збою сторінка має заголовок, а не лише повідомлення. Для 404 — скелетон, поки вантажиться сторінка

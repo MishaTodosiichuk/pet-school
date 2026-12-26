@@ -23,6 +23,10 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     Route::patch('page/{page}/restore', [PageController::class, 'restore'])->name('page.restore')->withTrashed();
 
+    Route::patch('menus/{menu}/restore', [MenuController::class, 'restore'])->name('menus.restore')->withTrashed();
+
+    Route::patch('gallery/{gallery}/restore', [PhotoGalleryController::class, 'restore'])->name('gallery.restore')->withTrashed();
+
     Route::resource('menus', MenuController::class)->except('show');
 
     Route::resource('news', NewsController::class)->except('show');

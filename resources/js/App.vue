@@ -193,10 +193,6 @@ p {
     &--error {
         color: $color-error;
     }
-
-    &--info {
-        color: $color-primary;
-    }
 }
 
 .mob {

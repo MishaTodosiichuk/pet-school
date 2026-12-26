@@ -2,7 +2,18 @@ $.ajaxSetup({
     headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}
 });
 
+function showWarning(title, body) {
+    $(document).Toasts('create', {
+        class: 'bg-warning',
+        title: title,
+        body: body,
+        autohide: true,
+        delay: 5000
+    });
+}
+
 // Налаштування редактора: і для полів сторінки, і для доданих кнопкою «+» динамічних блоків.
+// Рішення замовника: у редактор додають лише текст і посилання на відео, фото — ні (CLAUDE.md, «Редактор Summernote»).
 const SUMMERNOTE_OPTIONS = {
     height: 300,
     lang: 'uk-UA',
@@ -16,16 +27,15 @@ const SUMMERNOTE_OPTIONS = {
         ['view', ['fullscreen', 'codeview', 'help']]
     ],
     callbacks: {
-        // Зображень у тексті немає: без цього обробника Summernote вставляє перетягнутий чи вставлений з буфера
-        // файл як base64 прямо в HTML. Для зображень є окремі поля форми — про це й повідомляємо адміна
+        // Без цього обробника Summernote вставляє перетягнутий чи вставлений з буфера файл як base64 прямо в HTML
         onImageUpload: function () {
-            $(document).Toasts('create', {
-                class: 'bg-warning',
-                title: 'Зображення не додано',
-                body: 'У текст зображення не вставляються. Додайте їх у поле зображень форми.',
-                autohide: true,
-                delay: 5000
-            });
+            const hasImagesField = $('.preview-trigger').length > 0;
+
+            showWarning(
+                'Зображення не додано',
+                'У редактор можна додати лише текст і посилання на відео.'
+                    + (hasImagesField ? ' Для фото є поле «Галерея» в цій формі.' : '')
+            );
         }
     }
 };
@@ -87,6 +97,20 @@ $(document).on('click', '.existing-image .img-preview-remove', function () {
 // Прев'ю обраних, але ще не завантажених зображень. Список прев'ю завжди відповідає файлам в input:
 // новий вибір замінює прев'ю, а «×» прибирає файл і з input, тож він не завантажиться.
 $(document).on('change', '.preview-trigger', function () {
+    const maxFiles = Number($(this).data('max-files'));
+
+    if (this.files.length > maxFiles) {
+        showWarning('Забагато файлів', `За один раз можна додати не більше ніж ${maxFiles}. Лишилися перші ${maxFiles}.`);
+
+        const transfer = new DataTransfer();
+        Array.from(this.files).slice(0, maxFiles).forEach(file => transfer.items.add(file));
+        this.files = transfer.files;
+        // Повторна подія оновить і підпис поля (bs-custom-file-input), і прев'ю
+        this.dispatchEvent(new Event('change', {bubbles: true}));
+
+        return;
+    }
+
     renderNewImagePreviews(this);
 });
 
@@ -129,7 +153,7 @@ function renderNewImagePreviews(input) {
     });
 }
 
-// Динамічні блоки інформаційної сторінки: додавання з шаблону, видалення (крім останнього) і перенумерація.
+// Динамічні блоки інформаційної сторінки: додавання з шаблону, видалення і перенумерація.
 function initPageBlocks() {
     const wrapper = document.getElementById('page-blocks-wrapper');
     const addButton = document.getElementById('add-page-block');
@@ -167,7 +191,7 @@ function initPageBlocks() {
     wrapper.addEventListener('click', function (event) {
         const removeButton = event.target.closest('.remove-page-block');
 
-        if (!removeButton || wrapper.querySelectorAll('.page-block-item').length <= 1) {
+        if (!removeButton) {
             return;
         }
 

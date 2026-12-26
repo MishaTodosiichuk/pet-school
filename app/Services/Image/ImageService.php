@@ -46,57 +46,56 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     public function getRandomImages(int $limit = 10): Collection
     {
-        return ImageData::collect($this->imageRepository->random($limit), Collection::class);
+        return ImageData::collect($this->imageRepository->randomPublished($limit), Collection::class);
     }
 
     public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads): void
     {
         $previousIds = $this->imageRepository->idsOfOwner($owner);
-        $storedPaths = [];
 
         // Тека за uuid власника: публічний URL зображення не розкриває його id.
         $directory = "uploads/{$owner->getTable()}/{$owner->uuid}";
 
-        try {
-            // Власна транзакція (у транзакції викликача — savepoint): записи зображень відкочуються разом з файлами,
-            // навіть якщо викликач транзакцію не відкрив
-            DB::transaction(function () use ($owner, $keptImageIds, $uploads, $previousIds, $directory, &$storedPaths): void {
-                $uploadedIds = [];
+        // Власна транзакція (у транзакції викликача — savepoint): записи зображень відкочуються разом з файлами,
+        // навіть якщо викликач транзакцію не відкрив
+        DB::transaction(function () use ($owner, $keptImageIds, $uploads, $previousIds, $directory): void {
+            $storedPaths = [];
+            $uploadedIds = [];
 
-                foreach ($uploads as $file) {
-                    // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
-                    // x.html інакше ліг би як .html і відкривався б на домені сайту.
-                    $path = "{$directory}/".Str::uuid().'.'.$file->extension();
-
-                    // Шляхи реєструються до запису: файл, записаний перед збоєм, теж буде прибрано
-                    array_push($storedPaths, $path, ...$this->thumbPaths($path));
-
-                    Storage::disk('public')->putFileAs($directory, $file, basename($path));
-
-                    $thumb = $this->storeThumb($path);
-
-                    $uploadedIds[] = $this->imageRepository->create([
-                        'url' => Storage::url($path),
-                        'alt' => $owner->title ?? basename($path),
-                        'disk' => 'public',
-                        'size' => $file->getSize(),
-                        'mime_type' => $file->getMimeType(),
-                        ...$thumb,
-                    ])->id;
-                }
-
-                $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
-
-                $this->imageRepository->syncToOwner($owner, $imageIds);
-
-                $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+            // Файли не мають лишитися на диску без запису: прибираються і після збою тут, і коли згодом відкочується
+            // транзакція викликача
+            DB::afterRollBack(function () use (&$storedPaths): void {
+                Storage::disk('public')->delete($storedPaths);
             });
-        } catch (Throwable $exception) {
-            // Записи вже відкотила транзакція: файли цього виклику не мають лишитися на диску без запису
-            Storage::disk('public')->delete($storedPaths);
 
-            throw $exception;
-        }
+            foreach ($uploads as $file) {
+                // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
+                // x.html інакше ліг би як .html і відкривався б на домені сайту.
+                $path = "{$directory}/".Str::uuid().'.'.$file->extension();
+
+                // Шляхи реєструються до запису: файл, записаний перед збоєм, теж буде прибрано
+                array_push($storedPaths, $path, ...$this->thumbPaths($path));
+
+                Storage::disk('public')->putFileAs($directory, $file, basename($path));
+
+                $thumb = $this->storeThumb($path);
+
+                $uploadedIds[] = $this->imageRepository->create([
+                    'url' => Storage::url($path),
+                    'alt' => $owner->title ?? basename($path),
+                    'disk' => 'public',
+                    'size' => $file->getSize(),
+                    'mime_type' => $file->getMimeType(),
+                    ...$thumb,
+                ])->id;
+            }
+
+            $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
+
+            $this->imageRepository->syncToOwner($owner, $imageIds);
+
+            $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+        });
     }
 
     public function optimizeStoredImages(bool $retryFailed = false): int

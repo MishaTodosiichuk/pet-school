@@ -32,4 +32,9 @@ class Image extends Model
     {
         return $this->belongsToMany(News::class, 'image_news');
     }
+
+    public function photoGalleries(): BelongsToMany
+    {
+        return $this->belongsToMany(PhotoGallery::class, 'photo_galleries_image');
+    }
 }

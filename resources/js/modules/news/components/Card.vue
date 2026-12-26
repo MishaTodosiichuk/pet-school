@@ -14,15 +14,15 @@ withDefaults(defineProps<{
 
 <template>
     <RouterLink v-if="news" class="news-item" :to="{ name: 'news-show', params: { slug: news.slug } }">
-        <div class="news-item__image">
+        <div v-if="news.image" class="news-item__image">
             <img
                 loading="lazy"
-                :src="news?.image?.thumbUrl ?? news?.image?.url"
-                :srcset="imageSrcset(news?.image)"
+                :src="news.image.thumbUrl ?? news.image.url"
+                :srcset="imageSrcset(news.image)"
                 sizes="(max-width: 640px) 100vw, 281px"
-                :alt="news?.image?.alt ?? undefined"
-                :width="news?.image?.width ?? undefined"
-                :height="news?.image?.height ?? undefined">
+                :alt="news.image.alt ?? undefined"
+                :width="news.image.width ?? undefined"
+                :height="news.image.height ?? undefined">
         </div>
 
         <div class="news-item__info">

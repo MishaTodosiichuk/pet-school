@@ -30,6 +30,7 @@ class StoreRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:150', 'min:3'],
             'blocks' => ['nullable', 'array'],
+            'blocks.*' => ['array'],
             'blocks.*.title' => ['nullable', 'string', 'max:255'],
             // Обмеження тексту — у withValidator(): лише для нових і змінених блоків
             'blocks.*.text' => ['nullable', 'string'],
@@ -57,7 +58,8 @@ class StoreRequest extends FormRequest
         $validator->sometimes(
             'blocks.*.text',
             ['max:20000', 'not_regex:/<img\\b/i'],
-            fn (Fluent $input, Fluent $block) => $this->blockTextChanged($block),
+            // Блок, який не є масивом, приходить сюди як є: його відхиляє правило blocks.*
+            fn (Fluent $input, mixed $block) => $block instanceof Fluent && $this->blockTextChanged($block),
         );
     }
 
@@ -72,7 +74,7 @@ class StoreRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'blocks.*.text.not_regex' => 'Текст блоку не може містити зображень.',
+            'blocks.*.text.not_regex' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.',
             'blocks.*.text.max' => 'Текст блоку не може бути довшим за :max символів.',
         ];
     }

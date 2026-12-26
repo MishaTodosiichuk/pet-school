@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 import {PageBlockType} from "@/modules/infoPage/types";
 import {sanitizeHtml} from "@/modules/app/composables";
+import {EmptyState} from "@/modules/app/components";
 import BlockDocument from "./BlockDocument.vue";
 
 const props = defineProps<{
@@ -36,7 +37,7 @@ const singleBlock = computed(() => {
 
                 <div
                     v-if="singleBlock.text"
-                    class="description"
+                    class="description rich-text"
                     v-html="sanitizeHtml(singleBlock.text)"
                 />
 
@@ -50,21 +51,14 @@ const singleBlock = computed(() => {
         </template>
 
         <template v-else>
-            <div class="unfounded-block">
-                <div class="unfounded-content">
-                    <p>
-                        Нам шкода, даних для даної сторінки не знайдено :(
-                    </p>
-
-                    <span>
-                        Спробуйте звʼязатися з адміністрацією
-                    </span>
-
-                    <RouterLink to="/contacts" class="el-button el-button--warning button-contacts">
-                        Перейти на сторінку контактів
-                    </RouterLink>
-                </div>
-            </div>
+            <EmptyState
+                title="Нам шкода, даних для даної сторінки не знайдено :("
+                text="Спробуйте звʼязатися з адміністрацією"
+            >
+                <RouterLink to="/contacts" class="el-button el-button--warning !h-12 w-full max-w-[363px]">
+                    Перейти на сторінку контактів
+                </RouterLink>
+            </EmptyState>
         </template>
     </div>
 </template>
@@ -97,116 +91,6 @@ const singleBlock = computed(() => {
         margin-bottom: $space-6;
         font-size: $font-size-md;
         color: $color-gray-700;
-        line-height: 1.6;
-
-        overflow-wrap: break-word;
-        word-break: break-word;
-
-        :deep(span) {
-            overflow-wrap: break-word;
-            word-break: break-word;
-        }
-
-        :deep(p) {
-            margin-bottom: $space-3;
-
-            &:last-child {
-                margin-bottom: 0;
-            }
-        }
-
-        :deep(br) {
-            display: block;
-            content: "";
-            margin-top: $space-1;
-        }
-
-        :deep(ul) {
-            list-style-type: disc;
-            margin-left: $space-5;
-            margin-bottom: $space-4;
-            padding-left: $space-2;
-
-            li {
-                margin-bottom: $space-2;
-            }
-        }
-
-        :deep(ol) {
-            list-style-type: decimal;
-            margin-left: $space-5;
-            margin-bottom: $space-4;
-            padding-left: $space-2;
-
-            li {
-                margin-bottom: $space-2;
-            }
-        }
-
-        :deep(table) {
-            width: 100%;
-            border-collapse: collapse;
-            margin: $space-4 0;
-            font-size: $font-size-sm;
-            background: $color-white;
-            border-radius: 4px;
-            overflow: hidden;
-
-            th, td {
-                border: 1px solid $color-gray-300;
-                padding: $space-3 $space-4;
-                text-align: left;
-                vertical-align: middle;
-            }
-
-            th {
-                background-color: $color-gray-100;
-                font-weight: 600;
-                color: $color-gray-700;
-            }
-
-            tr:nth-child(even) {
-                background-color: #fcfcfd;
-            }
-
-            tr:hover {
-                background-color: #f8fafc;
-            }
-        }
-    }
-}
-
-.unfounded-block {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 300px;
-    text-align: center;
-
-    .unfounded-content {
-        display: flex;
-        flex-direction: column;
-        gap: $space-4;
-    }
-
-    p {
-        font-size: $font-size-xl;
-        font-weight: 600;
-        color: $color-gray-500;
-    }
-
-    span {
-        font-size: $font-size-md;
-        color: $color-gray-400;
-    }
-
-    // Темний текст дає глобальний .el-button--warning (App.vue)
-    .button-contacts {
-        width: 100%;
-        max-width: 363px;
-        height: 48px;
-        margin: 0 auto;
-        text-decoration: none;
     }
 }
 </style>

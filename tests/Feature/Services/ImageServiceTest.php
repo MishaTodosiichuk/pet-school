@@ -11,8 +11,10 @@ use App\Services\Image\ImageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 use Throwable;
 
@@ -123,7 +125,7 @@ class ImageServiceTest extends TestCase
 
     public function test_random_images_are_data_objects(): void
     {
-        Image::factory()->count(12)->create();
+        News::factory()->create(['publish' => true])->images()->attach(Image::factory()->count(12)->create());
 
         $images = $this->imageService->getRandomImages();
 
@@ -448,5 +450,24 @@ class ImageServiceTest extends TestCase
         $this->artisan('images:optimize')
             ->expectsOutput('Оброблено зображень: 1')
             ->assertSuccessful();
+    }
+
+    public function test_uploaded_files_are_removed_when_callers_transaction_fails_after_sync(): void
+    {
+        Storage::fake('public');
+        $news = News::factory()->create();
+
+        try {
+            DB::transaction(function () use ($news): void {
+                $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('ok.jpg')]);
+                $this->assertCount(3, Storage::disk('public')->allFiles());
+
+                throw new RuntimeException('Збій після збереження зображень');
+            });
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertDatabaseCount('images', 0);
     }
 }

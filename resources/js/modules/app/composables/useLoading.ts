@@ -18,11 +18,6 @@ export const useLoading = () => {
         }
     }
 
-    const resetLoading = () => {
-        counter = 0
-        activeLoading.value = false
-    }
-
     const wrap = async <T>(fn: () => Promise<T>): Promise<T> => {
         await showLoading()
         try {
@@ -36,7 +31,6 @@ export const useLoading = () => {
         activeLoading,
         showLoading,
         hideLoading,
-        resetLoading,
         wrap
     }
 }

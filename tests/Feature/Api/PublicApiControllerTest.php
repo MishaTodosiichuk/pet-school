@@ -103,7 +103,7 @@ class PublicApiControllerTest extends TestCase
 
         $filterData = [
             'start-date' => now()->subDays(2)->format('Y-m-d'),
-            'end-date' => now()->format('Y-m-d'),
+            'end-date' => now('Europe/Kyiv')->format('Y-m-d'),
         ];
 
         $responseWithFilter = $this->getJson(route('get.index.news', $filterData));
@@ -254,7 +254,7 @@ class PublicApiControllerTest extends TestCase
 
     public function test_get_random_images_returns_ten_distinct_images(): void
     {
-        Image::factory()->count(12)->create();
+        PhotoGallery::factory()->create(['publish' => true])->images()->attach(Image::factory()->count(12)->create());
 
         $response = $this->getJson(route('get-random-images'));
 
@@ -367,8 +367,8 @@ class PublicApiControllerTest extends TestCase
             'page' => [
                 'title' => 'Статут',
                 'blocks' => [
-                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::url('page-blocks/statut.pdf'), 'published' => $first->created_at->format('d.m.Y H:i')],
-                    ['uuid' => $second->uuid, 'title' => 'Другий', 'text' => $second->text, 'filePath' => null, 'published' => $second->created_at->format('d.m.Y H:i')],
+                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::url('page-blocks/statut.pdf'), 'published' => $first->created_at->timezone('Europe/Kyiv')->format('d.m.Y H:i')],
+                    ['uuid' => $second->uuid, 'title' => 'Другий', 'text' => $second->text, 'filePath' => null, 'published' => $second->created_at->timezone('Europe/Kyiv')->format('d.m.Y H:i')],
                 ],
             ],
         ]);
@@ -483,5 +483,45 @@ class PublicApiControllerTest extends TestCase
         } finally {
             unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
         }
+    }
+
+    public function test_random_images_skip_photos_of_unpublished_and_deleted_records(): void
+    {
+        $published = Image::factory()->create();
+        $hidden = Image::factory()->count(4)->create();
+
+        News::factory()->create(['publish' => true])->images()->attach($published);
+        News::factory()->create(['publish' => false])->images()->attach($hidden[0]);
+        $deleted = News::factory()->create(['publish' => true]);
+        $deleted->images()->attach($hidden[1]);
+        $deleted->delete();
+        PhotoGallery::factory()->create(['publish' => false])->images()->attach($hidden[2]);
+        // $hidden[3] не прив'язане ні до чого
+
+        $this->getJson(route('get-random-images'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.url', $published->url);
+    }
+
+    public function test_news_dates_and_period_filter_use_school_time(): void
+    {
+        // 22:30 UTC 4 травня — це 01:30 5 травня в Києві
+        $this->createNewsWithRelations(['title' => 'Нічна', 'slug' => 'nichna', 'created_at' => '2026-05-04 22:30:00']);
+
+        $this->getJson(route('get.index.news', ['start-date' => '2026-05-05', 'end-date' => '2026-05-05']))
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.published', '05.05.2026 01:30');
+
+        $this->getJson(route('get.index.news', ['start-date' => '2026-05-04', 'end-date' => '2026-05-04']))
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_news_excerpt_does_not_add_spaces_inside_words_and_before_punctuation(): void
+    {
+        $this->createNewsWithRelations(['description' => '<p><b>Завтра</b>, 5 травня, <a href="#">збори</a>.</p><p>П<b>р</b>ивіт<br>усім</p>']);
+
+        $this->getJson(route('get.index.news'))
+            ->assertJsonPath('data.0.excerpt', 'Завтра, 5 травня, збори. Привіт усім');
     }
 }

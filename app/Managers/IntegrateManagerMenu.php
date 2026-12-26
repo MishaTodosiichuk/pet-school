@@ -83,6 +83,11 @@ class IntegrateManagerMenu extends BaseIntegrateManager
         ];
     }
 
+    protected function getDeleteConfirmation(): string
+    {
+        return 'Видалити пункт меню? Разом із ним видаляться його дочірні пункти.';
+    }
+
     public function getDynamicFields(?Data $model = null): array
     {
         return [];

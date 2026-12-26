@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Concerns;
 
 use App\Repositories\Concerns\ChecksSlugUniqueness;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Бізнес-правило модулів зі слагом (меню, новини): порожній slug будується з назви й робиться унікальним
@@ -45,6 +49,26 @@ trait GeneratesSlugFromTitle
         $attributes['slug'] = $slug;
 
         return $attributes;
+    }
+
+    /**
+     * Зберігає запис однією транзакцією. Якщо між перевіркою slug і записом його встиг зайняти інший запит, адмін
+     * отримує помилку поля форми, а не 500: повторне збереження згенерує наступний вільний slug.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $save
+     * @return TResult
+     */
+    protected function savingUniqueSlug(Closure $save): mixed
+    {
+        try {
+            return DB::transaction($save);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'slug' => 'Цей слаг щойно зайняв інший запис. Збережіть ще раз або вкажіть інший слаг.',
+            ]);
+        }
     }
 
     /**

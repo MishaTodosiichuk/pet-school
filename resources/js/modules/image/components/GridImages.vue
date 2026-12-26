@@ -29,6 +29,7 @@ useReveal(gridRef, '.image-item', () => props.images);
             @click="activeIndex = index"
         >
             <img
+                loading="lazy"
                 :src="image.thumbUrl ?? image.url"
                 :srcset="imageSrcset(image)"
                 sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 220px"

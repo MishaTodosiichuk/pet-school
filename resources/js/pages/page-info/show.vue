@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {storeToRefs} from "pinia";
-import {computed, ref} from "vue";
+import {computed, ref, watch} from "vue";
 import {usePageStore} from "@/modules/infoPage/stores/pageStore";
 import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
 import {BaseLine, BaseSection} from "@/modules/app/components";
 import {useReveal} from "@/modules/app/composables";
-import {showNotFound} from "@/modules/app/utils";
+import {setPageTitle, showNotFound} from "@/modules/app/utils";
 
 const pageStore = usePageStore();
 const route = useRoute();
@@ -39,6 +39,11 @@ const fetchPageData = async (currentSlug: string) => {
         await showNotFound(router, route);
     }
 };
+
+// watch зупиняється разом з компонентом: запізніла відповідь не змінить заголовок іншої сторінки
+watch(pageInfo, (info) => {
+    if (info) setPageTitle(info.title);
+});
 
 useReveal(blocksRef, '.page-block-card', () => blocks.value);
 

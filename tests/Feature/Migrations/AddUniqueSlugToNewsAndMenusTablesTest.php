@@ -31,8 +31,8 @@ class AddUniqueSlugToNewsAndMenusTablesTest extends TestCase
         $third = Menu::factory()->create(['slug' => 'dokumenty']);
         // Суфікс -2 уже зайнятий видаленим пунктом: дублікат отримує наступний вільний
         Menu::factory()->create(['slug' => 'dokumenty-2'])->delete();
-        $firstNews = News::factory()->create(['slug' => 'novyna']);
-        $secondNews = News::factory()->create(['slug' => 'novyna']);
+        $firstNews = News::factory()->create(['slug' => 'novyna', 'publish' => true]);
+        $secondNews = News::factory()->create(['slug' => 'novyna', 'publish' => true]);
 
         $migration->up();
 
@@ -72,5 +72,22 @@ class AddUniqueSlugToNewsAndMenusTablesTest extends TestCase
         $this->expectException(QueryException::class);
 
         News::factory()->create(['slug' => 'novyna']);
+    }
+
+    public function test_up_keeps_slug_for_the_record_the_site_actually_shows(): void
+    {
+        $migration = $this->migration();
+        $migration->down();
+
+        $deleted = News::factory()->create(['slug' => 'sviato', 'publish' => true]);
+        $deleted->delete();
+        $draft = News::factory()->create(['slug' => 'sviato', 'publish' => false]);
+        $live = News::factory()->create(['slug' => 'sviato', 'publish' => true]);
+
+        $migration->up();
+
+        $this->assertSame('sviato', $live->fresh()->slug);
+        $this->assertSame('sviato-2', $draft->fresh()->slug);
+        $this->assertSame('sviato-3', $deleted->fresh()->slug);
     }
 }

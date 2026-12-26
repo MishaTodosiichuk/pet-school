@@ -1,8 +1,19 @@
-@if($mainFields->isNotEmpty())
-    <section class="col-md-8">
+{{--
+    Поля форми, розкладені за колонками (full, main, side; без column — full).
+    $fields — поля з менеджера модуля; $prefix — ім'я блоку в запиті (blocks[0]), лише для динамічних блоків.
+--}}
+@php
+    $columnClasses = ['full' => 'col-12', 'main' => 'col-md-8', 'side' => 'col-md-4'];
+    $fieldsByColumn = collect($fields)->groupBy(fn (array $field) => $field['column'] ?? 'full', preserveKeys: true);
+@endphp
+
+@foreach($columnClasses as $column => $columnClass)
+    @continue(! $fieldsByColumn->has($column))
+
+    <section class="{{ $columnClass }}">
         <div class="card card-primary card-outline">
             <div class="card-body">
-                @foreach($mainFields as $name => $field)
+                @foreach($fieldsByColumn[$column] as $name => $field)
                     @includeIf(
                         "admin.includes.form.fields." . $field['type'],
                         array_merge(
@@ -23,4 +34,4 @@
             </div>
         </div>
     </section>
-@endif
+@endforeach

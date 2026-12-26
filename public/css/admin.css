@@ -64,11 +64,6 @@
     object-fit: cover;
 }
 
-.img-preview-lg {
-    height: 150px;
-    object-fit: cover;
-}
-
 .img-preview-remove {
     top: 5px;
     right: 5px;

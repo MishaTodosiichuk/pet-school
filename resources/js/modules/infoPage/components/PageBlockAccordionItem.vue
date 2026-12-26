@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
             <div
                 v-if="block.text"
                 ref="textRef"
-                class="page-block-card__text"
+                class="page-block-card__text rich-text"
                 :class="{
                     'is-expandable': isExpandable,
                     'is-collapsed': !isOpened && isExpandable
@@ -200,19 +200,8 @@ onBeforeUnmount(() => {
     &__text {
         position: relative;
         font-size: $font-size-md;
-        line-height: 1.6;
         color: $color-gray-700;
         overflow: hidden;
-        overflow-wrap: break-word;
-        word-break: break-word;
-
-        :deep(p) {
-            margin-bottom: $space-2;
-
-            &:last-child {
-                margin-bottom: 0;
-            }
-        }
 
         &.is-collapsed::after {
             content: '';

@@ -12,6 +12,13 @@ const schoolTimeFormat = new Intl.DateTimeFormat('uk-UA', {
     hourCycle: 'h23',
 })
 
+const schoolWeekdayFormat = new Intl.DateTimeFormat('en-US', {timeZone: 'Europe/Kyiv', weekday: 'short'})
+
+// У вихідні уроків немає, тож «поточного уроку» теж
+export const isSchoolDay = (now: Date = new Date()): boolean => {
+    return !['Sat', 'Sun'].includes(schoolWeekdayFormat.format(now))
+}
+
 export const getNowMinutes = (now: Date = new Date()): number => {
     const parts = schoolTimeFormat.formatToParts(now)
     const hours = Number(parts.find(part => part.type === 'hour')?.value)

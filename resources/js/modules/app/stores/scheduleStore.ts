@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { ScheduleType } from "@/modules/app/types"
-import {getNowMinutes, timeToMinutes} from "@/modules/app/composables/useManageTime";
+import {getNowMinutes, isSchoolDay, timeToMinutes} from "@/modules/app/composables/useManageTime";
 
 export const useScheduleStore = defineStore('schedule', () => {
     const schedule = ref<ScheduleType[]>([
@@ -22,6 +22,8 @@ export const useScheduleStore = defineStore('schedule', () => {
 
         activeLesson.value = null
         activeBreak.value = null
+
+        if (!isSchoolDay()) return
 
         for (let i = 0; i < schedule.value.length; i++) {
             const item = schedule.value[i]

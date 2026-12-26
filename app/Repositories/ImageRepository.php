@@ -18,11 +18,20 @@ class ImageRepository extends BaseRepository
     }
 
     /**
+     * Випадкові зображення опублікованих новин і галерей. Фото чернеток і видалених (soft delete) записів на сайт не
+     * потрапляють, хоч самі зображення й лишаються в базі до відновлення запису.
+     *
      * @return Collection<int, Image>
      */
-    public function random(int $limit): Collection
+    public function randomPublished(int $limit): Collection
     {
-        return $this->query()->inRandomOrder()->limit($limit)->get();
+        return $this->query()
+            ->where(fn ($query) => $query
+                ->whereHas('news', fn ($news) => $news->published())
+                ->orWhereHas('photoGalleries', fn ($galleries) => $galleries->published()))
+            ->inRandomOrder()
+            ->limit($limit)
+            ->get();
     }
 
     /**

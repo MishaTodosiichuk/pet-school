@@ -4,7 +4,8 @@ export const newsRoutes: RouteRecordRaw[] = [
     {
         path: '/news',
         name: 'news',
-        component: () => import('@/pages/news/index.vue')
+        component: () => import('@/pages/news/index.vue'),
+        meta: {title: 'Новини'},
     },
     {
         path: '/news/:slug',

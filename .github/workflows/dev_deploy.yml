@@ -3,6 +3,12 @@ on:
   push:
     branches:
       - main
+
+# Два швидкі push не деплоять на один сервер водночас: наступний чекає, поки завершиться поточний
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
 jobs:
   # Перевірки перед деплоєм: якщо хоч одна впаде, deploy не запуститься і сервер лишиться на попередній версії
   test:
@@ -71,6 +77,7 @@ jobs:
           echo "APP_NAME='${{ vars.DEV__APP_NAME }}'" >> .env
           echo "APP_ENV=${{ vars.DEV__APP_ENV }}" >> .env
           echo "APP_KEY=${{ secrets.DEV__APP_KEY }}" >> .env
+          echo "APP_LOCALE=uk" >> .env
           echo "APP_URL=${{ vars.DEV__APP_URL }}" >> .env
           echo "APP_DEBUG=${{ vars.DEV__APP_DEBUG }}" >> .env
           echo "DB_CONNECTION=mysql" >> .env
@@ -101,7 +108,7 @@ jobs:
           script: "cd ${{ vars.DEV__REMOTE_PATH }} && (/usr/bin/php8.4 artisan down) || true"
 
       - name: rsync deploy
-        uses: burnett01/rsync-deployments@5.2
+        uses: burnett01/rsync-deployments@0dc935cdecc5f5e571865e60d2a6cdc673704823 # 5.2: закріплено комітом, дія отримує SSH-ключ
         # vendor/ не передається й не видаляється: у цій джобі його немає, тож --delete стирав би залежності сервера
         # до composer install (довший простій, а при збої composer сайт без vendor). node_modules/ на сервері не потрібен.
         with:
@@ -113,7 +120,7 @@ jobs:
           remote_path: ${{ vars.DEV__REMOTE_PATH }}
 
       - name: storage rsync deploy
-        uses: burnett01/rsync-deployments@5.2
+        uses: burnett01/rsync-deployments@0dc935cdecc5f5e571865e60d2a6cdc673704823 # 5.2: закріплено комітом, дія отримує SSH-ключ
         with:
           switches: -avzr
           path: ./storage/.

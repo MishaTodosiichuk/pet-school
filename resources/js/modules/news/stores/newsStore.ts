@@ -6,9 +6,13 @@ import type {LoadErrorType} from "@/modules/app/types";
 import {apiNews} from "@/modules/news/api";
 import {useRequest} from "@/modules/app/composables";
 
+// Номер останнього запиту списку: відповідь старішого, яка прийшла пізніше, не перезаписує новішу
+let lastListRequest = 0
+
 export const useNewsStore = defineStore('news', {
     state: () => ({
         news: [] as NewsType[],
+        newsError: null as LoadErrorType | null,
         singleNews: null as ItemShowType | null,
         singleNewsError: null as LoadErrorType | null,
         filters: {
@@ -26,15 +30,24 @@ export const useNewsStore = defineStore('news', {
                 this.filters.dates = dates
             }
 
+            const request = ++lastListRequest
+            let requestError: LoadErrorType | null = null
+
             this.isLoading = true
 
             const data = await useRequest(apiNews.getNews({
                 page,
                 startDate: this.filters.dates?.[0],
                 endDate: this.filters.dates?.[1],
-            }), 'Помилка завантаження списку новин:')
+            }), 'Помилка завантаження списку новин:', (error) => {
+                requestError = error
+            })
 
             await applyAfter
+
+            if (request !== lastListRequest) return
+
+            this.newsError = requestError
 
             if (data) {
                 this.news = append

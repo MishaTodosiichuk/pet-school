@@ -87,10 +87,18 @@ class MenuRepository extends BaseRepository
     }
 
     /**
-     * Дочірні в кошику теж рахуються: їх можна відновити, і тоді вони опинились би на третьому рівні.
+     * Лише не видалені дочірні: рівень видаленого перевіряється під час його відновлення ({@see isRoot()}).
      */
     public function hasChildren(int $id): bool
     {
-        return $this->query()->withTrashed()->where('parent_id', $id)->exists();
+        return $this->query()->where('parent_id', $id)->exists();
+    }
+
+    /**
+     * Чи є невидалений пункт верхнього рівня з таким id.
+     */
+    public function isRoot(int $id): bool
+    {
+        return $this->query()->whereKey($id)->whereNull('parent_id')->exists();
     }
 }

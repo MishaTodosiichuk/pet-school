@@ -6,7 +6,6 @@ import {apiImage} from "@/modules/image/api";
 
 export const useImageStore = defineStore('image', {
     state: () => ({
-        images: [] as ImageType[],
         randomImages: [] as ImageType[],
     }),
 

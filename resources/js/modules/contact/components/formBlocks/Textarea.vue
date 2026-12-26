@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from "vue"
+import FormGroup from "./FormGroup.vue"
 
 const model = defineModel<string>({default: ''})
 
@@ -15,94 +16,54 @@ const countChar = computed(() => model.value.length)
 </script>
 
 <template>
-    <div class="form-group" :class="{ 'has-error': errors.length }">
-        <label for="message">Текст повідомлення <span>*</span></label>
+    <FormGroup id="message" label="Текст повідомлення" :is-required="true" :errors="errors">
+        <template #default="{errorsId, isInvalid}">
+            <div class="textarea-wrapper">
+                <textarea
+                    id="message"
+                    v-model="model"
+                    placeholder="Ваше повідомлення..."
+                    :maxlength="maxLength"
+                    :aria-invalid="isInvalid"
+                    :aria-describedby="errorsId"
+                ></textarea>
 
-        <div class="textarea-wrapper">
-            <textarea
-                id="message"
-                v-model="model"
-                placeholder="Ваше повідомлення..."
-                :maxlength="maxLength"
-            ></textarea>
-
-            <div
-                class="char-counter"
-                :class="{ 'at-limit': countChar >= maxLength }"
-            >
-                {{ countChar }} / {{ maxLength }}
+                <div
+                    class="char-counter"
+                    :class="{ 'at-limit': countChar >= maxLength }"
+                >
+                    {{ countChar }} / {{ maxLength }}
+                </div>
             </div>
-        </div>
-
-        <span v-for="error in errors" :key="error" class="error-msg">
-            {{ error }}
-        </span>
-    </div>
+        </template>
+    </FormGroup>
 </template>
 
 <style scoped lang="scss">
-.form-group {
+.textarea-wrapper {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: $space-1;
 
-    label {
-        color: $color-gray-700;
-        font-weight: 500;
-
-        span {
-            color: $color-error;
-        }
-    }
-
+    // Рамку й кольори поля задає FormGroup; тут — висота й місце під лічильник
     textarea {
-        padding: $space-3;
-        border: 1px solid $color-gray-300;
-        border-radius: $space-2;
-        font-family: inherit;
-        outline: none;
-        transition: border-color 0.3s;
         min-height: 120px;
-
-        &:focus {
-            border-color: $color-primary;
-        }
+        padding-bottom: $space-8 !important;
     }
 
-    .textarea-wrapper {
-        position: relative;
-        display: flex;
-        flex-direction: column;
+    .char-counter {
+        position: absolute;
+        bottom: $space-2;
+        right: $space-3;
+        font-size: $font-size-sm;
+        font-family: $font-main;
+        color: $color-gray-500;
+        pointer-events: none;
+        transition: color 0.3s ease;
 
-        textarea {
-            padding-bottom: $space-8;
-        }
-
-        .char-counter {
-            position: absolute;
-            bottom: $space-2;
-            right: $space-3;
-            font-size: $font-size-sm;
-            font-family: 'Instrument Sans', sans-serif;
-            color: $color-gray-500;
-            pointer-events: none;
-            transition: color 0.3s ease;
-
-            &.at-limit {
-                color: $color-error;
-                font-weight: 600;
-            }
-        }
-    }
-
-    &.has-error {
-        .textarea-wrapper textarea {
-            border-color: $color-error;
-        }
-
-        .error-msg {
+        &.at-limit {
             color: $color-error;
-            font-size: $font-size-sm;
+            font-weight: 600;
         }
     }
 }

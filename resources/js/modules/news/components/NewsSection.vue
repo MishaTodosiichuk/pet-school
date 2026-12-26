@@ -7,11 +7,13 @@ withDefaults(defineProps<{
     withTitle?: boolean,
     isFiltered?: boolean,
     isLoading?: boolean,
+    isFailed?: boolean,
     news: NewsType[] | null
 }>(), {
     withTitle: true,
     isFiltered: false,
     isLoading: false,
+    isFailed: false,
 })
 </script>
 
@@ -22,6 +24,7 @@ withDefaults(defineProps<{
             :news="news"
             :is-filtered="isFiltered"
             :is-loading="isLoading"
+            :is-failed="isFailed"
             :heading-tag="withTitle ? 'h3' : 'h2'"
         />
         <RouterLink v-if="withTitle" :to="{ name: 'news' }" class="el-button el-button--warning">

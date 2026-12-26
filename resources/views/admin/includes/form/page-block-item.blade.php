@@ -23,15 +23,6 @@
             $blockData[$fieldName] ?? ($block?->{$fieldName} ?? (data_get($savedBlock, $fieldName) ?? ($field['value'] ?? null)))
         );
     }
-
-    $dynamicFullFields = collect($dynamicFields)
-        ->filter(fn($f) => ($f['column'] ?? 'full') === 'full');
-
-    $dynamicMainFields = collect($dynamicFields)
-        ->filter(fn($f) => ($f['column'] ?? 'main') === 'main');
-
-    $dynamicSideFields = collect($dynamicFields)
-        ->filter(fn($f) => ($f['column'] ?? 'side') === 'side');
 @endphp
 
 <div class="page-block-item col-12 border rounded p-3 mb-3" data-index="{{ $index }}">
@@ -46,20 +37,7 @@
     </div>
 
     <div class="row">
-        @include('admin.includes.form.sections.full', [
-            'fullFields' => $dynamicFullFields,
-            'prefix' => $prefix,
-        ])
-
-        @include('admin.includes.form.sections.main', [
-            'mainFields' => $dynamicMainFields,
-            'prefix' => $prefix,
-        ])
-
-        @include('admin.includes.form.sections.side', [
-            'sideFields' => $dynamicSideFields,
-            'prefix' => $prefix,
-        ])
+        @include('admin.includes.form.sections.columns', ['fields' => $dynamicFields, 'prefix' => $prefix])
     </div>
 
     <input

@@ -54,12 +54,14 @@ class NewsService extends BaseService implements NewsServiceInterface
 
     public function create(Data $data, array $keptImageIds = [], array $uploads = []): NewsData
     {
-        return $this->createWithImages($data, $keptImageIds, $uploads);
+        return $this->savingUniqueSlug(fn (): NewsData => $this->createWithImages($data, $keptImageIds, $uploads));
     }
 
     public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): NewsData
     {
-        return $this->updateWithImages($model, $data, $keptImageIds, $uploads);
+        return $this->savingUniqueSlug(
+            fn (): NewsData => $this->updateWithImages($model, $data, $keptImageIds, $uploads),
+        );
     }
 
     public function getPublishedPage(?string $startDate, ?string $endDate, int $perPage = 10): LengthAwarePaginator
@@ -67,10 +69,18 @@ class NewsService extends BaseService implements NewsServiceInterface
         $hasPeriod = ! empty($startDate) && ! empty($endDate);
 
         return NewsData::collect($this->newsRepository->paginatePublished(
-            $hasPeriod ? Carbon::parse($startDate)->startOfDay() : null,
-            $hasPeriod ? Carbon::parse($endDate)->endOfDay() : null,
+            $hasPeriod ? $this->siteDate($startDate)->startOfDay()->utc() : null,
+            $hasPeriod ? $this->siteDate($endDate)->endOfDay()->utc() : null,
             $perPage,
         ));
+    }
+
+    /**
+     * Дата з фільтра — за часом школи: межі доби рахуються в ньому, а в базі час зберігається в UTC.
+     */
+    private function siteDate(string $date): Carbon
+    {
+        return Carbon::parse($date, config('app.display_timezone'));
     }
 
     public function getPublishedBySlug(string $slug): NewsData

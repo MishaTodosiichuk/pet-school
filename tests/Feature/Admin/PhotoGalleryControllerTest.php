@@ -375,4 +375,30 @@ class PhotoGalleryControllerTest extends TestCase
             'title' => 'Слайдер', 'key' => 'page_gallery', 'redirect_after' => CrudActions::SAVE,
         ])->assertSessionHasErrors('key');
     }
+
+    public function test_deleted_gallery_with_reserved_key_can_be_restored(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['key' => 'main_slider']);
+
+        $this->actingAs($this->admin)->delete(route('admin.gallery.destroy', $gallery));
+
+        $trashed = $this->actingAs($this->admin)->get(route('admin.gallery.index', ['trashed' => 1]));
+        $this->assertSame([$gallery->id], collect($trashed->viewData('gallery')->items())->pluck('id')->all());
+        $trashed->assertSee(route('admin.gallery.restore', $gallery->id), false);
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.restore', $gallery))
+            ->assertRedirect(route('admin.gallery.index'));
+
+        $this->assertNotSoftDeleted($gallery);
+    }
+
+    public function test_guest_cannot_restore_gallery(): void
+    {
+        $gallery = PhotoGallery::factory()->create();
+        $gallery->delete();
+
+        $this->patch(route('admin.gallery.restore', $gallery))->assertRedirect(route('login'));
+
+        $this->assertSoftDeleted($gallery);
+    }
 }

@@ -351,4 +351,27 @@ class PageServiceTest extends TestCase
         $this->assertDatabaseCount('pages', 0);
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
+
+    public function test_blank_new_block_is_not_stored_but_block_with_only_video_is(): void
+    {
+        $page = Page::factory()->create();
+        $video = '<p><iframe src="//www.youtube.com/embed/abc"></iframe></p>';
+
+        $this->saveBlocks($page, [
+            ['title' => null, 'text' => '<p>&nbsp;<br></p>', 'publish' => true, 'sort_order' => 0],
+            ['title' => null, 'text' => $video, 'publish' => true, 'sort_order' => 1],
+        ]);
+
+        $this->assertSame([$video], $page->blocks()->pluck('text')->all());
+    }
+
+    public function test_existing_block_can_be_cleared_without_being_deleted(): void
+    {
+        $page = Page::factory()->create();
+        $block = PageBlock::factory()->create(['page_id' => $page->id]);
+
+        $this->saveBlocks($page, [['id' => $block->id, 'title' => null, 'text' => null, 'publish' => true]]);
+
+        $this->assertNull($block->fresh()->text);
+    }
 }

@@ -13,15 +13,20 @@
 <div class="form-group">
     <label>{{ $field['label'] ?? 'Зображення' }}</label>
 
-    <div class="custom-file mb-3">
+    <div class="custom-file mb-1">
         <input type="file"
                name="{{ $uploadsName }}[]"
                class="custom-file-input preview-trigger"
                multiple
+               data-max-files="{{ $field['maxUploads'] }}"
                accept="image/*"
                data-preview-container="#preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}">
         <label class="custom-file-label">Оберіть нові файли</label>
     </div>
+
+    <small class="text-muted d-block mb-3">
+        JPG, PNG або WebP, кожен до 2 МБ, за один раз не більше ніж {{ $field['maxUploads'] }}. Решту додайте наступним збереженням.
+    </small>
 
     <div id="preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}" class="row">
         @if(isset($field['images']))

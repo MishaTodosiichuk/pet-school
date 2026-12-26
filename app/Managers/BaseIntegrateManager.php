@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Managers;
 
 use App\Http\Controllers\Admin\CrudActions;
+use App\Services\Image\ImageServiceInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Data;
@@ -63,6 +64,8 @@ abstract class BaseIntegrateManager
             'name' => 'images[]',
             'multiple' => true,
             'column' => 'main',
+            // Файли понад max_file_uploads PHP відкидає мовчки, тож форма не дозволяє вибрати більше
+            'maxUploads' => min(ImageServiceInterface::MAX_UPLOADS, (int) ini_get('max_file_uploads')),
             'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
         ];
 
@@ -227,7 +230,16 @@ abstract class BaseIntegrateManager
                 'action' => route("admin.{$module}.index"),
             ],
             'trashed' => $trashed,
+            'deleteConfirmation' => $this->getDeleteConfirmation(),
         ];
+    }
+
+    /**
+     * Запитання перед видаленням запису зі списку.
+     */
+    protected function getDeleteConfirmation(): string
+    {
+        return 'Ви впевнені?';
     }
 
     public function getNavigationConfig(): array

@@ -37,12 +37,12 @@ class MenuService extends BaseService implements MenuServiceInterface
 
     public function create(Data $data): MenuData
     {
-        return parent::create($data);
+        return $this->savingUniqueSlug(fn (): MenuData => parent::create($data));
     }
 
     public function update(Model $model, Data $data): MenuData
     {
-        return parent::update($model, $data);
+        return $this->savingUniqueSlug(fn (): MenuData => parent::update($model, $data));
     }
 
     protected function attributes(Data $data, ?Model $model = null): array
@@ -81,6 +81,11 @@ class MenuService extends BaseService implements MenuServiceInterface
     public function hasChildren(int $menuId): bool
     {
         return $this->menuRepository->hasChildren($menuId);
+    }
+
+    public function canBeRestored(Menu $menu): bool
+    {
+        return $menu->parent_id === null || $this->menuRepository->isRoot($menu->parent_id);
     }
 
     public function hasPublishedSlug(string $slug): bool

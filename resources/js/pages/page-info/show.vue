@@ -1,25 +1,29 @@
 <script setup lang="ts">
 import {storeToRefs} from "pinia";
-import {computed, onMounted, ref} from "vue";
+import {computed, ref} from "vue";
 import {usePageStore} from "@/modules/infoPage/stores/pageStore";
 import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
 import {BaseLine, BaseSection} from "@/modules/app/components";
-import {showNotFound, useReveal} from "@/modules/app/composables";
+import {useReveal} from "@/modules/app/composables";
+import {showNotFound} from "@/modules/app/utils";
 
 const pageStore = usePageStore();
 const route = useRoute();
 const router = useRouter();
-const {pageInfo} = storeToRefs(pageStore);
+const {pageInfo, pageError} = storeToRefs(pageStore);
 
 const openedBlockId = ref<string | null>(null);
 const blocksRef = ref<HTMLElement | null>(null);
-// До відповіді блоків ще немає: без прапорця на мить показувалось би «даних не знайдено»
-const isLoaded = ref(false);
 
 const blocks = computed(() => {
     return pageInfo.value?.page?.blocks || [];
+});
+
+// Після збою заголовок каже, що не вдалося завантажити, а не лишається порожнім
+const heading = computed(() => {
+    return pageInfo.value?.title ?? (pageError.value === 'failed' ? 'Не вдалося завантажити сторінку' : '');
 });
 
 const fetchPageData = async (currentSlug: string) => {
@@ -29,14 +33,11 @@ const fetchPageData = async (currentSlug: string) => {
 
     await pageStore.getPageData(currentSlug);
 
-    if (!pageInfo.value) {
-        // Пункту меню немає (або його зняли з публікації): сторінка 404
+    // Пункту меню немає (або його зняли з публікації): сторінка 404. Збій сервера чи мережі — не 404: сторінка
+    // показує повідомлення про помилку завантаження
+    if (!pageInfo.value && pageError.value === 'not-found') {
         await showNotFound(router, route);
-
-        return;
     }
-
-    isLoaded.value = true;
 };
 
 useReveal(blocksRef, '.page-block-card', () => blocks.value);
@@ -45,23 +46,29 @@ const toggleBlock = (uuid: string) => {
     openedBlockId.value = openedBlockId.value === uuid ? null : uuid;
 };
 
-onMounted(async () => {
-    await fetchPageData(route.params.slug as string);
-});
-
-// Зміни slug окремо не відстежуємо: TheMainContent ключує сторінку за route.path, тож інша сторінка меню — новий
-// екземпляр компонента
+// Запит стартує ще в setup: стор синхронно скидає pageInfo до першого рендеру, тож сторінка не покаже на мить блоки
+// попередньої інфосторінки. Поки pageInfo порожній, дані ще вантажаться (після помилки — 404 чи повідомлення), а
+// блоки з'являються разом з даними, в одному оновленні. Зміни slug окремо не відстежуємо: TheMainContent ключує
+// сторінку за route.path (out-in), тож інша сторінка меню — новий екземпляр компонента, створений після зникнення
+// старої
+fetchPageData(route.params.slug as string);
 </script>
 
 <template>
     <BaseSection>
-        <h1 class="heading-line">{{ pageInfo?.title }}</h1>
+        <!-- Поки дані вантажаться, порожній заголовок тримає місце (без зсуву розкладки), але схований від екранних
+             читалок -->
+        <h1 class="heading-line" :aria-hidden="heading ? undefined : 'true'">{{ heading }}</h1>
     </BaseSection>
 
     <BaseSection>
-        <PageBlockSingle v-if="isLoaded && blocks.length <= 1" :blocks="blocks"/>
+        <p v-if="pageError === 'failed'" class="py-16 text-center text-xl font-semibold text-gray-500">
+            Спробуйте оновити сторінку.
+        </p>
 
-        <div v-else-if="isLoaded" ref="blocksRef" class="page-blocks">
+        <PageBlockSingle v-else-if="pageInfo && blocks.length <= 1" :blocks="blocks"/>
+
+        <div v-else-if="pageInfo" ref="blocksRef" class="page-blocks">
             <template v-for="block in blocks" :key="block.uuid">
                 <PageBlockAccordionItem
                     :block="block"

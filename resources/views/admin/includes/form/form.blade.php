@@ -59,10 +59,10 @@
                             $dynamicName = $formConfig['dynamicName'] ?? 'blocks';
                             $dynamicRelation = $formConfig['dynamicRelation'] ?? null;
 
-                            $oldDynamicItems = old($dynamicName);
-
-                            if (!empty($oldDynamicItems)) {
-                                $dynamicItems = collect($oldDynamicItems);
+                            // Після помилки валідації блоки беремо лише з old(), навіть порожні: якщо адмін прибрав
+                            // усі блоки, ключа blocks у запиті немає, і без цієї перевірки блоки поверталися б з моделі
+                            if (session()->hasOldInput()) {
+                                $dynamicItems = collect(old($dynamicName, []));
                             } elseif ($dynamicRelation && isset($model)) {
                                 // DTO запису: колекція блоків уже впорядкована за sort_order
                                 $dynamicItems = collect(data_get($model, $dynamicRelation));

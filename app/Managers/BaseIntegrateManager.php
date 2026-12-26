@@ -67,6 +67,13 @@ abstract class BaseIntegrateManager
         ];
 
         if ($images instanceof Collection) {
+            // Після помилки валідації показуємо лише ті зображення, які адмін лишив у формі: прибрані не повертаються.
+            // Якщо прибрано всі, ключа images у запиті немає, тож old('images') дає порожній список.
+            if (session()->hasOldInput()) {
+                $keptIds = array_map('intval', (array) old('images', []));
+                $images = $images->filter(fn ($image) => in_array($image->id, $keptIds, true))->values();
+            }
+
             $field['images'] = $images
                 ->map(fn ($image) => ['id' => $image->id, 'url' => $image->url, 'alt' => $image->alt])
                 ->all();

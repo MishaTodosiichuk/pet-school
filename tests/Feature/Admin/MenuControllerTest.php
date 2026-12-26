@@ -66,7 +66,7 @@ class MenuControllerTest extends TestCase
         $this->assertSame($service, app(MenuServiceInterface::class));
     }
 
-    public function test_create_form_has_publish_switch_off_and_all_menus_as_parents(): void
+    public function test_create_form_has_publish_switch_off_and_top_level_menus_as_parents(): void
     {
         $root = Menu::factory()->create(['title' => 'Корінь']);
         Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
@@ -76,7 +76,7 @@ class MenuControllerTest extends TestCase
 
         $this->assertNull($fields['publish']['value']);
         $this->assertSame(
-            ["{$root->id} | Корінь", '_ '.($root->id + 1).' | Дочірній'],
+            ["{$root->id} | Корінь"],
             $fields['parent_id']['options']->pluck('display_name')->all()
         );
         $this->assertSame(["{$page->id} | Статут"], $fields['page_id']['options']->pluck('display_name')->all());
@@ -347,14 +347,14 @@ class MenuControllerTest extends TestCase
         $this->assertDatabaseHas('menus', ['title' => 'Документи', 'slug' => 'dokumenti-2']);
     }
 
-    public function test_menu_cannot_become_child_of_itself_or_its_descendant(): void
+    public function test_menu_with_children_cannot_become_child(): void
     {
         $root = Menu::factory()->create(['title' => 'Корінь']);
         $child = Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
-        $grandchild = Menu::factory()->create(['title' => 'Онук', 'parent_id' => $child->id]);
         $other = Menu::factory()->create(['title' => 'Інший']);
 
-        foreach ([$root->id, $child->id, $grandchild->id] as $parentId) {
+        // Сам пункт, його дочірній і навіть інший пункт верхнього рівня: дочірні опинилися б на третьому рівні
+        foreach ([$root->id, $child->id, $other->id] as $parentId) {
             $this->actingAs($this->admin)->patch(route('admin.menus.update', $root), [
                 'title' => 'Корінь',
                 'slug' => $root->slug,
@@ -366,6 +366,59 @@ class MenuControllerTest extends TestCase
         $this->assertNull($root->fresh()->parent_id);
 
         $fields = $this->actingAs($this->admin)->get(route('admin.menus.edit', $root))->viewData('formConfig')['fields'];
-        $this->assertSame([$other->id], $fields['parent_id']['options']->pluck('id')->all());
+        $this->assertSame([], $fields['parent_id']['options']->all());
+    }
+
+    public function test_menu_cannot_be_linked_to_deleted_parent_or_page(): void
+    {
+        $parent = Menu::factory()->create(['title' => 'Видалений батько']);
+        $page = Page::create(['title' => 'Видалена сторінка']);
+        $parent->delete();
+        $page->delete();
+
+        $this->actingAs($this->admin)->post(route('admin.menus.store'), [
+            'title' => 'Новий',
+            'parent_id' => $parent->id,
+            'page_id' => $page->id,
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['parent_id', 'page_id']);
+
+        $menu = Menu::factory()->create(['title' => 'Поточний']);
+
+        $this->actingAs($this->admin)->patch(route('admin.menus.update', $menu), [
+            'title' => 'Поточний',
+            'slug' => $menu->slug,
+            'parent_id' => $parent->id,
+            'page_id' => $page->id,
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['parent_id', 'page_id']);
+
+        $this->assertDatabaseMissing('menus', ['title' => 'Новий']);
+        $this->assertNull($menu->fresh()->page_id);
+    }
+
+    public function test_menu_cannot_become_child_of_itself_or_of_second_level_menu(): void
+    {
+        $root = Menu::factory()->create(['title' => 'Корінь']);
+        $child = Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
+        $menu = Menu::factory()->create(['title' => 'Поточний']);
+
+        foreach ([$menu->id, $child->id] as $parentId) {
+            $this->actingAs($this->admin)->patch(route('admin.menus.update', $menu), [
+                'title' => 'Поточний',
+                'slug' => $menu->slug,
+                'parent_id' => $parentId,
+                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            ])->assertSessionHasErrors('parent_id');
+        }
+
+        $this->actingAs($this->admin)->post(route('admin.menus.store'), [
+            'title' => 'Новий',
+            'parent_id' => $child->id,
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['parent_id' => 'Батьком може бути лише пункт меню верхнього рівня.']);
+
+        $this->assertNull($menu->fresh()->parent_id);
+        $this->assertDatabaseMissing('menus', ['title' => 'Новий']);
     }
 }

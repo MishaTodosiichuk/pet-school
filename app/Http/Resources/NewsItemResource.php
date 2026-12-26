@@ -15,6 +15,8 @@ class NewsItemResource extends NewsResource
     {
         return [
             ...$this->baseData(),
+            // Сторінка новини показує повний HTML опису
+            'description' => $this->description,
             'images' => ImageResource::collection($this->images),
         ];
     }

@@ -19,7 +19,7 @@ const organizations = [
         height: '162px',
     },
     {
-        href: 'http://doncv.gov.ua/',
+        href: 'https://doncv.gov.ua/',
         src: '/images/organizations/doncv.png',
         alt: 'Департамент освіти і науки Чернівецької ОВА',
         width: '250px',

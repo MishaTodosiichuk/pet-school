@@ -32,7 +32,7 @@ class MenuRepository extends BaseRepository
     }
 
     /**
-     * Опубліковані пункти верхнього рівня з опублікованими дочірніми.
+     * Опубліковані пункти верхнього рівня з опублікованими дочірніми, у порядку дерева (nestedset), як в адмінці.
      *
      * @return Collection<int, Menu>
      */
@@ -41,7 +41,8 @@ class MenuRepository extends BaseRepository
         return $this->query()
             ->published()
             ->whereNull('parent_id')
-            ->with(['children' => fn ($query) => $query->published()])
+            ->with(['children' => fn ($query) => $query->published()->defaultOrder()])
+            ->defaultOrder()
             ->get();
     }
 
@@ -64,24 +65,21 @@ class MenuRepository extends BaseRepository
     }
 
     /**
-     * Пункти меню, крім переданого й усіх його нащадків (null — усі пункти).
+     * Пункти верхнього рівня, крім переданого (null — усі), у порядку дерева.
      *
      * @return Collection<int, Menu>
      */
-    public function allExceptSubtree(?int $id): Collection
+    public function rootsExcept(?int $id): Collection
     {
         return $this->query()
-            ->when($id !== null, fn ($query) => $query->whereDescendantOrSelf($id, 'and', true))
-            ->get(['id', 'title', 'parent_id']);
+            ->whereNull('parent_id')
+            ->when($id !== null, fn ($query) => $query->whereKeyNot($id))
+            ->defaultOrder()
+            ->get(['id', 'title']);
     }
 
-    /**
-     * Id пункту меню та всіх його нащадків.
-     *
-     * @return list<int>
-     */
-    public function subtreeIds(int $id): array
+    public function hasChildren(int $id): bool
     {
-        return $this->query()->whereDescendantOrSelf($id)->pluck('id')->all();
+        return $this->query()->where('parent_id', $id)->exists();
     }
 }

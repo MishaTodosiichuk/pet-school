@@ -2,7 +2,7 @@
 import {computed} from 'vue'
 import {PageBlockType} from "@/modules/infoPage/types";
 import {sanitizeHtml} from "@/modules/app/composables";
-import {isPdfFile} from "@/modules/infoPage/composables";
+import BlockDocument from "./BlockDocument.vue";
 
 const props = defineProps<{
     blocks: PageBlockType[]
@@ -15,8 +15,6 @@ const singleBlock = computed(() => {
         ? props.blocks[0]
         : null
 })
-
-const isPdf = computed(() => isPdfFile(singleBlock.value?.filePath))
 </script>
 
 <template>
@@ -42,29 +40,12 @@ const isPdf = computed(() => isPdfFile(singleBlock.value?.filePath))
                     v-html="sanitizeHtml(singleBlock.text)"
                 />
 
-                <div
+                <BlockDocument
                     v-if="singleBlock.filePath"
-                    class="pdf-container"
-                >
-                    <template v-if="isPdf">
-                        <iframe
-                            :src="`${singleBlock.filePath}#toolbar=0`"
-                            :title="singleBlock.title ?? 'Документ'"
-                            width="100%"
-                            height="800"
-                        />
-                    </template>
-
-                    <template v-else>
-                        <a
-                            :href="singleBlock.filePath"
-                            target="_blank"
-                            class="download-file"
-                        >
-                            Відкрити документ
-                        </a>
-                    </template>
-                </div>
+                    :file-path="singleBlock.filePath"
+                    :title="singleBlock.title"
+                    :height="800"
+                />
             </div>
         </template>
 
@@ -193,20 +174,6 @@ const isPdf = computed(() => isPdfFile(singleBlock.value?.filePath))
             }
         }
     }
-}
-
-.pdf-container {
-    width: 100%;
-    margin-top: $space-3;
-    border-radius: 6px;
-    overflow: hidden;
-    background: #e4e4e7;
-}
-
-.download-file {
-    display: inline-block;
-    padding: $space-3;
-    text-decoration: none;
 }
 
 .unfounded-block {

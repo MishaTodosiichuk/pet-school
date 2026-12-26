@@ -7,7 +7,8 @@ import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
 import {BaseSection, BaseLine, FaIcon} from "@/modules/app/components";
-import {gsap, isReducedMotion, sanitizeHtml, showNotFound} from "@/modules/app/composables";
+import {gsap, isReducedMotion, sanitizeHtml} from "@/modules/app/composables";
+import {showNotFound} from "@/modules/app/utils";
 import {imageSrcset} from "@/modules/image/composables";
 
 const route = useRoute()
@@ -16,7 +17,7 @@ const router = useRouter()
 const newsStore = useNewsStore()
 const {share} = useShare()
 
-const {singleNews} = storeToRefs(newsStore)
+const {singleNews, singleNewsError} = storeToRefs(newsStore)
 
 // Мерехтіння скелетона, поки новина вантажиться; зникає разом зі скелетоном
 const skeletonRef = ref<HTMLElement | null>(null)
@@ -44,8 +45,11 @@ onMounted(async () => {
     await newsStore.getNewsBySlug(slug)
 
     if (!singleNews.value) {
-        // Новини немає (або її зняли з публікації): сторінка 404 замість безкінечного скелетона
-        await showNotFound(router, route)
+        // Новини немає (або її зняли з публікації): сторінка 404. Збій сервера чи мережі — не 404: замість
+        // скелетона сторінка показує повідомлення про помилку завантаження
+        if (singleNewsError.value === 'not-found') {
+            await showNotFound(router, route)
+        }
 
         return
     }
@@ -115,6 +119,12 @@ onMounted(async () => {
                 <GridImages :images="singleNews?.images"/>
             </BaseSection>
         </div>
+
+        <!-- Після збою сторінка має заголовок, а не лише повідомлення -->
+        <template v-else-if="singleNewsError">
+            <h1 class="heading-line">Не вдалося завантажити новину</h1>
+            <p class="py-16 text-center text-xl font-semibold text-gray-500">Спробуйте оновити сторінку.</p>
+        </template>
 
         <div v-else ref="skeletonRef" class="news-page skeleton">
             <div class="skeleton__title"></div>

@@ -56,6 +56,9 @@ const handleSubmit = async () => {
     if (success) {
         successNotify('Дякуємо! Повідомлення успішно надіслано!')
         clearForm()
+    } else if (errors.value.captcha?.length) {
+        // Поля captcha у формі немає: відмову reCAPTCHA показуємо повідомленням, інакше кнопка нічого не відповідає
+        errorNotify(errors.value.captcha[0])
     } else if (Object.keys(errors.value).length === 0) {
         errorNotify('Сталася помилка на сервері. Спробуйте пізніше.')
     }

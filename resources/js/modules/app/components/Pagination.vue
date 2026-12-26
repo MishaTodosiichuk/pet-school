@@ -10,9 +10,11 @@ const props = withDefaults(defineProps<{
 }>(), {
     meta: null,
 })
+// Спершу вгору, потім нові записи: інакше вони рендеряться, поки сторінка ще внизу, точку появи всіх уже
+// пройдено, і анімація появи відпрацьовує під час прокрутки, невидимо для користувача
 const handlePageChange = async (page: number) => {
+    await scrollToTop()
     await props.fetchData(page, false)
-    scrollToTop()
 }
 
 const loadMore = async () => {

@@ -10,6 +10,11 @@
                                 'name' => isset($prefix)
                                     ? $prefix . '[' . $name . ']'
                                     : $name,
+                                // Валідатор повертає помилки вкладених полів під dot-ключем (blocks.0.title), а не
+                                // під іменем інпута blocks[0][title]
+                                'errorName' => isset($prefix)
+                                    ? str_replace(['[', ']'], ['.', ''], $prefix) . '.' . $name
+                                    : $name,
                             ],
                             $field
                         )

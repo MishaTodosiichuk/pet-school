@@ -41,12 +41,12 @@
         name="{{ $name }}"
         id="{{ $id }}"
         value="{{ $formattedValue }}"
-        class="form-control @error($name) is-invalid @enderror"
+        class="form-control @error($errorName ?? $name) is-invalid @enderror"
         @isset($required) required @endisset
         @isset($readonly) readonly @endisset
     >
 
-    @error($name)
+    @error($errorName ?? $name)
     <span class="invalid-feedback" role="alert">
             <strong>{{ $message }}</strong>
         </span>

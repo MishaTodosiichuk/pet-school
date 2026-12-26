@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature\Migrations;
+
+use App\Models\Menu;
+use App\Models\News;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class AddUniqueSlugToNewsAndMenusTablesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function migration(): Migration
+    {
+        return require database_path('migrations/2026_12_19_100000_add_unique_slug_to_news_and_menus_tables.php');
+    }
+
+    public function test_up_renames_duplicate_slugs_keeping_the_oldest_record_and_adds_unique_index(): void
+    {
+        $migration = $this->migration();
+        $migration->down();
+
+        $this->assertFalse(Schema::hasIndex('menus', ['slug'], 'unique'));
+
+        $first = Menu::factory()->create(['slug' => 'dokumenty']);
+        $second = Menu::factory()->create(['slug' => 'dokumenty']);
+        $third = Menu::factory()->create(['slug' => 'dokumenty']);
+        // Суфікс -2 уже зайнятий видаленим пунктом: дублікат отримує наступний вільний
+        Menu::factory()->create(['slug' => 'dokumenty-2'])->delete();
+        $firstNews = News::factory()->create(['slug' => 'novyna']);
+        $secondNews = News::factory()->create(['slug' => 'novyna']);
+
+        $migration->up();
+
+        $this->assertSame('dokumenty', $first->fresh()->slug);
+        $this->assertSame('dokumenty-3', $second->fresh()->slug);
+        $this->assertSame('dokumenty-4', $third->fresh()->slug);
+        $this->assertSame('novyna', $firstNews->fresh()->slug);
+        $this->assertSame('novyna-2', $secondNews->fresh()->slug);
+        $this->assertTrue(Schema::hasIndex('menus', ['slug'], 'unique'));
+        $this->assertTrue(Schema::hasIndex('news', ['slug'], 'unique'));
+
+        // Повторний запуск нічого не ламає
+        $migration->up();
+    }
+
+    public function test_database_rejects_second_record_with_the_same_slug(): void
+    {
+        News::factory()->create(['slug' => 'novyna']);
+
+        $this->expectException(QueryException::class);
+
+        News::factory()->create(['slug' => 'novyna']);
+    }
+}

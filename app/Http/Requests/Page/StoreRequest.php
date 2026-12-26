@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Page;
 
 use App\Services\Page\PageServiceInterface;
@@ -27,7 +29,9 @@ class StoreRequest extends FormRequest
             'title' => ['required', 'string', 'max:150', 'min:3'],
             'blocks' => ['nullable', 'array'],
             'blocks.*.title' => ['nullable', 'string', 'max:255'],
-            'blocks.*.text' => ['nullable', 'string'],
+            // Зображення в тексті лягали б base64 у HTML і роздували відповідь сторінки; max — щоб і без них текст
+            // блоку не розростався без меж (вдвічі більше, ніж опис новини)
+            'blocks.*.text' => ['nullable', 'string', 'max:20000', 'not_regex:/<img\\b/i'],
             'blocks.*.publish' => ['nullable', 'boolean'],
             'blocks.*.sort_order' => ['nullable', 'integer'],
             // extensions — розширення від клієнта (з ним файл і зберігається), mimetypes — фактичний вміст: HTML, SVG чи
@@ -39,6 +43,14 @@ class StoreRequest extends FormRequest
                 'extensions:'.implode(',', PageServiceInterface::BLOCK_FILE_EXTENSIONS),
                 'mimetypes:'.implode(',', PageServiceInterface::BLOCK_FILE_MIME_TYPES),
             ],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'blocks.*.text.not_regex' => 'Текст блоку не може містити зображень.',
+            'blocks.*.text.max' => 'Текст блоку не може бути довшим за :max символів.',
         ];
     }
 }

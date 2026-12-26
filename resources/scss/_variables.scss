@@ -2,7 +2,8 @@
 // 🅰️ Fonts
 // =====================
 $font-main: 'Instrument Sans', sans-serif;
-$font-heading: 'Poppins', sans-serif;
+// Заголовки — тим самим Instrument Sans, що й текст (підключено в app.js): Poppins ніде не вантажився
+$font-heading: 'Instrument Sans', sans-serif;
 
 // =====================
 // 🎨 Colors
@@ -72,6 +73,8 @@ $shadow-lg: 0 10px 15px rgba(0,0,0,0.15);
 // =====================
 // 📱 Breakpoints
 // =====================
+// Вузький телефон: верхня sticky-панель меню переходить на горизонтальну прокрутку
+$breakpoint-xs: 510px;
 $breakpoint-sm: 640px;
 $breakpoint-md: 768px;
 $breakpoint-lg: 1024px;

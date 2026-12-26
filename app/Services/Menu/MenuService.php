@@ -57,18 +57,19 @@ class MenuService extends BaseService implements MenuServiceInterface
 
     public function getParentOptions(?int $exceptMenuId = null): Collection
     {
-        // Дочірні пункти позначаються префіксом «_», щоб у списку було видно вкладеність.
-        return $this->menuRepository->allExceptSubtree($exceptMenuId)
-            ->map(fn (Menu $menu) => new OptionData(
-                id: $menu->id,
-                display_name: ($menu->parent_id ? '_ ' : '')."{$menu->id} | {$menu->title}",
-            ))
+        // Пункт із дочірніми лишається верхнього рівня: інакше його дочірні опинилися б на третьому
+        if ($exceptMenuId !== null && $this->hasChildren($exceptMenuId)) {
+            return collect();
+        }
+
+        return $this->menuRepository->rootsExcept($exceptMenuId)
+            ->map(fn (Menu $menu) => new OptionData(id: $menu->id, display_name: "{$menu->id} | {$menu->title}"))
             ->toBase();
     }
 
-    public function getSubtreeIds(int $menuId): array
+    public function hasChildren(int $menuId): bool
     {
-        return $this->menuRepository->subtreeIds($menuId);
+        return $this->menuRepository->hasChildren($menuId);
     }
 
     public function hasPublishedSlug(string $slug): bool

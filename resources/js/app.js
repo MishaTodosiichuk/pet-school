@@ -9,6 +9,8 @@ import 'element-plus/es/components/button/style/css'
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/500.css'
 import '@fontsource/instrument-sans/600.css'
+// 700 — для заголовків (font-weight: bold), інакше браузер малює штучне напівжирне
+import '@fontsource/instrument-sans/700.css'
 
 import router from "./router/router";
 

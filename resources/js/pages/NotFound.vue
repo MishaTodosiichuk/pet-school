@@ -9,7 +9,7 @@
                 На жаль, такої сторінки не існує або її було перенесено.
             </p>
 
-            <RouterLink to="/" class="el-button el-button--warning button-contacts">
+            <RouterLink to="/" class="el-button el-button--warning not-found-link">
                 Перейти на головну
             </RouterLink>
         </div>
@@ -44,7 +44,7 @@
 
     // На вузьких екранах (320px) кнопка не ширша за контент, інакше з'являється горизонтальний скрол.
     // Темний текст дає глобальний .el-button--warning (App.vue)
-    .button-contacts {
+    .not-found-link {
         width: 100%;
         max-width: 363px;
         height: 48px;

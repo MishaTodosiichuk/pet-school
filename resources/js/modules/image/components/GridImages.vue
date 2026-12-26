@@ -22,7 +22,7 @@ useReveal(gridRef, '.image-item', () => props.images);
         <!-- Кнопка, а не div: лайтбокс відкривається й з клавіатури -->
         <button
             v-for="(image, index) in images"
-            :key="index"
+            :key="image.url"
             type="button"
             class="image-item"
             :aria-label="`Відкрити фото ${index + 1}${image.alt ? `: ${image.alt}` : ''}`"

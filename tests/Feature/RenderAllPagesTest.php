@@ -24,7 +24,7 @@ class RenderAllPagesTest extends TestCase
             $this->get($path)
                 ->assertOk()
                 ->assertViewIs('welcome')
-                ->assertSee('<body id="app">', false);
+                ->assertSee('<div id="app"></div>', false);
         }
     }
 
@@ -38,7 +38,7 @@ class RenderAllPagesTest extends TestCase
             $this->get($path)
                 ->assertNotFound()
                 ->assertViewIs('welcome')
-                ->assertSee('<body id="app">', false);
+                ->assertSee('<div id="app"></div>', false);
         }
     }
 

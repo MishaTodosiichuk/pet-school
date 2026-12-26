@@ -1,13 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\News;
 
-use App\Services\Image\ImageServiceInterface;
+use App\Http\Requests\Concerns\ValidatesImages;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreRequest extends FormRequest
 {
+    use ValidatesImages;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -26,19 +30,18 @@ class StoreRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:150', 'min:3'],
             'slug' => ['nullable', 'string', 'max:100', 'min:3', 'unique:news,slug'],
-            'description' => ['required', 'string', 'max:10000'],
+            // Зображення в описі лягали б base64 у HTML і роздували відповіді API: для них є поле images_uploads
+            'description' => ['required', 'string', 'max:10000', 'not_regex:/<img\\b/i'],
             'publish' => ['nullable', 'boolean'],
 
-            'images' => ['nullable', 'array'],
-            'images.*' => ['integer', 'exists:images,id'],
+            ...$this->imageRules(),
+        ];
+    }
 
-            'images_uploads' => ['nullable', 'array'],
-            'images_uploads.*' => [
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:2048',
-                'dimensions:max_width='.ImageServiceInterface::MAX_UPLOAD_SIDE.',max_height='.ImageServiceInterface::MAX_UPLOAD_SIDE,
-            ],
+    public function messages(): array
+    {
+        return [
+            'description.not_regex' => 'Опис не може містити зображень: додайте їх у поле зображень новини.',
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Data\NewsData;
 use App\Http\Controllers\Admin\CrudActions;
+use App\Http\Requests\News\StoreRequest;
 use App\Models\Image;
 use App\Models\News;
 use App\Models\User;
@@ -240,6 +241,37 @@ class NewsControllerTest extends TestCase
         );
     }
 
+    public function test_image_with_side_over_upload_limit_is_rejected(): void
+    {
+        Storage::fake('public');
+
+        $side = StoreRequest::MAX_UPLOAD_SIDE;
+
+        $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => 'News with huge image',
+            'slug' => '',
+            'description' => 'Test description',
+            'publish' => true,
+            'images_uploads' => [UploadedFile::fake()->image('wide.png', $side + 1, 10)],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ]);
+
+        $response->assertSessionHasErrors(['images_uploads.0']);
+        $this->assertDatabaseCount('news', 0);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => 'News with largest image',
+            'slug' => '',
+            'description' => 'Test description',
+            'publish' => true,
+            'images_uploads' => [UploadedFile::fake()->image('wide.png', $side, 10)],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('images', 1);
+    }
+
     public function test_news_is_not_created_when_its_images_fail_to_process(): void
     {
         $this->mock(ImageServiceInterface::class)
@@ -373,6 +405,56 @@ class NewsControllerTest extends TestCase
 
         $response->assertSessionHasErrors(['title']);
         $this->assertDatabaseCount('news', 0);
+    }
+
+    public function test_news_description_with_image_is_rejected(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.news.store'), [
+            'title' => 'News with inline image',
+            'slug' => '',
+            'description' => '<p>Текст</p><img src="data:image/png;base64,iVBORw0KGgo=">',
+            'publish' => true,
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ]);
+
+        $response->assertSessionHasErrors(['description' => 'Опис не може містити зображень: додайте їх у поле зображень новини.']);
+        $this->assertDatabaseCount('news', 0);
+    }
+
+    public function test_edit_form_does_not_bring_back_removed_images_after_validation_error(): void
+    {
+        $news = News::factory()->create();
+        $kept = Image::factory()->create();
+        $removed = Image::factory()->create();
+        $news->images()->attach([$kept->id, $removed->id]);
+
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.news.edit', $news))
+            ->followingRedirects()
+            ->patch(route('admin.news.update', $news), [
+                'title' => '',
+                'description' => 'Опис',
+                'images' => [$kept->id],
+            ]);
+
+        $field = $response->viewData('formConfig')['fields']['images'];
+        $this->assertSame([$kept->id], array_column($field['images'], 'id'));
+    }
+
+    public function test_edit_form_shows_no_images_after_validation_error_when_all_were_removed(): void
+    {
+        $news = News::factory()->create();
+        $news->images()->attach(Image::factory()->create()->id);
+
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.news.edit', $news))
+            ->followingRedirects()
+            ->patch(route('admin.news.update', $news), [
+                'title' => '',
+                'description' => 'Опис',
+            ]);
+
+        $this->assertSame([], $response->viewData('formConfig')['fields']['images']['images']);
     }
 
     public function test_news_update_validation_fails_without_title(): void

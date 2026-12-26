@@ -35,14 +35,26 @@ class UpdateRequest extends FormRequest
                 'min:3',
                 Rule::unique('menus', 'slug')->ignore($menuId)],
             'publish' => ['nullable', 'boolean'],
-            // Пункт не може стати дочірнім до себе чи свого нащадка: дерево зациклиться
+            // Сайт показує два рівні меню: батько — лише пункт верхнього рівня, не сам пункт, а пункт із дочірніми
+            // батька не має. Так само виключено й зациклення дерева.
             'parent_id' => [
                 'nullable',
                 'integer',
-                'exists:menus,id',
-                Rule::notIn(app(MenuServiceInterface::class)->getSubtreeIds((int) $menuId)),
+                Rule::exists('menus', 'id')->whereNull('parent_id')->withoutTrashed(),
+                Rule::notIn([(int) $menuId]),
+                Rule::prohibitedIf(fn () => app(MenuServiceInterface::class)->hasChildren((int) $menuId)),
             ],
-            'page_id' => ['nullable', 'integer', 'exists:pages,id'],
+            // Сторінка з кошика не підходить: пункт меню вів би на неіснуючу сторінку
+            'page_id' => ['nullable', 'integer', Rule::exists('pages', 'id')->withoutTrashed()],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'parent_id.exists' => 'Батьком може бути лише пункт меню верхнього рівня.',
+            'parent_id.not_in' => 'Пункт меню не може бути батьком самого себе.',
+            'parent_id.prohibited' => 'Пункт меню з дочірніми пунктами не може стати дочірнім.',
         ];
     }
 }

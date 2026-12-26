@@ -1,13 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\PhotoGallery;
 
-use App\Services\Image\ImageServiceInterface;
+use App\Http\Requests\Concerns\ValidatesImages;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreRequest extends FormRequest
 {
+    use ValidatesImages;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -28,16 +32,7 @@ class StoreRequest extends FormRequest
             'key' => ['required', 'string', 'max:150', 'min:3', 'unique:photo_galleries,key'],
             'publish' => ['nullable', 'boolean'],
 
-            'images' => ['nullable', 'array'],
-            'images.*' => ['integer', 'exists:images,id'],
-
-            'images_uploads' => ['nullable', 'array'],
-            'images_uploads.*' => [
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:2048',
-                'dimensions:max_width='.ImageServiceInterface::MAX_UPLOAD_SIDE.',max_height='.ImageServiceInterface::MAX_UPLOAD_SIDE,
-            ],
+            ...$this->imageRules(),
         ];
     }
 }

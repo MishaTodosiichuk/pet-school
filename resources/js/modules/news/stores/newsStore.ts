@@ -1,6 +1,7 @@
 import {defineStore} from 'pinia'
 import {NewsType, ItemShowType} from '@/modules/news/types/news'
 import {LinksType, MetaType} from "@/modules/app/types/pagination";
+import type {LoadErrorType} from "@/modules/app/types";
 
 import {apiNews} from "@/modules/news/api";
 import {useRequest} from "@/modules/app/composables";
@@ -9,6 +10,7 @@ export const useNewsStore = defineStore('news', {
     state: () => ({
         news: [] as NewsType[],
         singleNews: null as ItemShowType | null,
+        singleNewsError: null as LoadErrorType | null,
         filters: {
             dates: null as string[] | null
         },
@@ -46,8 +48,11 @@ export const useNewsStore = defineStore('news', {
         async getNewsBySlug(slug: string) {
             // Скидаємо попередню новину, щоб після невдалого запиту сторінка не показала чужу
             this.singleNews = null
+            this.singleNewsError = null
 
-            const res = await useRequest(apiNews.getNewsBySlug(slug), 'Помилка завантаження новини:')
+            const res = await useRequest(apiNews.getNewsBySlug(slug), 'Помилка завантаження новини:', (error) => {
+                this.singleNewsError = error
+            })
 
             this.singleNews = res?.data ?? null
         },

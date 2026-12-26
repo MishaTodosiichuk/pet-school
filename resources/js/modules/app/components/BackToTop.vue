@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
     right: 80px;
     cursor: pointer;
 
-    @media (max-width: 1024px) {
+    @media (max-width: $breakpoint-lg) {
         bottom: 80px;
         right: 8px;
     }

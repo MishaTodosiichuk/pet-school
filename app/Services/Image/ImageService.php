@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Image;
 
 use App\Data\ImageData;
+use App\Models\Image;
 use App\Models\News;
 use App\Models\PhotoGallery;
 use App\Repositories\ImageRepository;
@@ -51,42 +52,47 @@ class ImageService extends BaseService implements ImageServiceInterface
     public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads): void
     {
         $previousIds = $this->imageRepository->idsOfOwner($owner);
-        $uploadedIds = [];
         $storedPaths = [];
 
         // Тека за uuid власника: публічний URL зображення не розкриває його id.
         $directory = "uploads/{$owner->getTable()}/{$owner->uuid}";
 
         try {
-            foreach ($uploads as $file) {
-                // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
-                // x.html інакше ліг би як .html і відкривався б на домені сайту.
-                $path = "{$directory}/".Str::uuid().'.'.$file->extension();
+            // Власна транзакція (у транзакції викликача — savepoint): записи зображень відкочуються разом з файлами,
+            // навіть якщо викликач транзакцію не відкрив
+            DB::transaction(function () use ($owner, $keptImageIds, $uploads, $previousIds, $directory, &$storedPaths): void {
+                $uploadedIds = [];
 
-                // Шляхи реєструються до запису: файл, записаний перед збоєм, теж буде прибрано
-                array_push($storedPaths, $path, ...$this->thumbPaths($path));
+                foreach ($uploads as $file) {
+                    // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
+                    // x.html інакше ліг би як .html і відкривався б на домені сайту.
+                    $path = "{$directory}/".Str::uuid().'.'.$file->extension();
 
-                Storage::disk('public')->putFileAs($directory, $file, basename($path));
+                    // Шляхи реєструються до запису: файл, записаний перед збоєм, теж буде прибрано
+                    array_push($storedPaths, $path, ...$this->thumbPaths($path));
 
-                $thumb = $this->storeThumb($path);
+                    Storage::disk('public')->putFileAs($directory, $file, basename($path));
 
-                $uploadedIds[] = $this->imageRepository->create([
-                    'url' => Storage::url($path),
-                    'alt' => $owner->title ?? basename($path),
-                    'disk' => 'public',
-                    'size' => $file->getSize(),
-                    'mime_type' => $file->getMimeType(),
-                    ...$thumb,
-                ])->id;
-            }
+                    $thumb = $this->storeThumb($path);
 
-            $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
+                    $uploadedIds[] = $this->imageRepository->create([
+                        'url' => Storage::url($path),
+                        'alt' => $owner->title ?? basename($path),
+                        'disk' => 'public',
+                        'size' => $file->getSize(),
+                        'mime_type' => $file->getMimeType(),
+                        ...$thumb,
+                    ])->id;
+                }
 
-            $this->imageRepository->syncToOwner($owner, $imageIds);
+                $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
 
-            $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+                $this->imageRepository->syncToOwner($owner, $imageIds);
+
+                $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+            });
         } catch (Throwable $exception) {
-            // Файли цього виклику не мають лишитися на диску без запису: транзакція викликача відкотить і записи
+            // Записи вже відкотила транзакція: файли цього виклику не мають лишитися на диску без запису
             Storage::disk('public')->delete($storedPaths);
 
             throw $exception;
@@ -104,8 +110,14 @@ class ImageService extends BaseService implements ImageServiceInterface
                 continue;
             }
 
-            $this->imageRepository->update($image, $this->storeThumb($path));
-            $optimized++;
+            // Пошкоджений оригінал чи збій GD не зупиняє обробку решти: помилка йде в лог, зображення лишається без
+            // копій (сайт показує його без srcset) і потрапить у наступний запуск
+            try {
+                $this->imageRepository->update($image, $this->existingThumbWidths($image, $path) ?? $this->storeThumb($path));
+                $optimized++;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
         }
 
         return $optimized;
@@ -145,6 +157,34 @@ class ImageService extends BaseService implements ImageServiceInterface
             'thumb_width' => $thumbWidth,
             'thumb_small_width' => $thumbSmallWidth,
         ];
+    }
+
+    /**
+     * Ширини копій, які вже лежать на диску, а в записі бракує лише їх (зображення оброблено до того, як ширини почали
+     * зберігатися): читаються із заголовка файлу без декодування й нового кодування. null — копій чи розмірів
+     * оригіналу немає, тож потрібна повна обробка.
+     *
+     * @return array{thumb_width: int, thumb_small_width: int}|null
+     */
+    private function existingThumbWidths(Image $image, string $path): ?array
+    {
+        [$thumbPath, $thumbSmallPath] = $this->thumbPaths($path);
+        $disk = Storage::disk('public');
+
+        if ($image->width === null || $image->height === null
+            || $image->thumb_url !== Storage::url($thumbPath) || $image->thumb_small_url !== Storage::url($thumbSmallPath)
+            || ! $disk->exists($thumbPath) || ! $disk->exists($thumbSmallPath)) {
+            return null;
+        }
+
+        $thumbSize = @getimagesize($disk->path($thumbPath));
+        $thumbSmallSize = @getimagesize($disk->path($thumbSmallPath));
+
+        if ($thumbSize === false || $thumbSmallSize === false) {
+            return null;
+        }
+
+        return ['thumb_width' => $thumbSize[0], 'thumb_small_width' => $thumbSmallSize[0]];
     }
 
     /**

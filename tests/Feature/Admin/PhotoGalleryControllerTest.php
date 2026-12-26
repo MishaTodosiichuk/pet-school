@@ -7,11 +7,13 @@ use App\Http\Controllers\Admin\CrudActions;
 use App\Models\Image;
 use App\Models\PhotoGallery;
 use App\Models\User;
+use App\Services\Image\ImageServiceInterface;
 use App\Services\PhotoGallery\PhotoGalleryService;
 use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class PhotoGalleryControllerTest extends TestCase
@@ -280,6 +282,30 @@ class PhotoGalleryControllerTest extends TestCase
         $foundByKey = PhotoGallery::byKey('second_key')->first();
         $this->assertNotNull($foundByKey);
         $this->assertEquals($draft->id, $foundByKey->id);
+    }
+
+    public function test_gallery_is_not_changed_when_its_images_fail_to_process(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['title' => 'Old Gallery']);
+
+        $this->mock(ImageServiceInterface::class)
+            ->shouldReceive('syncImages')
+            ->andThrow(new RuntimeException('GD failed'));
+
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery->id), [
+                'title' => 'New Gallery',
+                'key' => $gallery->key,
+                'redirect_after' => 'save',
+            ]);
+            $this->fail('Очікувався виняток обробки зображення');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('GD failed', $exception->getMessage());
+        }
+
+        $this->assertSame('Old Gallery', $gallery->fresh()->title);
     }
 
     public function test_gallery_store_validation_fails_without_required_fields(): void

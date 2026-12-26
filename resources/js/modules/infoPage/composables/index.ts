@@ -1,1 +1,0 @@
-export { isPdfFile } from './useDocumentFile'

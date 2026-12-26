@@ -8,9 +8,22 @@ import {gsap, ScrollTrigger, MOTION_EASE, NO_MOTION_PREFERENCE_QUERY} from './us
  */
 export function useReveal(container: Ref<HTMLElement | null>, itemSelector: string, source: WatchSource) {
     const mm = gsap.matchMedia()
+    // Один контекст на компонент, поки рух не обмежено: у нього потрапляють прихований стан і тригери всіх викликів
+    // reveal(), і при «Зменшити рух» чи розмонтуванні вони прибираються разом. З обмеженим рухом контексту немає
+    let motionContext: gsap.Context | null = null
     // Тригери ще не показаних елементів: якщо елемент прибрали зі списку (інша сторінка пагінації) до появи на
     // екрані, його тригер інакше жив би до розмонтування компонента
     let triggers: ScrollTrigger[] = []
+
+    mm.add(NO_MOTION_PREFERENCE_QUERY, (context) => {
+        motionContext = context
+
+        // Контекст відкочує свої тригери сам: список лише очищаємо
+        return () => {
+            motionContext = null
+            triggers = []
+        }
+    })
 
     const reveal = () => {
         triggers = triggers.filter(trigger => {
@@ -32,20 +45,25 @@ export function useReveal(container: Ref<HTMLElement | null>, itemSelector: stri
             item.dataset.revealed = 'true'
         })
 
-        mm.add(NO_MOTION_PREFERENCE_QUERY, () => {
+        motionContext?.add(() => {
             gsap.set(items, {autoAlpha: 0, y: 30})
 
             triggers.push(...ScrollTrigger.batch(items, {
                 once: true,
                 start: 'top 95%',
-                onEnter: batch => gsap.to(batch, {
-                    autoAlpha: 1,
-                    y: 0,
-                    duration: 0.7,
-                    ease: MOTION_EASE,
-                    stagger: 0.1,
-                    overwrite: true,
-                }),
+                onEnter: (batch, batchTriggers) => {
+                    // once-тригери після спрацювання вбивають себе самі: у списку лишаються лише ті, що чекають
+                    triggers = triggers.filter(trigger => !batchTriggers.includes(trigger))
+
+                    gsap.to(batch, {
+                        autoAlpha: 1,
+                        y: 0,
+                        duration: 0.7,
+                        ease: MOTION_EASE,
+                        stagger: 0.1,
+                        overwrite: true,
+                    })
+                },
             }))
         })
     }

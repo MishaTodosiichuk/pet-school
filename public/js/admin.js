@@ -12,9 +12,14 @@ const SUMMERNOTE_OPTIONS = {
         ['color', ['color']],
         ['para', ['ul', 'ol', 'paragraph']],
         ['table', ['table']],
-        ['insert', ['link', 'picture', 'video']],
+        ['insert', ['link', 'video']],
         ['view', ['fullscreen', 'codeview', 'help']]
-    ]
+    ],
+    callbacks: {
+        // Зображень у тексті немає: без цього обробника Summernote вставляє перетягнутий чи вставлений з буфера
+        // файл як base64 прямо в HTML. Для зображень є окремі поля форми
+        onImageUpload: function () {}
+    }
 };
 
 $(document).ready(function () {

@@ -11,6 +11,7 @@ use App\Services\Image\ImageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use Throwable;
@@ -339,6 +340,53 @@ class ImageServiceTest extends TestCase
         $this->assertSame(0, $this->imageService->optimizeStoredImages());
     }
 
+    public function test_optimize_reads_widths_of_existing_thumbs_without_encoding_them_again(): void
+    {
+        Storage::fake('public');
+        $disk = Storage::disk('public');
+
+        $disk->put('uploads/news/legacy/photo.jpg', UploadedFile::fake()->image('photo.jpg', 1600, 1200)->getContent());
+        // Розміри копій навмисно інші, ніж дала б обробка (1024 і 720): так видно, що ширини прочитано з файлів
+        $disk->put('uploads/news/legacy/photo-thumb.webp', UploadedFile::fake()->image('t.png', 900, 675)->getContent());
+        $disk->put('uploads/news/legacy/photo-thumb-small.webp', UploadedFile::fake()->image('s.png', 500, 375)->getContent());
+        $thumbBefore = $disk->get('uploads/news/legacy/photo-thumb.webp');
+
+        $image = Image::factory()->create([
+            'url' => '/storage/uploads/news/legacy/photo.jpg',
+            'disk' => 'public',
+            'width' => 1600,
+            'height' => 1200,
+            'thumb_url' => '/storage/uploads/news/legacy/photo-thumb.webp',
+            'thumb_small_url' => '/storage/uploads/news/legacy/photo-thumb-small.webp',
+            'thumb_width' => null,
+            'thumb_small_width' => null,
+        ]);
+
+        $this->assertSame(1, $this->imageService->optimizeStoredImages());
+
+        $image->refresh();
+        $this->assertSame([900, 500], [$image->thumb_width, $image->thumb_small_width]);
+        $this->assertSame($thumbBefore, $disk->get('uploads/news/legacy/photo-thumb.webp'));
+        $this->assertSame(0, $this->imageService->optimizeStoredImages());
+    }
+
+    public function test_optimize_reports_broken_image_and_processes_the_rest(): void
+    {
+        Storage::fake('public');
+        Exceptions::fake();
+
+        Storage::disk('public')->put('uploads/news/legacy/broken.jpg', 'not an image');
+        $broken = Image::factory()->create(['url' => '/storage/uploads/news/legacy/broken.jpg', 'disk' => 'public', 'thumb_url' => null]);
+        Storage::disk('public')->put('uploads/news/legacy/photo.jpg', UploadedFile::fake()->image('photo.jpg')->getContent());
+        $valid = Image::factory()->create(['url' => '/storage/uploads/news/legacy/photo.jpg', 'disk' => 'public', 'thumb_url' => null]);
+
+        $this->assertSame(1, $this->imageService->optimizeStoredImages());
+
+        Exceptions::assertReportedCount(1);
+        $this->assertNull($broken->fresh()->thumb_url);
+        $this->assertSame('/storage/uploads/news/legacy/photo-thumb.webp', $valid->fresh()->thumb_url);
+    }
+
     public function test_failed_upload_removes_files_it_already_stored(): void
     {
         Storage::fake('public');
@@ -359,6 +407,9 @@ class ImageServiceTest extends TestCase
 
         $this->assertTrue($failed);
         $this->assertSame([], Storage::disk('public')->allFiles());
+        // Запис першого зображення відкочено разом з його файлами
+        $this->assertDatabaseCount('images', 0);
+        $this->assertSame([], $news->images()->pluck('images.id')->all());
     }
 
     public function test_optimize_command_reports_processed_images(): void

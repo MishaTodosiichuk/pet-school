@@ -23,7 +23,7 @@ const currentYear = computed(() => new Date().getFullYear());
                     , якщо не зазначено інше.
                 </div>
                 <div class="footer-section__developer">
-                    <a href="http://t.me/MishaTodosiichuk" target="_blank" rel="nofollow">
+                    <a href="https://t.me/MishaTodosiichuk" target="_blank" rel="nofollow">
                         Developer
                     </a>
                 </div>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Http\Resources\NewsResource;
 use App\Models\Contact;
 use App\Models\Feedback;
 use App\Models\Image;
@@ -55,6 +56,23 @@ class PublicApiControllerTest extends TestCase
         ]]]);
     }
 
+    public function test_get_menu_keeps_tree_order_of_items(): void
+    {
+        $first = Menu::factory()->create(['title' => 'Перший', 'slug' => 'pershyi', 'publish' => true]);
+        $second = Menu::factory()->create(['title' => 'Другий', 'slug' => 'druhyi', 'publish' => true]);
+        Menu::factory()->create(['title' => 'А', 'slug' => 'a-item', 'publish' => true, 'parent_id' => $first->id]);
+        $childB = Menu::factory()->create(['title' => 'Б', 'slug' => 'b-item', 'publish' => true, 'parent_id' => $first->id]);
+
+        // Переставляємо пункти в дереві (nestedset): порядок на сайті має йти за деревом, а не за id
+        $second->up();
+        $childB->refresh()->up();
+
+        $data = $this->getJson(route('get-menu'))->assertOk()->json('data');
+
+        $this->assertSame(['Другий', 'Перший'], array_column($data, 'title'));
+        $this->assertSame(['Б', 'А'], array_column($data[1]['children'], 'title'));
+    }
+
     public function test_get_news_returns_published_news(): void
     {
         $this->createNewsWithRelations(['title' => 'Новина 1', 'publish' => true]);
@@ -92,6 +110,22 @@ class PublicApiControllerTest extends TestCase
         $responseWithFilter->assertStatus(200);
         $responseWithFilter->assertJsonFragment(['title' => 'Сьогоднішня новина']);
         $responseWithFilter->assertJsonMissing(['title' => 'Стара новина']);
+    }
+
+    public function test_news_list_returns_plain_text_excerpt_and_single_news_full_html(): void
+    {
+        $html = '<p>Перший&nbsp;абзац &amp; ще</p><p>Другий <strong>абзац</strong></p>'.str_repeat('<p>слово</p>', 200);
+        $news = $this->createNewsWithRelations(['slug' => 'z-opysom', 'description' => $html]);
+
+        $excerpt = $this->getJson(route('get.index.news'))->assertOk()->json('data.0.description');
+
+        $this->assertStringStartsWith('Перший абзац & ще Другий абзац слово', $excerpt);
+        $this->assertStringNotContainsString('<', $excerpt);
+        $this->assertSame(NewsResource::EXCERPT_LENGTH + mb_strlen('...'), mb_strlen($excerpt));
+
+        $this->getJson(route('get.show.news', ['slug' => $news->slug]))
+            ->assertOk()
+            ->assertJsonPath('data.description', $html);
     }
 
     public function test_get_news_show_single_by_slug(): void

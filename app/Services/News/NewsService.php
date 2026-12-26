@@ -9,18 +9,19 @@ use App\Models\News;
 use App\Repositories\NewsRepository;
 use App\Services\BaseService;
 use App\Services\Concerns\GeneratesSlugFromTitle;
+use App\Services\Concerns\SavesWithImages;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Spatie\LaravelData\Data;
 
 class NewsService extends BaseService implements NewsServiceInterface
 {
     use GeneratesSlugFromTitle;
+    use SavesWithImages;
 
     /**
      * Скільки годин повторний перегляд з того самого IP не зараховується.
@@ -49,30 +50,14 @@ class NewsService extends BaseService implements NewsServiceInterface
         return NewsData::from($this->newsRepository->withImages($model));
     }
 
-    /**
-     * Новина та її зображення зберігаються разом: якщо обробка зображення впала, новина не створюється (і повторне
-     * збереження не дасть дубля зі slug «…-2»).
-     */
     public function create(Data $data, array $keptImageIds = [], array $uploads = []): NewsData
     {
-        return DB::transaction(function () use ($data, $keptImageIds, $uploads): NewsData {
-            $news = $this->newsRepository->create($this->attributes($data));
-
-            $this->imageService->syncImages($news, $keptImageIds, $uploads);
-
-            return NewsData::from($news);
-        });
+        return $this->createWithImages($data, $keptImageIds, $uploads);
     }
 
     public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): NewsData
     {
-        return DB::transaction(function () use ($model, $data, $keptImageIds, $uploads): NewsData {
-            $news = $this->newsRepository->update($model, $this->attributes($data, $model));
-
-            $this->imageService->syncImages($news, $keptImageIds, $uploads);
-
-            return NewsData::from($news);
-        });
+        return $this->updateWithImages($model, $data, $keptImageIds, $uploads);
     }
 
     public function getPublishedPage(?string $startDate, ?string $endDate, int $perPage = 10): LengthAwarePaginator
@@ -109,6 +94,11 @@ class NewsService extends BaseService implements NewsServiceInterface
         if (Cache::add($key, true, now()->addHours(self::VIEW_COOLDOWN_HOURS))) {
             $this->newsRepository->incrementViews($news);
         }
+    }
+
+    protected function imageService(): ImageServiceInterface
+    {
+        return $this->imageService;
     }
 
     protected function slugExists(string $slug, ?int $exceptId): bool

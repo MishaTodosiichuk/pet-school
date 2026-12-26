@@ -102,8 +102,10 @@ jobs:
 
       - name: rsync deploy
         uses: burnett01/rsync-deployments@5.2
+        # vendor/ не передається й не видаляється: у цій джобі його немає, тож --delete стирав би залежності сервера
+        # до composer install (довший простій, а при збої composer сайт без vendor). node_modules/ на сервері не потрібен.
         with:
-          switches: -avzr --delete --exclude 'storage/' --exclude .git
+          switches: -avzr --delete --exclude 'storage/' --exclude .git --exclude 'vendor/' --exclude 'node_modules/'
           path: .
           remote_host: ${{ secrets.DEV__REMOTE_HOST }}
           remote_user: ${{ secrets.DEV__REMOTE_USER }}
@@ -161,12 +163,13 @@ jobs:
             echo "Database backup: $BACKUP.gz"
 
             /usr/bin/php8.4 artisan migrate --force
-            # Прев'ю й розміри для зображень, завантажених до появи thumb_url; нові отримують їх під час
-            # завантаження. Обробляє лише зображення без прев'ю, тож на звичайному деплої нічого не робить
-            /usr/bin/php8.4 artisan images:optimize
             # cache:clear не викликаємо: у кеші лише ключі «новину переглянуто за 24 год», і їх скидання на кожному
             # деплої дає повторний підрахунок переглядів
             /usr/bin/php8.4 artisan view:cache
             /usr/bin/php8.4 artisan config:cache
             /usr/bin/php8.4 artisan route:cache
             /usr/bin/php8.4 artisan up
+            # Прев'ю й ширини копій для зображень, яким їх бракує; нові отримують їх під час завантаження. Запуск
+            # після up: сайт працює й без копій (зображення без srcset), тож обробка не подовжує простій і її збій
+            # не лишає сайт у режимі обслуговування
+            /usr/bin/php8.4 artisan images:optimize

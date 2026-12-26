@@ -5,7 +5,7 @@ import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
 import type {PageBlockType} from '@/modules/infoPage/types'
 import {gsap, motionDuration, MOTION_INOUT_EASE, sanitizeHtml} from '@/modules/app/composables'
-import {isPdfFile} from '@/modules/infoPage/composables'
+import BlockDocument from './BlockDocument.vue'
 
 const props = defineProps<{
     block: PageBlockType
@@ -72,6 +72,13 @@ const handleItemClick = () => {
     emit('toggle')
 }
 
+// Посилання в тексті блоку (v-html) відкриваються, а не згортають і розгортають картку
+const handleCardClick = (event: MouseEvent) => {
+    if (event.target instanceof Element && event.target.closest('a')) return
+
+    handleItemClick()
+}
+
 watch(
     () => [props.block.text, props.block.filePath],
     () => checkTruncation()
@@ -96,7 +103,7 @@ onBeforeUnmount(() => {
             'is-opened': isOpened,
             'is-disabled': !isExpandable
         }"
-        @click="handleItemClick"
+        @click="handleCardClick"
     >
         <div class="page-block-card__header">
             <h3>{{ block.title }}</h3>
@@ -128,26 +135,12 @@ onBeforeUnmount(() => {
                 v-html="sanitizeHtml(block.text)"
             />
 
-            <div v-if="block.filePath && isOpened" class="pdf-container">
-                <iframe
-                    v-if="isPdfFile(block.filePath)"
-                    :src="`${block.filePath}#toolbar=0`"
-                    :title="block.title ?? 'Документ'"
-                    width="100%"
-                    height="500"
-                />
-
-                <!-- Word/Excel в iframe браузер не показує, а завантажує при кожному розгортанні блоку -->
-                <a
-                    v-else
-                    :href="block.filePath"
-                    target="_blank"
-                    class="download-file"
-                    @click.stop
-                >
-                    Відкрити документ
-                </a>
-            </div>
+            <BlockDocument
+                v-if="block.filePath && isOpened"
+                :file-path="block.filePath"
+                :title="block.title"
+                :height="500"
+            />
         </div>
 
         <div v-if="block.published" class="page-block-card__footer">
@@ -247,20 +240,6 @@ onBeforeUnmount(() => {
 .page-block-card:hover .page-block-card__text.is-collapsed::after,
 .page-block-card.is-opened .page-block-card__text.is-collapsed::after {
     background: linear-gradient(to bottom, transparent, $color-gray-100);
-}
-
-.pdf-container {
-    width: 100%;
-    margin-top: $space-3;
-    border-radius: 8px;
-    overflow: hidden;
-    background: $color-gray-200;
-}
-
-.download-file {
-    display: inline-block;
-    padding: $space-3;
-    text-decoration: none;
 }
 
 .accordion-arrow {

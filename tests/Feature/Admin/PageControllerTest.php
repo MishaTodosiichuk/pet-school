@@ -250,6 +250,27 @@ class PageControllerTest extends TestCase
         $response->assertDontSee('name="blocks[1][id]"', false);
     }
 
+    public function test_edit_form_does_not_bring_back_removed_blocks_after_validation_error(): void
+    {
+        $page = Page::factory()->create();
+        PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Прибраний блок', 'sort_order' => 0]);
+
+        // Усі блоки прибрано у формі: ключа blocks у запиті немає
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), [
+                'title' => 'ab',
+                'redirect_after' => 'save',
+            ]);
+
+        $response->assertOk();
+        $response->assertDontSee('Прибраний блок');
+        $response->assertDontSee('name="blocks[0][id]"', false);
+        // Лишається один порожній блок, як у формі сторінки без блоків
+        $response->assertSee('name="blocks[0][title]"', false);
+    }
+
     public function test_edit_form_keeps_gapped_block_indexes_and_current_file_after_validation_error(): void
     {
         $page = Page::factory()->create();
@@ -280,6 +301,49 @@ class PageControllerTest extends TestCase
         $response->assertSee('name="blocks[2][id]" value="'.$last->id.'"', false);
         // Файли не потрапляють в old(): поточний файл наявного блоку береться зі збереженої сторінки
         $response->assertSee(Storage::url('page-blocks/statut.pdf'), false);
+    }
+
+    public function test_block_text_with_image_is_rejected(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => [['title' => 'Статут', 'text' => '<p>Текст</p><IMG src="data:image/png;base64,iVBORw0KGgo=">']],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['blocks.0.text' => 'Текст блоку не може містити зображень.']);
+
+        $this->assertDatabaseCount('pages', 0);
+    }
+
+    public function test_block_text_longer_than_limit_is_rejected(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => [['title' => 'Статут', 'text' => str_repeat('а', 20001)]],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['blocks.0.text' => 'Текст блоку не може бути довшим за 20000 символів.']);
+
+        $this->assertDatabaseCount('pages', 0);
+    }
+
+    public function test_block_field_errors_are_shown_under_their_fields(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.create'))
+            ->followingRedirects()
+            ->post(route('admin.page.store'), [
+                'title' => 'Документи',
+                'blocks' => [['title' => str_repeat('а', 256), 'text' => '<p><img src="x.png"></p>', 'sort_order' => '0']],
+                'redirect_after' => 'save',
+            ]);
+
+        $response->assertOk();
+        $response->assertSee('Текст блоку не може містити зображень.');
+        $response->assertSee('name="blocks[0][title]"', false);
+        $this->assertMatchesRegularExpression(
+            '/class="form-control\s+is-invalid\s*"\s+placeholder="[^"]*"\s+value="а{256}"/u',
+            $response->getContent(),
+        );
+        $this->assertDatabaseCount('pages', 0);
     }
 
     public function test_block_file_with_html_or_svg_content_named_as_document_is_rejected(): void

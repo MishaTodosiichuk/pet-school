@@ -6,7 +6,9 @@ namespace App\Http\Requests\Page;
 
 use App\Services\Page\PageServiceInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Fluent;
 
 class StoreRequest extends FormRequest
 {
@@ -29,9 +31,8 @@ class StoreRequest extends FormRequest
             'title' => ['required', 'string', 'max:150', 'min:3'],
             'blocks' => ['nullable', 'array'],
             'blocks.*.title' => ['nullable', 'string', 'max:255'],
-            // Зображення в тексті лягали б base64 у HTML і роздували відповідь сторінки; max — щоб і без них текст
-            // блоку не розростався без меж (вдвічі більше, ніж опис новини)
-            'blocks.*.text' => ['nullable', 'string', 'max:20000', 'not_regex:/<img\\b/i'],
+            // Обмеження тексту — у withValidator(): лише для нових і змінених блоків
+            'blocks.*.text' => ['nullable', 'string'],
             'blocks.*.publish' => ['nullable', 'boolean'],
             'blocks.*.sort_order' => ['nullable', 'integer'],
             // extensions — розширення від клієнта (з ним файл і зберігається), mimetypes — фактичний вміст: HTML, SVG чи
@@ -44,6 +45,28 @@ class StoreRequest extends FormRequest
                 'mimetypes:'.implode(',', PageServiceInterface::BLOCK_FILE_MIME_TYPES),
             ],
         ];
+    }
+
+    /**
+     * Зображення в тексті лягали б base64 у HTML і роздували відповідь сторінки; max — щоб і без них текст блоку не
+     * розростався без меж (вдвічі більше, ніж опис новини). Обмеження з'явились пізніше за контент, тож перевіряються
+     * лише для нового й зміненого тексту: форма надсилає всі блоки, і старий блок не заважає зберегти сторінку.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->sometimes(
+            'blocks.*.text',
+            ['max:20000', 'not_regex:/<img\\b/i'],
+            fn (Fluent $input, Fluent $block) => $this->blockTextChanged($block),
+        );
+    }
+
+    /**
+     * Чи новий або змінений текст блоку. Під час створення сторінки всі блоки нові.
+     */
+    protected function blockTextChanged(Fluent $block): bool
+    {
+        return true;
     }
 
     public function messages(): array

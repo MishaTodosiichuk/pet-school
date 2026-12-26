@@ -117,7 +117,7 @@ class PublicApiControllerTest extends TestCase
         $html = '<p>Перший&nbsp;абзац &amp; ще</p><p>Другий <strong>абзац</strong></p>'.str_repeat('<p>слово</p>', 200);
         $news = $this->createNewsWithRelations(['slug' => 'z-opysom', 'description' => $html]);
 
-        $excerpt = $this->getJson(route('get.index.news'))->assertOk()->json('data.0.description');
+        $excerpt = $this->getJson(route('get.index.news'))->assertOk()->json('data.0.excerpt');
 
         $this->assertStringStartsWith('Перший абзац & ще Другий абзац слово', $excerpt);
         $this->assertStringNotContainsString('<', $excerpt);

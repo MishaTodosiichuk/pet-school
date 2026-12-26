@@ -78,8 +78,19 @@ class MenuRepository extends BaseRepository
             ->get(['id', 'title']);
     }
 
+    /**
+     * Пункт меню за id разом із тими, що в кошику (null — такого немає): лише id і назва.
+     */
+    public function findWithTrashed(int $id): ?Menu
+    {
+        return $this->query()->withTrashed()->find($id, ['id', 'title']);
+    }
+
+    /**
+     * Дочірні в кошику теж рахуються: їх можна відновити, і тоді вони опинились би на третьому рівні.
+     */
     public function hasChildren(int $id): bool
     {
-        return $this->query()->where('parent_id', $id)->exists();
+        return $this->query()->withTrashed()->where('parent_id', $id)->exists();
     }
 }

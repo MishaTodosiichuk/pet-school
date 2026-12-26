@@ -22,6 +22,15 @@ abstract class BaseService
     abstract protected function dataClass(): string;
 
     /**
+     * Репозиторій модуля для трейтів сервісів (наприклад, SavesWithImages): властивість не можна оголосити в трейті
+     * абстрактною, а метод — можна.
+     */
+    protected function repository(): BaseRepository
+    {
+        return $this->repository;
+    }
+
+    /**
      * Сторінка списку з DTO замість моделей.
      */
     public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator

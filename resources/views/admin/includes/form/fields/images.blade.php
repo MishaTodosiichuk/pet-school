@@ -2,6 +2,12 @@
     $uploadsName = str_ends_with($name, '[]')
         ? substr($name, 0, -2) . '_uploads'
         : $name . '_uploads';
+
+    // Помилки валідатор кладе під dot-ключами наявних (images, images.0) і нових (images_uploads.0) зображень
+    $errorBase = preg_replace('/\[\]$/', '', $errorName ?? $name);
+    $imageErrors = collect([$errorBase, "{$errorBase}.*", "{$errorBase}_uploads", "{$errorBase}_uploads.*"])
+        ->flatMap(fn (string $key) => collect($errors->get($key))->flatten())
+        ->unique();
 @endphp
 
 <div class="form-group">
@@ -40,4 +46,8 @@
             @endforeach
         @endif
     </div>
+
+    @foreach($imageErrors as $message)
+        <span class="text-danger small d-block">{{ $message }}</span>
+    @endforeach
 </div>

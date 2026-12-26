@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Сайт шукає новину й пункт меню за slug, тож другий запис з тим самим slug недосяжний. Унікальність досі трималась
@@ -12,7 +13,9 @@ use Illuminate\Support\Facades\Schema;
  *
  * Наявні дублікати перейменовуються до створення індексу: slug лишається за записом з найменшим id (саме його
  * зараз і відкриває сайт), решта отримує суфікс -2, -3, … за схемою GeneratesSlugFromTitle. Видалені (soft delete)
- * записи теж займають slug, як і в slugExists(). Кожен крок можна безпечно повторити.
+ * записи теж займають slug, як і в slugExists(). Порожній slug (давала назва без літер і цифр, як «!!!») спершу
+ * замінюється випадковим, як у GeneratesSlugFromTitle: запис із ним недосяжний, а дублікати отримали б «-2», «-3».
+ * Кожен крок можна безпечно повторити.
  */
 return new class extends Migration
 {
@@ -25,6 +28,7 @@ return new class extends Migration
                 continue;
             }
 
+            $this->replaceEmptySlugs($table);
             $this->renameDuplicateSlugs($table);
 
             Schema::table($table, function (Blueprint $blueprint) {
@@ -44,6 +48,17 @@ return new class extends Migration
                     $blueprint->dropUnique(['slug']);
                 });
             }
+        }
+    }
+
+    private function replaceEmptySlugs(string $table): void
+    {
+        foreach (DB::table($table)->where('slug', '')->orderBy('id')->pluck('id') as $id) {
+            do {
+                $slug = Str::lower(Str::random(8));
+            } while (DB::table($table)->where('slug', $slug)->exists());
+
+            DB::table($table)->where('id', $id)->update(['slug' => $slug]);
         }
     }
 

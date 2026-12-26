@@ -51,14 +51,15 @@ class ImageRepository extends BaseRepository
 
     /**
      * Зображення на диску public (завантажені через адмінку), яким бракує хоча б однієї зменшеної копії чи її ширини. Перебір за
-     * id, тож оновлювати копії під час обходу безпечно.
+     * id, тож оновлювати копії під час обходу безпечно. Ті, обробка яких уже впала, — лише з $includeFailed.
      *
      * @return LazyCollection<int, Image>
      */
-    public function uploadedWithoutThumbs(): LazyCollection
+    public function uploadedWithoutThumbs(bool $includeFailed = false): LazyCollection
     {
         return $this->query()
             ->where('disk', 'public')
+            ->when(! $includeFailed, fn ($query) => $query->whereNull('thumbs_failed_at'))
             ->where(fn ($query) => $query
                 ->whereNull('thumb_url')
                 ->orWhereNull('thumb_small_url')

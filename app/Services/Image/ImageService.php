@@ -99,11 +99,11 @@ class ImageService extends BaseService implements ImageServiceInterface
         }
     }
 
-    public function optimizeStoredImages(): int
+    public function optimizeStoredImages(bool $retryFailed = false): int
     {
         $optimized = 0;
 
-        foreach ($this->imageRepository->uploadedWithoutThumbs() as $image) {
+        foreach ($this->imageRepository->uploadedWithoutThumbs($retryFailed) as $image) {
             $path = $this->publicDiskPath($image->url);
 
             if ($path === null || ! Storage::disk('public')->exists($path)) {
@@ -111,12 +111,14 @@ class ImageService extends BaseService implements ImageServiceInterface
             }
 
             // Пошкоджений оригінал чи збій GD не зупиняє обробку решти: помилка йде в лог, зображення лишається без
-            // копій (сайт показує його без srcset) і потрапить у наступний запуск
+            // копій (сайт показує його без srcset) і позначається, щоб наступні запуски його пропускали
             try {
-                $this->imageRepository->update($image, $this->existingThumbWidths($image, $path) ?? $this->storeThumb($path));
+                $attributes = $this->existingThumbWidths($image, $path) ?? $this->storeThumb($path);
+                $this->imageRepository->update($image, [...$attributes, 'thumbs_failed_at' => null]);
                 $optimized++;
             } catch (Throwable $exception) {
                 report($exception);
+                $this->imageRepository->update($image, ['thumbs_failed_at' => now()]);
             }
         }
 

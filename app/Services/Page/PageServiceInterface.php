@@ -73,6 +73,13 @@ interface PageServiceInterface
     public function getOptions(): Collection;
 
     /**
+     * Збережені тексти блоків сторінки за id блоку.
+     *
+     * @return array<int, string|null>
+     */
+    public function getBlockTexts(Page $page): array;
+
+    /**
      * Id сторінки, якщо вона існує (не видалена), інакше null.
      */
     public function findExistingId(?int $pageId): ?int;

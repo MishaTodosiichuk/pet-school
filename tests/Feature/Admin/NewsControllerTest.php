@@ -421,6 +421,49 @@ class NewsControllerTest extends TestCase
         $this->assertDatabaseCount('news', 0);
     }
 
+    public function test_upload_error_is_shown_under_images_field(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.news.create'))
+            ->followingRedirects()
+            ->post(route('admin.news.store'), [
+                'title' => 'News with a document instead of image',
+                'description' => 'Test description',
+                'images_uploads' => [UploadedFile::fake()->create('doc.pdf', 10, 'application/pdf')],
+                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            ]);
+
+        $error = $response->viewData('errors')->first('images_uploads.0');
+        $this->assertNotEmpty($error);
+        $response->assertSee('<span class="text-danger small d-block">'.e($error).'</span>', false);
+    }
+
+    public function test_legacy_news_with_image_in_description_can_be_saved_while_description_is_unchanged(): void
+    {
+        // Опис, збережений до заборони зображень
+        $description = "<p>Текст</p>\n<img src=\"data:image/png;base64,iVBORw0KGgo=\">";
+        $news = News::factory()->create(['title' => 'Old title', 'description' => $description]);
+
+        // Браузер надсилає переноси рядків textarea як \r\n: опис той самий
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news->id), [
+            'title' => 'New title',
+            'slug' => $news->slug,
+            'description' => str_replace("\n", "\r\n", $description),
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.news.index'));
+
+        $this->assertDatabaseHas('news', ['id' => $news->id, 'title' => 'New title']);
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news->id), [
+            'title' => 'Newer title',
+            'slug' => $news->slug,
+            'description' => $description.'<p>Ще</p>',
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['description' => 'Опис не може містити зображень: додайте їх у поле зображень новини.']);
+
+        $this->assertDatabaseHas('news', ['id' => $news->id, 'title' => 'New title']);
+    }
+
     public function test_edit_form_does_not_bring_back_removed_images_after_validation_error(): void
     {
         $news = News::factory()->create();

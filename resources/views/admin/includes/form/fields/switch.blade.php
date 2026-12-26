@@ -11,4 +11,8 @@
             {{ $field['label'] }}
         </label>
     </div>
+
+    @error($errorName ?? $name)
+    <span class="text-danger small">{{ $message }}</span>
+    @enderror
 </div>

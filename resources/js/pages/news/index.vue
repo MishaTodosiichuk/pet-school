@@ -14,6 +14,11 @@ const fetchNews = async (page = 1, append = false, dates?: string[] | null) => {
     await newsStore.getNews(page, append, dates)
 }
 
+// Пагінація: період не змінюється, а нові записи застосовуються після applyAfter (прокрутки вгору)
+const fetchNewsPage = async (page: number, append: boolean, applyAfter?: Promise<void>) => {
+    await newsStore.getNews(page, append, undefined, applyAfter)
+}
+
 onMounted(async () => {
     // Datepicker на новій сторінці порожній, тож і фільтр стору скидаємо
     await fetchNews(1, false, null)
@@ -34,7 +39,7 @@ onMounted(async () => {
         />
         <Pagination
             :meta="newsStore.meta"
-            :fetch-data="fetchNews"
+            :fetch-data="fetchNewsPage"
         />
     </BaseSection>
 </template>

@@ -48,6 +48,23 @@ class AddUniqueSlugToNewsAndMenusTablesTest extends TestCase
         $migration->up();
     }
 
+    public function test_up_replaces_empty_slugs_with_random_ones_instead_of_numbered_suffixes(): void
+    {
+        $migration = $this->migration();
+        $migration->down();
+
+        $first = News::factory()->create(['slug' => '']);
+        $second = News::factory()->create(['slug' => '']);
+        $menu = Menu::factory()->create(['slug' => '']);
+
+        $migration->up();
+
+        foreach ([$first, $second, $menu] as $record) {
+            $this->assertMatchesRegularExpression('/^[a-z0-9]{8}$/', $record->fresh()->slug);
+        }
+        $this->assertNotSame($first->fresh()->slug, $second->fresh()->slug);
+    }
+
     public function test_database_rejects_second_record_with_the_same_slug(): void
     {
         News::factory()->create(['slug' => 'novyna']);

@@ -1,22 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Menu;
 
 use App\Services\Menu\MenuServiceInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateRequest extends FormRequest
+/**
+ * Правила як у створенні; slug унікальний серед інших пунктів, а батько не може бути самим пунктом, і пункт із
+ * дочірніми батька не має.
+ */
+class UpdateRequest extends StoreRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Get the validation rules that apply to the request.
      *
@@ -25,36 +22,27 @@ class UpdateRequest extends FormRequest
     public function rules(): array
     {
         $menuId = $this->route('menu')->id ?? $this->route('menu');
+        $rules = parent::rules();
 
         return [
-            'title' => ['required', 'string', 'max:150', 'min:3'],
-            'slug' => [
-                'nullable',
-                'string',
-                'max:100',
-                'min:3',
-                Rule::unique('menus', 'slug')->ignore($menuId)],
-            'publish' => ['nullable', 'boolean'],
-            // Сайт показує два рівні меню: батько — лише пункт верхнього рівня, не сам пункт, а пункт із дочірніми
-            // батька не має. Так само виключено й зациклення дерева.
+            ...$rules,
+            'slug' => ['nullable', 'string', 'max:100', 'min:3', Rule::unique('menus', 'slug')->ignore($menuId)],
+            // Так само виключено й зациклення дерева: батько — не сам пункт; пункт із дочірніми лишається верхнього
+            // рівня, інакше його дочірні опинилися б на третьому
             'parent_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('menus', 'id')->whereNull('parent_id')->withoutTrashed(),
+                ...$rules['parent_id'],
                 Rule::notIn([(int) $menuId]),
                 Rule::prohibitedIf(fn () => app(MenuServiceInterface::class)->hasChildren((int) $menuId)),
             ],
-            // Сторінка з кошика не підходить: пункт меню вів би на неіснуючу сторінку
-            'page_id' => ['nullable', 'integer', Rule::exists('pages', 'id')->withoutTrashed()],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'parent_id.exists' => 'Батьком може бути лише пункт меню верхнього рівня.',
+            ...parent::messages(),
             'parent_id.not_in' => 'Пункт меню не може бути батьком самого себе.',
-            'parent_id.prohibited' => 'Пункт меню з дочірніми пунктами не може стати дочірнім.',
+            'parent_id.prohibited' => 'Пункт меню з дочірніми пунктами (зокрема видаленими) не може стати дочірнім.',
         ];
     }
 }

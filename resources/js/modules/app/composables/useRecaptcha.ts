@@ -15,7 +15,9 @@ declare global {
 let loading: Promise<void> | null = null
 
 export const loadRecaptcha = (siteKey: string): Promise<void> => {
-    loading ??= new Promise<void>((resolve, reject) => {
+    if (loading) return loading;
+
+    const promise = new Promise<void>((resolve, reject) => {
         if (window.grecaptcha) {
             resolve();
             return;
@@ -29,16 +31,19 @@ export const loadRecaptcha = (siteKey: string): Promise<void> => {
             window.grecaptcha?.ready(() => resolve());
         };
         // Скрипт заблоковано або немає мережі: без reject відправка форми чекала б вічно. Наступна спроба вантажить
-        // скрипт заново
+        // скрипт заново. Скидаємо лише власний проміс: якщо форму тим часом розмонтували й змонтували знову, loading
+        // уже належить новому завантаженню
         script.onerror = () => {
             script.remove();
-            loading = null;
+            if (loading === promise) loading = null;
             reject(new Error('reCAPTCHA script failed to load'));
         };
         document.head.appendChild(script);
     });
 
-    return loading;
+    loading = promise;
+
+    return promise;
 };
 
 export const removeRecaptcha = () => {

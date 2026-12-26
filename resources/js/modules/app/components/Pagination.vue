@@ -6,15 +6,15 @@ import {scrollToTop} from "@/modules/app/composables";
 
 const props = withDefaults(defineProps<{
     meta: MetaType | null
-    fetchData: (page: number, append: boolean) => Promise<void>
+    // applyAfter — дані застосовуються лише після нього, хоч запит іде одразу
+    fetchData: (page: number, append: boolean, applyAfter?: Promise<void>) => Promise<void>
 }>(), {
     meta: null,
 })
-// Спершу вгору, потім нові записи: інакше вони рендеряться, поки сторінка ще внизу, точку появи всіх уже
-// пройдено, і анімація появи відпрацьовує під час прокрутки, невидимо для користувача
+// Запит і прокрутка вгору йдуть паралельно, а нові записи рендеряться лише після прокрутки: інакше вони з'являлися б,
+// поки сторінка ще внизу, точку появи всіх уже пройдено, і анімація відпрацьовувала б невидимо для користувача
 const handlePageChange = async (page: number) => {
-    await scrollToTop()
-    await props.fetchData(page, false)
+    await props.fetchData(page, false, scrollToTop())
 }
 
 const loadMore = async () => {

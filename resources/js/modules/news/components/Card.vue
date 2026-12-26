@@ -30,7 +30,7 @@ withDefaults(defineProps<{
                 {{ news?.title }}
             </component>
             <!-- Список новин віддає опис коротким текстовим анонсом, без HTML -->
-            <div class="news-item__info-description">{{ news?.description }}</div>
+            <div class="news-item__info-description">{{ news?.excerpt }}</div>
             <span>
                 {{ news?.published }}
             </span>

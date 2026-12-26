@@ -17,8 +17,16 @@ const SUMMERNOTE_OPTIONS = {
     ],
     callbacks: {
         // Зображень у тексті немає: без цього обробника Summernote вставляє перетягнутий чи вставлений з буфера
-        // файл як base64 прямо в HTML. Для зображень є окремі поля форми
-        onImageUpload: function () {}
+        // файл як base64 прямо в HTML. Для зображень є окремі поля форми — про це й повідомляємо адміна
+        onImageUpload: function () {
+            $(document).Toasts('create', {
+                class: 'bg-warning',
+                title: 'Зображення не додано',
+                body: 'У текст зображення не вставляються. Додайте їх у поле зображень форми.',
+                autohide: true,
+                delay: 5000
+            });
+        }
     }
 };
 

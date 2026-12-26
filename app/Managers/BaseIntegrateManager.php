@@ -87,6 +87,30 @@ abstract class BaseIntegrateManager
         return null;
     }
 
+    /**
+     * Ім'я масиву динамічних блоків у запиті форми.
+     */
+    public function getDynamicName(): string
+    {
+        return 'blocks';
+    }
+
+    /**
+     * Блоки, які форма показує (admin/includes/form/form.blade.php). Після помилки валідації — лише з old(), навіть
+     * порожні: якщо адмін прибрав усі блоки, ключа в запиті немає, і без цієї перевірки блоки поверталися б із запису.
+     * Інакше — блоки з DTO запису (колекція вже впорядкована за sort_order).
+     */
+    protected function getDynamicItems(?Data $model): Collection
+    {
+        if (session()->hasOldInput()) {
+            return collect(old($this->getDynamicName(), []));
+        }
+
+        $relation = $this->getDynamicRelation();
+
+        return $relation !== null && $model !== null ? collect(data_get($model, $relation)) : collect();
+    }
+
     public function getBreadcrumbs(string $action = 'index', ?Data $model = null): array
     {
         $module = $this->getModuleName();
@@ -184,7 +208,8 @@ abstract class BaseIntegrateManager
             'actions' => $this->getFormActions(),
             'fields' => $this->getFields($model),
             'dynamicFields' => $this->getDynamicFields($model),
-            'dynamicRelation' => $this->getDynamicRelation(),
+            'dynamicName' => $this->getDynamicName(),
+            'dynamicItems' => $this->getDynamicItems($model),
         ];
     }
 

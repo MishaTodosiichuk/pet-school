@@ -325,6 +325,46 @@ class PageControllerTest extends TestCase
         $this->assertDatabaseCount('pages', 0);
     }
 
+    public function test_page_with_legacy_block_text_over_limits_can_be_saved_while_that_text_is_unchanged(): void
+    {
+        // Блоки, збережені до обмежень: з base64-зображенням (переноси рядків \n) і довший за ліміт
+        $imageText = "<p>Текст</p>\n<img src=\"data:image/png;base64,iVBORw0KGgo=\">";
+        $longText = str_repeat('а', 20001);
+        $page = Page::factory()->create(['title' => 'Стара назва']);
+        $withImage = $page->blocks()->create(['title' => 'З картинкою', 'text' => $imageText, 'publish' => true, 'sort_order' => 0]);
+        $long = $page->blocks()->create(['title' => 'Довгий', 'text' => $longText, 'publish' => true, 'sort_order' => 1]);
+
+        // Браузер надсилає переноси рядків textarea як \r\n: текст той самий
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
+            'title' => 'Нова назва',
+            'blocks' => [
+                ['id' => $withImage->id, 'title' => 'З картинкою', 'text' => str_replace("\n", "\r\n", $imageText), 'publish' => true, 'sort_order' => 0],
+                ['id' => $long->id, 'title' => 'Довгий, нова назва', 'text' => $longText, 'publish' => true, 'sort_order' => 1],
+            ],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.page.index'));
+
+        $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
+        $this->assertDatabaseHas('page_blocks', ['id' => $long->id, 'title' => 'Довгий, нова назва']);
+
+        // Змінений старий текст і новий блок перевіряються вже з обмеженнями
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
+            'title' => 'Ще новіша назва',
+            'blocks' => [
+                ['id' => $withImage->id, 'title' => 'З картинкою', 'text' => $imageText.'<p>Ще</p>', 'publish' => true, 'sort_order' => 0],
+                ['id' => $long->id, 'title' => 'Довгий', 'text' => $longText.'а', 'publish' => true, 'sort_order' => 1],
+                ['title' => 'Новий', 'text' => $imageText, 'publish' => true, 'sort_order' => 2],
+            ],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors([
+            'blocks.0.text' => 'Текст блоку не може містити зображень.',
+            'blocks.1.text' => 'Текст блоку не може бути довшим за 20000 символів.',
+            'blocks.2.text' => 'Текст блоку не може містити зображень.',
+        ]);
+
+        $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
+    }
+
     public function test_block_field_errors_are_shown_under_their_fields(): void
     {
         $response = $this->actingAs($this->admin)

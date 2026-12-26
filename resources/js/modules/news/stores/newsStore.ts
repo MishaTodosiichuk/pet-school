@@ -20,7 +20,8 @@ export const useNewsStore = defineStore('news', {
     }),
 
     actions: {
-        async getNews(page = 1, append = false, dates?: string[] | null) {
+        // applyAfter — дані застосовуються лише після нього (наприклад, прокрутки вгору), хоч запит іде одразу
+        async getNews(page = 1, append = false, dates?: string[] | null, applyAfter?: Promise<void>) {
             if (dates !== undefined) {
                 this.filters.dates = dates
             }
@@ -32,6 +33,8 @@ export const useNewsStore = defineStore('news', {
                 startDate: this.filters.dates?.[0],
                 endDate: this.filters.dates?.[1],
             }), 'Помилка завантаження списку новин:')
+
+            await applyAfter
 
             if (data) {
                 this.news = append

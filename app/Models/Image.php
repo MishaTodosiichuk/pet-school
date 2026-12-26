@@ -19,6 +19,7 @@ class Image extends Model
             'thumb_small_url',
             'thumb_width',
             'thumb_small_width',
+            'thumbs_failed_at',
             'alt',
             'disk',
             'mime_type',

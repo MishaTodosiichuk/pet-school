@@ -21,6 +21,8 @@ use Spatie\LaravelData\Data;
 class NewsService extends BaseService implements NewsServiceInterface
 {
     use GeneratesSlugFromTitle;
+
+    /** @use SavesWithImages<NewsData> */
     use SavesWithImages;
 
     /**

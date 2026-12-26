@@ -1,8 +1,7 @@
 import {defineStore} from 'pinia'
 import axios from 'axios'
 import {ContactType, FeedbackFormType} from "@/modules/contact/types/contact";
-import {useLoading} from '@/modules/app/composables/useLoading'
-import {useRequest} from '@/modules/app/composables'
+import {useLoading, useRequest} from '@/modules/app/composables'
 import {apiContact} from "@/modules/contact/api";
 
 const {wrap} = useLoading()

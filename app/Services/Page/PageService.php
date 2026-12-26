@@ -70,6 +70,11 @@ class PageService extends BaseService implements PageServiceInterface
             ->toBase();
     }
 
+    public function getBlockTexts(Page $page): array
+    {
+        return $this->pageRepository->blocksOf($page)->pluck('text', 'id')->all();
+    }
+
     public function findExistingId(?int $pageId): ?int
     {
         if ($pageId === null) {

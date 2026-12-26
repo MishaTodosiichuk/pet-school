@@ -421,4 +421,54 @@ class MenuControllerTest extends TestCase
         $this->assertNull($menu->fresh()->parent_id);
         $this->assertDatabaseMissing('menus', ['title' => 'Новий']);
     }
+
+    public function test_deeper_legacy_menu_keeps_its_parent_in_form_and_is_not_moved_to_root_silently(): void
+    {
+        // Дерево, збережене до обмеження двома рівнями: корінь → другий рівень (з дочірнім) → третій рівень
+        $root = Menu::factory()->create(['title' => 'Корінь']);
+        $second = Menu::factory()->create(['title' => 'Другий рівень', 'parent_id' => $root->id]);
+        $third = Menu::factory()->create(['title' => 'Третій рівень', 'parent_id' => $second->id]);
+
+        foreach ([$third, $second] as $menu) {
+            $fields = $this->actingAs($this->admin)->get(route('admin.menus.edit', $menu))->viewData('formConfig')['fields'];
+            $option = $fields['parent_id']['options']->first();
+            $this->assertSame($menu->parent_id, $option->id);
+            $this->assertStringContainsString('недоступний', $option->display_name);
+            $this->assertSame($menu->parent_id, $fields['parent_id']['value']);
+        }
+
+        // Форма надсилає поточного батька — валідація відхиляє його, а не переносить пункт у корінь
+        foreach ([$third, $second] as $menu) {
+            $this->actingAs($this->admin)->patch(route('admin.menus.update', $menu), [
+                'title' => $menu->title,
+                'slug' => $menu->slug,
+                'parent_id' => $menu->parent_id,
+                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            ])->assertSessionHasErrors('parent_id');
+        }
+
+        $this->assertSame($second->id, $third->fresh()->parent_id);
+        $this->assertSame($root->id, $second->fresh()->parent_id);
+    }
+
+    public function test_menu_with_children_only_in_trash_cannot_become_child(): void
+    {
+        $root = Menu::factory()->create(['title' => 'Корінь']);
+        $child = Menu::factory()->create(['title' => 'Дочірній', 'parent_id' => $root->id]);
+        $other = Menu::factory()->create(['title' => 'Інший']);
+        $child->delete();
+
+        // Інакше відновлення дочірнього пункту з кошика поставило б його на третій рівень
+        $this->actingAs($this->admin)->patch(route('admin.menus.update', $root), [
+            'title' => 'Корінь',
+            'slug' => $root->slug,
+            'parent_id' => $other->id,
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['parent_id' => 'Пункт меню з дочірніми пунктами (зокрема видаленими) не може стати дочірнім.']);
+
+        $this->assertNull($root->fresh()->parent_id);
+
+        $fields = $this->actingAs($this->admin)->get(route('admin.menus.edit', $root))->viewData('formConfig')['fields'];
+        $this->assertSame([], $fields['parent_id']['options']->all());
+    }
 }

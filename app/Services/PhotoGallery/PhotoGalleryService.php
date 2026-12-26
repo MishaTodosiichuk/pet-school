@@ -14,6 +14,7 @@ use Spatie\LaravelData\Data;
 
 class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInterface
 {
+    /** @use SavesWithImages<PhotoGalleryData> */
     use SavesWithImages;
 
     public function __construct(

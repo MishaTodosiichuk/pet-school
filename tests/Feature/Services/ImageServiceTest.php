@@ -384,7 +384,33 @@ class ImageServiceTest extends TestCase
 
         Exceptions::assertReportedCount(1);
         $this->assertNull($broken->fresh()->thumb_url);
+        $this->assertNotNull($broken->fresh()->thumbs_failed_at);
         $this->assertSame('/storage/uploads/news/legacy/photo-thumb.webp', $valid->fresh()->thumb_url);
+    }
+
+    public function test_optimize_skips_image_that_already_failed_until_retry_is_requested(): void
+    {
+        Storage::fake('public');
+        Exceptions::fake();
+
+        Storage::disk('public')->put('uploads/news/legacy/broken.jpg', 'not an image');
+        $broken = Image::factory()->create(['url' => '/storage/uploads/news/legacy/broken.jpg', 'disk' => 'public', 'thumb_url' => null]);
+
+        $this->imageService->optimizeStoredImages();
+
+        // Наступний деплой не обробляє й не звітує його знову
+        $this->assertSame(0, $this->imageService->optimizeStoredImages());
+        Exceptions::assertReportedCount(1);
+
+        // Файл замінили справним: --retry-failed обробляє його й знімає позначку
+        Storage::disk('public')->put('uploads/news/legacy/broken.jpg', UploadedFile::fake()->image('broken.jpg')->getContent());
+
+        $this->artisan('images:optimize', ['--retry-failed' => true])
+            ->expectsOutput('Оброблено зображень: 1')
+            ->assertSuccessful();
+
+        $this->assertSame('/storage/uploads/news/legacy/broken-thumb.webp', $broken->fresh()->thumb_url);
+        $this->assertNull($broken->fresh()->thumbs_failed_at);
     }
 
     public function test_failed_upload_removes_files_it_already_stored(): void

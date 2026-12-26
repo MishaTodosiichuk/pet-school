@@ -55,13 +55,17 @@ export function useReveal(container: Ref<HTMLElement | null>, itemSelector: stri
                     // once-тригери після спрацювання вбивають себе самі: у списку лишаються лише ті, що чекають
                     triggers = triggers.filter(trigger => !batchTriggers.includes(trigger))
 
-                    gsap.to(batch, {
-                        autoAlpha: 1,
-                        y: 0,
-                        duration: 0.7,
-                        ease: MOTION_EASE,
-                        stagger: 0.1,
-                        overwrite: true,
+                    // onEnter спрацьовує пізніше, вже поза add(): твін додаємо в контекст явно, щоб і його
+                    // відкочували «Зменшити рух» і розмонтування
+                    motionContext?.add(() => {
+                        gsap.to(batch, {
+                            autoAlpha: 1,
+                            y: 0,
+                            duration: 0.7,
+                            ease: MOTION_EASE,
+                            stagger: 0.1,
+                            overwrite: true,
+                        })
                     })
                 },
             }))

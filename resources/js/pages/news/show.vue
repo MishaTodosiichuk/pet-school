@@ -92,7 +92,9 @@ onMounted(async () => {
 
             <BaseSection>
                 <div class="news-page__image">
-                    <!-- WebP-копія замість оригіналу (до 2 МБ): блок не ширший за 600px -->
+                    <!-- WebP-копія замість оригіналу (до 2 МБ): блок не ширший за 600px. Свідомий компроміс ваги й
+                         різкості: широке фото при висоті 450px і object-fit: cover займає понад 600px, і на екрані 2x
+                         копії 1024px трохи бракує (план Task-4, «Відхилення») -->
                     <img
                         :src="singleNews?.image?.thumbUrl ?? singleNews?.image?.url"
                         :srcset="imageSrcset(singleNews?.image)"
@@ -120,8 +122,9 @@ onMounted(async () => {
             </BaseSection>
         </div>
 
-        <!-- Після збою сторінка має заголовок, а не лише повідомлення -->
-        <template v-else-if="singleNewsError">
+        <!-- Після збою сторінка має заголовок, а не лише повідомлення. Для 404 — скелетон, поки вантажиться сторінка
+             «не знайдено», а не повідомлення про збій -->
+        <template v-else-if="singleNewsError === 'failed'">
             <h1 class="heading-line">Не вдалося завантажити новину</h1>
             <p class="py-16 text-center text-xl font-semibold text-gray-500">Спробуйте оновити сторінку.</p>
         </template>

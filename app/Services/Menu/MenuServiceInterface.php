@@ -36,14 +36,16 @@ interface MenuServiceInterface
 
     /**
      * Можливі батьківські пункти для форми. Сайт показує лише два рівні меню, тож батьком може бути тільки пункт
-     * верхнього рівня, крім того, що редагується; пункт із дочірніми батька не має (порожній список).
+     * верхнього рівня, крім того, що редагується; пункт із дочірніми батька не має (порожній список). Поточний батько
+     * ($currentParentId), якого серед них немає, додається першим із позначкою «недоступний»: форма не втрачає
+     * значення, а валідація його відхиляє.
      *
      * @return Collection<int, OptionData>
      */
-    public function getParentOptions(?int $exceptMenuId = null): Collection;
+    public function getParentOptions(?int $exceptMenuId = null, ?int $currentParentId = null): Collection;
 
     /**
-     * Чи є в пункту меню дочірні пункти: такий пункт не може стати дочірнім.
+     * Чи є в пункту меню дочірні пункти, зокрема в кошику: такий пункт не може стати дочірнім.
      */
     public function hasChildren(int $menuId): bool;
 

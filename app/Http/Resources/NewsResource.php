@@ -33,12 +33,13 @@ class NewsResource extends JsonResource
 
     /**
      * Список новин: замість повного HTML опису — короткий текстовий анонс, щоб не передавати повні описи всіх карток.
+     * Окреме поле excerpt, а не description, щоб анонс і HTML опису сторінки новини не плутались на фронтенді.
      */
     public function toArray(Request $request): array
     {
         return [
             ...$this->baseData(),
-            'description' => $this->excerpt((string) $this->description),
+            'excerpt' => $this->excerpt((string) $this->description),
         ];
     }
 

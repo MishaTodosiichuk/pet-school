@@ -1,9 +1,9 @@
 // =====================
 // 🅰️ Fonts
 // =====================
-$font-main: 'Instrument Sans', sans-serif;
-// Заголовки — тим самим Instrument Sans, що й текст (підключено в app.js): Poppins ніде не вантажився
-$font-heading: 'Instrument Sans', sans-serif;
+// Підключено в resources/css/app.css; та сама назва — у tailwind.config.js
+$font-main: 'Onest Variable', sans-serif;
+$font-heading: $font-main;
 
 // =====================
 // 🎨 Colors

@@ -66,9 +66,4 @@ class IntegrateManagerNews extends BaseIntegrateManager
             'images' => $this->imagesField('Галерея', $model),
         ];
     }
-
-    public function getDynamicFields(?Data $model = null): array
-    {
-        return [];
-    }
 }

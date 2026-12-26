@@ -153,6 +153,8 @@ class PublicApiControllerTest extends TestCase
 
         $response = $this->getJson(route('get.show.news', ['slug' => $unpublishedNews->slug]));
         $response->assertStatus(404);
+
+        $this->getJson(route('get.show.news', ['slug' => 'no-such-news']))->assertNotFound();
     }
 
     public function test_repeated_view_from_same_ip_is_counted_again_only_after_a_day(): void
@@ -265,7 +267,7 @@ class PublicApiControllerTest extends TestCase
         $this->assertCount(10, array_unique(array_column($response->json('data'), 'url')));
     }
 
-    public function test_store_contact_feedback_saves_data_and_validates(): void
+    public function test_store_contact_feedback_saves_data(): void
     {
         Http::fake([
             'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9, 'action' => 'feedback_submit']),
@@ -287,6 +289,15 @@ class PublicApiControllerTest extends TestCase
             'email' => 'test@example.com',
             'name' => 'Test',
         ]);
+    }
+
+    public function test_store_contact_feedback_requires_all_fields_except_phone(): void
+    {
+        $this->postJson(route('contact-feedback'), [])
+            ->assertStatus(422)
+            ->assertOnlyJsonValidationErrors(['name', 'email', 'message', 'captcha']);
+
+        $this->assertDatabaseCount('feedback', 0);
     }
 
     public function test_store_contact_feedback_without_phone_keeps_timestamps(): void

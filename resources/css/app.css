@@ -1,3 +1,7 @@
+/* Onest має кирилицю й усі ваги в одному файлі. Лежить у бандлі, а не на CDN: зовнішній CSS блокував рендер. Браузер
+   вантажить лише потрібні підмножини (unicode-range). Підключено тут, бо цей файл спільний для сайту й сторінки входу */
+@import '@fontsource-variable/onest/index.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

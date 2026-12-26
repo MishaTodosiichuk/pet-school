@@ -72,25 +72,34 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      # Значення передаються змінними середовища, а не текстом скрипта, і екрануються для dotenv: інакше $, лапки, # чи
+      # пробіл у паролі змінили б його в .env
       - name: Create .env file
+        env:
+          APP_NAME: ${{ vars.DEV__APP_NAME }}
+          APP_ENV: ${{ vars.DEV__APP_ENV }}
+          APP_KEY: ${{ secrets.DEV__APP_KEY }}
+          APP_LOCALE: 'uk'
+          APP_URL: ${{ vars.DEV__APP_URL }}
+          APP_DEBUG: ${{ vars.DEV__APP_DEBUG }}
+          DB_CONNECTION: 'mysql'
+          DB_HOST: ${{ secrets.DEV__DB_HOST }}
+          DB_PORT: '3306'
+          DB_DATABASE: ${{ secrets.DEV__DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DEV__DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DEV__DB_PASSWORD }}
+          VITE_APP_NAME: ${{ vars.DEV__APP_NAME }}
+          RECAPTCHA_SITE_KEY: ${{ secrets.DEV__RECAPTCHA_SITE_KEY }}
+          RECAPTCHA_SECRET_KEY: ${{ secrets.DEV__RECAPTCHA_SECRET_KEY }}
+          MAPS_API_KEY: ${{ secrets.DEV__MAPS_API_KEY }}
+          TRUSTED_PROXIES: ${{ vars.DEV__TRUSTED_PROXIES }}
         run: |
-          echo "APP_NAME='${{ vars.DEV__APP_NAME }}'" >> .env
-          echo "APP_ENV=${{ vars.DEV__APP_ENV }}" >> .env
-          echo "APP_KEY=${{ secrets.DEV__APP_KEY }}" >> .env
-          echo "APP_LOCALE=uk" >> .env
-          echo "APP_URL=${{ vars.DEV__APP_URL }}" >> .env
-          echo "APP_DEBUG=${{ vars.DEV__APP_DEBUG }}" >> .env
-          echo "DB_CONNECTION=mysql" >> .env
-          echo "DB_HOST=${{ secrets.DEV__DB_HOST }}" >> .env
-          echo "DB_PORT=3306" >> .env
-          echo "DB_DATABASE=${{ secrets.DEV__DB_DATABASE }}" >> .env
-          echo "DB_USERNAME=${{ secrets.DEV__DB_USERNAME }}" >> .env
-          echo "DB_PASSWORD=${{ secrets.DEV__DB_PASSWORD }}" >> .env
-          echo "VITE_APP_NAME=\"${{ vars.DEV__APP_NAME }}\"" >> .env
-          echo "RECAPTCHA_SITE_KEY=\"${{ secrets.DEV__RECAPTCHA_SITE_KEY }}\"" >> .env
-          echo "RECAPTCHA_SECRET_KEY=\"${{ secrets.DEV__RECAPTCHA_SECRET_KEY }}\"" >> .env
-          echo "MAPS_API_KEY=\"${{ secrets.DEV__MAPS_API_KEY }}\"" >> .env
-          echo "TRUSTED_PROXIES=\"${{ vars.DEV__TRUSTED_PROXIES }}\"" >> .env
+          for NAME in APP_NAME APP_ENV APP_KEY APP_LOCALE APP_URL APP_DEBUG DB_CONNECTION \
+            DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD \
+            VITE_APP_NAME RECAPTCHA_SITE_KEY RECAPTCHA_SECRET_KEY MAPS_API_KEY TRUSTED_PROXIES; do
+            VALUE=$(printf '%s' "${!NAME}" | sed 's/[\\"$]/\\&/g')
+            printf '%s="%s"\n' "$NAME" "$VALUE" >> .env
+          done
 
       - name: Install node_modules
         run: npm ci

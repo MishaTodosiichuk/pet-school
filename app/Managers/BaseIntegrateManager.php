@@ -49,7 +49,13 @@ abstract class BaseIntegrateManager
 
     abstract public function getFields(?Data $model = null): array;
 
-    abstract public function getDynamicFields(?Data $model = null): array;
+    /**
+     * Поля динамічного блоку форми. Модуль без динамічних блоків метод не перевизначає.
+     */
+    public function getDynamicFields(?Data $model = null): array
+    {
+        return [];
+    }
 
     /**
      * Поле галереї (admin/includes/form/fields/images.blade.php): уже прив'язані зображення з DTO запису

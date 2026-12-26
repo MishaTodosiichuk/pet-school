@@ -81,6 +81,8 @@ class ImageService extends BaseService implements ImageServiceInterface
             });
 
             foreach ($uploads as $file) {
+                $this->restartTimeLimit();
+
                 // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
                 // x.html інакше ліг би як .html і відкривався б на домені сайту.
                 $path = "{$directory}/".Str::uuid().'.'.$file->extension();
@@ -155,6 +157,20 @@ class ImageService extends BaseService implements ImageServiceInterface
         }
 
         return $stripped;
+    }
+
+    /**
+     * Дає кожному фото повний ліміт часу PHP: два десятки великих фото разом могли б його вичерпати, а фатальна зупинка
+     * не виконує afterRollBack, і файли лишилися б без записів. У консолі ліміту немає (0), його не вмикаємо.
+     */
+    private function restartTimeLimit(): void
+    {
+        $limit = (int) ini_get('max_execution_time');
+
+        // Хостинг може вимкнути функцію (disable_functions): тоді діє звичайний ліміт на весь запит
+        if ($limit > 0 && function_exists('set_time_limit')) {
+            set_time_limit($limit);
+        }
     }
 
     /**

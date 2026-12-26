@@ -72,9 +72,4 @@ class IntegrateManagerFeedback extends BaseIntegrateManager
         return 'Видалити повідомлення? Його можна буде відновити зі списку «Видалені» протягом '
             .FeedbackServiceInterface::DELETED_RETENTION_DAYS.' днів, потім воно зітреться остаточно.';
     }
-
-    public function getDynamicFields(?Data $model = null): array
-    {
-        return [];
-    }
 }

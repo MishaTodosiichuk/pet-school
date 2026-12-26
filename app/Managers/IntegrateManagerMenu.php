@@ -88,11 +88,6 @@ class IntegrateManagerMenu extends BaseIntegrateManager
         return 'Видалити пункт меню? Разом із ним видаляться його дочірні пункти.';
     }
 
-    public function getDynamicFields(?Data $model = null): array
-    {
-        return [];
-    }
-
     /**
      * Поле select з одним значенням (admin/includes/form/fields/select.blade.php).
      *

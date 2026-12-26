@@ -9,8 +9,6 @@ declare(strict_types=1);
 return [
     'array' => 'Поле «:attribute» має бути списком.',
     'boolean' => 'Поле «:attribute» може бути лише «так» або «ні».',
-    'confirmed' => 'Підтвердження поля «:attribute» не збігається.',
-    'current_password' => 'Неправильний поточний пароль.',
     'date' => 'Поле «:attribute» має бути датою.',
     'date_format' => 'Поле «:attribute» має бути у форматі :format.',
     'after_or_equal' => 'Поле «:attribute» має бути не раніше за :date.',
@@ -22,7 +20,6 @@ return [
     'image' => 'Поле «:attribute» має бути зображенням.',
     'in' => 'Вибране значення поля «:attribute» неприпустиме.',
     'integer' => 'Поле «:attribute» має бути цілим числом.',
-    'lowercase' => 'Поле «:attribute» має бути малими літерами.',
     'max' => [
         'array' => 'Поле «:attribute»: не більше ніж :max за один раз.',
         'file' => 'Поле «:attribute»: файл не може бути більшим за :max КБ.',

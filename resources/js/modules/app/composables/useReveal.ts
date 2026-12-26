@@ -5,6 +5,8 @@ import {gsap, ScrollTrigger, MOTION_EASE, NO_MOTION_PREFERENCE_QUERY} from './us
  * Поява елементів списку, коли вони доходять до екрана.
  * source — сам список: після його зміни (нова сторінка, «Показати ще») обробляються лише нові елементи.
  * Прихований стан ставить JS, тож без JS або з «Зменшити рух» контент видно одразу.
+ * Ховаємо через opacity, а не autoAlpha: visibility: hidden забирав би елемент у клавіатури й екранних читалок. Для друку
+ * елементи з data-revealed показує стиль в App.vue.
  */
 export function useReveal(container: Ref<HTMLElement | null>, itemSelector: string, source: WatchSource) {
     const mm = gsap.matchMedia()
@@ -46,7 +48,7 @@ export function useReveal(container: Ref<HTMLElement | null>, itemSelector: stri
         })
 
         motionContext?.add(() => {
-            gsap.set(items, {autoAlpha: 0, y: 30})
+            gsap.set(items, {opacity: 0, y: 30})
 
             triggers.push(...ScrollTrigger.batch(items, {
                 once: true,
@@ -59,7 +61,7 @@ export function useReveal(container: Ref<HTMLElement | null>, itemSelector: stri
                     // відкочували «Зменшити рух» і розмонтування
                     motionContext?.add(() => {
                         gsap.to(batch, {
-                            autoAlpha: 1,
+                            opacity: 1,
                             y: 0,
                             duration: 0.7,
                             ease: MOTION_EASE,

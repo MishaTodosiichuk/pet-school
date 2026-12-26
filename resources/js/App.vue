@@ -189,6 +189,14 @@ p {
     }
 }
 
+// Друк: елементи, до яких ще не догортали, приховані лише для анімації появи (useReveal)
+@media print {
+    [data-revealed] {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+
 .mob {
     display: none !important;
 

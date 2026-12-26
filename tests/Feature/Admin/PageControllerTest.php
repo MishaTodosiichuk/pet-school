@@ -39,6 +39,15 @@ class PageControllerTest extends TestCase
         $this->assertInstanceOf(PageData::class, $pages->first());
     }
 
+    public function test_create_page_is_displayed(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.page.create'));
+
+        $response->assertOk();
+        $response->assertViewIs('admin.pages.page.create');
+        $response->assertSee('name="blocks[0][title]"', false);
+    }
+
     public function test_page_service_is_bound_as_singleton(): void
     {
         $service = app(PageServiceInterface::class);

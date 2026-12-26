@@ -20,7 +20,7 @@
                class="custom-file-input preview-trigger"
                multiple
                data-max-files="{{ $field['maxUploads'] }}"
-               accept="image/*"
+               accept="image/jpeg,image/png,image/webp"
                data-preview-container="#preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}">
         <label class="custom-file-label" for="{{ $uploadsName }}">Оберіть нові файли</label>
     </div>

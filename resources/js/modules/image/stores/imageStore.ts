@@ -9,8 +9,6 @@ export const useImageStore = defineStore('image', {
         randomImages: [] as ImageType[],
     }),
 
-    getters: {},
-
     actions: {
         async getRandomImages() {
             const res = await useRequest(apiImage.getRandomImages(), 'Помилка завантаження зображень:')

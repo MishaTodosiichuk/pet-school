@@ -2,12 +2,14 @@
 import {ref, watch} from 'vue';
 import type {Swiper as SwiperClass} from 'swiper';
 import {Swiper, SwiperSlide} from 'swiper/vue';
-import {Navigation, Pagination, Keyboard} from 'swiper/modules';
+import {A11y, Navigation, Pagination, Keyboard} from 'swiper/modules';
 import {ImageType} from "@/modules/image/types";
 import {useSwiperLightbox} from "@/modules/image/composables";
 import {useGsapTransition} from "@/modules/app/composables";
+import {swiperA11y} from "@/modules/app/utils";
 
 import 'swiper/css';
+import 'swiper/css/a11y';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
@@ -23,7 +25,7 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: null): void
 }>();
 
-const modules = [Navigation, Pagination, Keyboard];
+const modules = [A11y, Navigation, Pagination, Keyboard];
 const fadeTransition = useGsapTransition('fade');
 
 const overlayRef = ref<HTMLElement | null>(null);
@@ -58,7 +60,7 @@ watch(() => props.modelValue, (index) => {
             tabindex="-1"
             @click.self="close"
         >
-            <button class="close-btn" @click="close" aria-label="Закрити">×</button>
+            <button type="button" class="close-btn" @click="close" aria-label="Закрити">×</button>
             <div class="lightbox-container">
                 <swiper
                     :modules="modules"
@@ -66,6 +68,7 @@ watch(() => props.modelValue, (index) => {
                     :space-between="50"
                     :initial-slide="modelValue"
                     navigation
+                    :a11y="swiperA11y"
                     :keyboard="{ enabled: true }"
                     :pagination="{ type: 'fraction' }"
                     @swiper="onSwiper"

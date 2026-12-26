@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import {ElPagination} from 'element-plus'
+import {ElConfigProvider, ElPagination} from 'element-plus'
 import 'element-plus/es/components/pagination/style/css'
+import {elementLocale} from '@/modules/app/utils/elementLocale'
 import {MetaType} from "@/modules/app/types";
 import {scrollToTop} from "@/modules/app/composables";
 
@@ -28,18 +29,20 @@ const loadMore = async () => {
 
 <template>
     <section class="pagination-wrapper">
-        <el-pagination
-            v-if="meta && meta.total > meta.per_page"
-            background
-            layout="prev, pager, next"
-            :current-page="meta.current_page"
-            :page-size="meta.per_page"
-            :total="meta.total"
-            @current-change="handlePageChange"
-        />
+        <el-config-provider v-if="meta && meta.total > meta.per_page" :locale="elementLocale">
+            <el-pagination
+                background
+                layout="prev, pager, next"
+                :current-page="meta.current_page"
+                :page-size="meta.per_page"
+                :total="meta.total"
+                @current-change="handlePageChange"
+            />
+        </el-config-provider>
 
         <button
             v-if="meta && meta.current_page < meta.last_page"
+            type="button"
             class="load-more-btn"
             @click="loadMore"
         >

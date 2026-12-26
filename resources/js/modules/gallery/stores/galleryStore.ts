@@ -12,8 +12,6 @@ export const useGalleryStore = defineStore('gallery', {
         isLoading: false
     }),
 
-    getters: {},
-
     actions: {
         async fetchGallery(
             endpoint: 'main-gallery' | 'page-gallery',

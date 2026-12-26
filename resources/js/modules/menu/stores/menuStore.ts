@@ -16,8 +16,6 @@ export const useMenuStore = defineStore('menus', {
         isLoading: false
     }),
 
-    getters: {},
-
     actions: {
         openSideMenu() {
             this.isSideMenuOpen = true

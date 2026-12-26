@@ -18,8 +18,6 @@ use App\Services\Page\PageService;
 use App\Services\Page\PageServiceInterface;
 use App\Services\PhotoGallery\PhotoGalleryService;
 use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
-use App\Services\User\UserService;
-use App\Services\User\UserServiceInterface;
 use App\View\Composers\AdminSidebarComposer;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
@@ -39,7 +37,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(NewsServiceInterface::class, NewsService::class);
         $this->app->singleton(PhotoGalleryServiceInterface::class, PhotoGalleryService::class);
         $this->app->singleton(PageServiceInterface::class, PageService::class);
-        $this->app->singleton(UserServiceInterface::class, UserService::class);
     }
 
     /**

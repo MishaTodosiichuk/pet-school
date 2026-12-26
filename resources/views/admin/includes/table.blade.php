@@ -34,9 +34,10 @@
                            name="query"
                            class="form-control float-right"
                            placeholder="Пошук..."
+                           aria-label="Пошук"
                            value="{{ request('query') }}">
                     <div class="input-group-append">
-                        <button type="submit" class="btn btn-default">
+                        <button type="submit" class="btn btn-default" aria-label="Шукати">
                             <i class="fas fa-search"></i>
                         </button>
                     </div>
@@ -80,7 +81,7 @@
                             @elseif(isset($column['type']) && $column['type'] === 'id')
                                 {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
                             @elseif(isset($column['type']) && $column['type'] === 'html')
-                                {{ Str::squish(html_entity_decode(strip_tags(str_replace('<', ' <', data_get($action, $key))))) }}
+                                {{ \App\Support\HtmlText::toPlain(data_get($action, $key)) }}
                             @else
                                 {{ data_get($action, $key) }}
                             @endif

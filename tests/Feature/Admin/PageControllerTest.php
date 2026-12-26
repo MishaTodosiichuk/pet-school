@@ -56,8 +56,8 @@ class PageControllerTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.page.edit', $page));
 
         $response->assertOk();
-        $this->assertSame(['Перший блок', 'Другий блок'], $response->viewData('model')->blocks->pluck('title')->all());
-        $this->assertContainsOnlyInstancesOf(PageBlockData::class, $response->viewData('model')->blocks);
+        $this->assertSame(['Перший блок', 'Другий блок'], $response->viewData('page')->blocks->pluck('title')->all());
+        $this->assertContainsOnlyInstancesOf(PageBlockData::class, $response->viewData('page')->blocks);
         $response->assertSeeInOrder(['value="Перший блок"', 'value="Другий блок"'], false);
         $response->assertSee('href="'.Storage::url('page-blocks/b.pdf').'"', false);
         $response->assertDontSee('[old_file]', false);
@@ -489,5 +489,31 @@ class PageControllerTest extends TestCase
             'title' => 'Сторінка',
             'blocks' => [['title' => 'Відео', 'text' => '<iframe src="//www.dailymotion.com/embed/video/x"></iframe>']],
         ])->assertSessionHasErrors('blocks.0.text');
+    }
+
+    public function test_edit_form_keeps_entered_block_values_after_validation_error(): void
+    {
+        $page = Page::factory()->create();
+        $block = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Збережена', 'publish' => true]);
+
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), [
+                'title' => 'ab',
+                'blocks' => [
+                    ['id' => $block->id, 'title' => '', 'text' => 'Введений текст', 'publish' => '0'],
+                    ['title' => 'Новий блок', 'publish' => '1'],
+                ],
+            ]);
+
+        $items = $response->assertOk()->viewData('formConfig')['dynamicItems'];
+
+        // Очищена назва й знята публікація лишаються такими, як їх лишив адмін, а не беруться зі збереженого блоку
+        $this->assertEmpty($items[0]['fields']['title']['value']);
+        $this->assertSame('0', $items[0]['fields']['publish']['value']);
+        $this->assertSame('Введений текст', $items[0]['fields']['text']['value']);
+        $this->assertNull($items[1]['id']);
+        $this->assertSame('Новий блок', $items[1]['fields']['title']['value']);
     }
 }

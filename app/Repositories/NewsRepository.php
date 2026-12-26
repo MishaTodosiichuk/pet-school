@@ -33,6 +33,8 @@ class NewsRepository extends BaseRepository
             ->with('images')
             ->when($from && $to, fn ($query) => $query->whereBetween('created_at', [$from, $to]))
             ->latest()
+            // Однаковий час створення не має переставляти новини між сторінками
+            ->latest('id')
             ->paginate($perPage);
     }
 

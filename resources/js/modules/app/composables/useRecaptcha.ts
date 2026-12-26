@@ -14,6 +14,8 @@ declare global {
 // той самий проміс, а не додає другий <script>.
 let loading: Promise<void> | null = null
 
+const LOAD_TIMEOUT_MS = 15_000
+
 export const loadRecaptcha = (siteKey: string): Promise<void> => {
     if (loading) return loading;
 
@@ -27,17 +29,35 @@ export const loadRecaptcha = (siteKey: string): Promise<void> => {
         script.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
         script.async = true;
         script.defer = true;
-        script.onload = () => {
-            window.grecaptcha?.ready(() => resolve());
-        };
-        // Скрипт заблоковано або немає мережі: без reject відправка форми чекала б вічно. Наступна спроба вантажить
-        // скрипт заново. Скидаємо лише власний проміс: якщо форму тим часом розмонтували й змонтували знову, loading
-        // уже належить новому завантаженню
-        script.onerror = () => {
+
+        // Скрипт заблоковано, підмінено порожнім, він не довантажив свою частину або немає мережі: без reject
+        // відправка форми чекала б вічно. Наступна спроба вантажить скрипт заново. Скидаємо лише власне завантаження:
+        // якщо форму тим часом розмонтували й змонтували знову, loading і grecaptcha вже належать новому
+        const fail = () => {
+            clearTimeout(timeout);
             script.remove();
-            if (loading === promise) loading = null;
+
+            if (loading === promise) {
+                loading = null;
+                delete window.grecaptcha;
+            }
+
             reject(new Error('reCAPTCHA script failed to load'));
         };
+        const timeout = setTimeout(fail, LOAD_TIMEOUT_MS);
+
+        script.onload = () => {
+            if (!window.grecaptcha) {
+                fail();
+                return;
+            }
+
+            window.grecaptcha.ready(() => {
+                clearTimeout(timeout);
+                resolve();
+            });
+        };
+        script.onerror = fail;
         document.head.appendChild(script);
     });
 

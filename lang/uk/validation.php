@@ -65,7 +65,6 @@ return [
         'blocks.*.title' => 'Назва блоку',
         'captcha' => 'reCAPTCHA',
         'code_edrpou' => 'Код ЄДРПОУ',
-        'current_password' => 'Поточний пароль',
         'description' => 'Опис',
         'email' => 'Електронна адреса',
         'head_institution' => 'Керівник установи',

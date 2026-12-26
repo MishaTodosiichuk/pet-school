@@ -21,7 +21,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pgsql, gd, bcmath, intl
+          extensions: pgsql, gd, exif, bcmath, intl
           coverage: none
 
       - name: Setup Node.js
@@ -64,7 +64,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pgsql, gd, bcmath, intl
+          extensions: pgsql, gd, exif, bcmath, intl
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -105,7 +105,16 @@ jobs:
           username: ${{ secrets.DEV__REMOTE_USER }}
           port: 22
           key: ${{ secrets.DEV__SSH_PRIVATE_KEY }}
-          script: "cd ${{ vars.DEV__REMOTE_PATH }} && (/usr/bin/php8.4 artisan down) || true"
+          # Розширення PHP перевіряються до режиму обслуговування: без них composer install упав би вже після нього, і
+          # сайт лишився б недоступним. exif потрібен для повороту фото, gd — для зменшених копій
+          script: |
+            for EXTENSION in exif gd; do
+              if ! /usr/bin/php8.4 -r "exit(extension_loaded('$EXTENSION') ? 0 : 1);"; then
+                echo "PHP extension is missing on the server: $EXTENSION"
+                exit 1
+              fi
+            done
+            cd ${{ vars.DEV__REMOTE_PATH }} && (/usr/bin/php8.4 artisan down) || true
 
       - name: rsync deploy
         uses: burnett01/rsync-deployments@0dc935cdecc5f5e571865e60d2a6cdc673704823 # 5.2: закріплено комітом, дія отримує SSH-ключ
@@ -176,6 +185,9 @@ jobs:
             /usr/bin/php8.4 artisan config:cache
             /usr/bin/php8.4 artisan route:cache
             /usr/bin/php8.4 artisan up
+            # Планувальника на сервері немає, тож прострочені дані прибираються з кожним деплоєм
+            /usr/bin/php8.4 artisan cache:prune-expired
+            /usr/bin/php8.4 artisan feedback:prune
             # Прев'ю й ширини копій для зображень, яким їх бракує; нові отримують їх під час завантаження. Запуск
             # після up: сайт працює й без копій (зображення без srcset), тож обробка не подовжує простій і її збій
             # не лишає сайт у режимі обслуговування

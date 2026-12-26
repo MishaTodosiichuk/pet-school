@@ -11,7 +11,7 @@
             <div class="card-body">
                 @foreach($formConfig['fields'] as $field)
                     <div class="form-group">
-                        <label>{{ $field['label'] }}</label>
+                        <strong class="d-block mb-2">{{ $field['label'] }}</strong>
                         <span class="form-control h-auto">
                             {{$field['value']}}
                         </span>

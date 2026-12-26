@@ -401,4 +401,13 @@ class PhotoGalleryControllerTest extends TestCase
 
         $this->assertSoftDeleted($gallery);
     }
+
+    public function test_publish_can_be_updated(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['publish' => false]);
+
+        $this->actingAs($this->admin)->post(route('admin.gallery.publish', $gallery), ['publish' => true])->assertNoContent();
+
+        $this->assertTrue($gallery->fresh()->publish);
+    }
 }

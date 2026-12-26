@@ -14,8 +14,6 @@ export const usePageStore = defineStore('page', {
         pageError: null as LoadErrorType | null,
     }),
 
-    getters: {},
-
     actions: {
         async getPageData (slug: string) {
             // Скидаємо попередню сторінку, щоб після невдалого запиту не показати чужу

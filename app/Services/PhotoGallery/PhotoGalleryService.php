@@ -7,6 +7,8 @@ namespace App\Services\PhotoGallery;
 use App\Data\PhotoGalleryData;
 use App\Repositories\PhotoGalleryRepository;
 use App\Services\BaseService;
+use App\Services\Concerns\PublishesRecords;
+use App\Services\Concerns\RestoresRecords;
 use App\Services\Concerns\SavesWithImages;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +16,8 @@ use Spatie\LaravelData\Data;
 
 class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInterface
 {
+    use PublishesRecords, RestoresRecords;
+
     /** @use SavesWithImages<PhotoGalleryData> */
     use SavesWithImages;
 

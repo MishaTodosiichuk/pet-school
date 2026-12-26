@@ -73,6 +73,7 @@ const collapseTransition = useGsapTransition('collapse')
             <button
                 type="button"
                 class="sidebar-menu__button"
+                :aria-expanded="show"
                 :style="{ paddingLeft: `${level * 16}px` }"
                 @click="handleToggle"
             >

@@ -27,6 +27,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     Route::patch('gallery/{gallery}/restore', [PhotoGalleryController::class, 'restore'])->name('gallery.restore')->withTrashed();
 
+    Route::patch('feedback/{feedback}/restore', [FeedbackController::class, 'restore'])->name('feedback.restore')->withTrashed();
+
     Route::resource('menus', MenuController::class)->except('show');
 
     Route::resource('news', NewsController::class)->except('show');

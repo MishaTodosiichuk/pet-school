@@ -6,7 +6,7 @@ import {useNewsStore} from "@/modules/news/stores/";
 import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
-import {BaseSection, BaseLine, FaIcon} from "@/modules/app/components";
+import {BaseSection, BaseLine, EmptyState, FaIcon} from "@/modules/app/components";
 import {gsap, isReducedMotion, sanitizeHtml} from "@/modules/app/composables";
 import {setPageTitle, showNotFound} from "@/modules/app/utils";
 import {imageSrcset} from "@/modules/image/composables";
@@ -135,10 +135,12 @@ onMounted(async () => {
 
         <!-- Після збою сторінка має заголовок, а не лише повідомлення. Для 404 — скелетон, поки вантажиться сторінка
              «не знайдено», а не повідомлення про збій -->
-        <template v-else-if="singleNewsError === 'failed'">
-            <h1 class="heading-line">Не вдалося завантажити новину</h1>
-            <p class="py-16 text-center text-xl font-semibold text-gray-500">Спробуйте оновити сторінку.</p>
-        </template>
+        <EmptyState
+            v-else-if="singleNewsError === 'failed'"
+            title-tag="h1"
+            title="Не вдалося завантажити новину"
+            text="Спробуйте оновити сторінку"
+        />
 
         <div v-else ref="skeletonRef" class="news-page skeleton">
             <div class="skeleton__title"></div>

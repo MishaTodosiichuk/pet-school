@@ -265,7 +265,7 @@ class MenuControllerTest extends TestCase
             'publish' => true,
         ]);
 
-        $response->assertRedirect(route('admin.menus.index'));
+        $response->assertNoContent();
 
         $this->assertDatabaseHas('menus', [
             'id' => $menu->id,

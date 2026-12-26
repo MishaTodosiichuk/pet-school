@@ -27,6 +27,14 @@ const SUMMERNOTE_OPTIONS = {
         ['view', ['fullscreen', 'codeview', 'help']]
     ],
     callbacks: {
+        // Підпис поля прив'язано до схованої textarea, а фокус отримує область редактора
+        onInit: function (context) {
+            context.editable.attr('aria-label', $(this).closest('.form-group').children('label').text());
+        },
+        // Правки в режимі коду Summernote сам у textarea не переносить: без цього форма надсилала б старий текст
+        onChangeCodeview: function (contents) {
+            $(this).val(contents);
+        },
         // Без цього обробника Summernote вставляє перетягнутий чи вставлений з буфера файл як base64 прямо в HTML
         onImageUpload: function () {
             const hasImagesField = $('.preview-trigger').length > 0;

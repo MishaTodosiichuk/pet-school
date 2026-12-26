@@ -58,4 +58,12 @@ class AuthenticationTest extends TestCase
         $this->get('/forgot-password')->assertNotFound();
         $this->get('/reset-password/token')->assertNotFound();
     }
+
+    public function test_unused_account_pages_are_not_available(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/verify-email')->assertNotFound();
+        $this->get('/confirm-password')->assertNotFound();
+    }
 }

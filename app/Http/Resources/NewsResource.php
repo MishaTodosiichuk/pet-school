@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use App\Http\Resources\Concerns\FormatsPublishedDate;
+use App\Support\HtmlText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -42,25 +45,7 @@ class NewsResource extends JsonResource
     {
         return [
             ...$this->baseData(),
-            'excerpt' => $this->excerpt((string) $this->description),
+            'excerpt' => Str::limit(HtmlText::toPlain($this->description), self::EXCERPT_LENGTH),
         ];
-    }
-
-    /**
-     * Блокові теги й <br>: лише вони розділяють слова, а рядкові (<b>, <a>) можуть стояти й посеред слова.
-     */
-    private const WORD_BREAKING_TAGS = 'p|div|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|blockquote|pre|br|hr';
-
-    /**
-     * Текст опису без тегів і HTML-сутностей, обрізаний до EXCERPT_LENGTH. Пробіл перед блоковими тегами не дає словам
-     * сусідніх абзаців злипнутися, нерозривні пробіли (&nbsp;) теж зводяться до звичайних.
-     */
-    private function excerpt(string $html): string
-    {
-        $text = (string) preg_replace('/<(?=\/?(?:'.self::WORD_BREAKING_TAGS.')\b)/i', ' <', $html);
-        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
-
-        return Str::limit($text, self::EXCERPT_LENGTH);
     }
 }

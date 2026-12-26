@@ -9,6 +9,9 @@ use App\Data\PageData;
 use App\Models\Page;
 use App\Repositories\PageRepository;
 use App\Services\BaseService;
+use App\Services\Concerns\KeepsUnavailableOption;
+use App\Services\Concerns\RestoresRecords;
+use App\Support\HtmlText;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -17,11 +20,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use RuntimeException;
 use Spatie\LaravelData\Data;
-use Throwable;
 
 class PageService extends BaseService implements PageServiceInterface
 {
+    use KeepsUnavailableOption, RestoresRecords;
+
     /**
      * Каталог файлів блоків на диску public.
      */
@@ -87,39 +92,37 @@ class PageService extends BaseService implements PageServiceInterface
     }
 
     /**
-     * Зберігає сторінку й її блоки разом: або все, або нічого. Нові файли кладуться на диск до транзакції; якщо
-     * вона впала, вони прибираються. Файли прибраних і замінених блоків видаляються лише після успішного
-     * збереження, тож блок у базі ніколи не посилається на вже видалений файл.
+     * Зберігає сторінку й її блоки разом: або все, або нічого. Нові файли прибираються, якщо транзакція відкотилась
+     * (зокрема транзакція викликача), а файли прибраних і замінених блоків видаляються лише після коміту, тож блок у
+     * базі ніколи не посилається на вже видалений файл.
      *
      * @param  Closure(): Page  $savePage
      * @param  list<array<string, mixed>>  $blocks
      */
     private function saveWithBlocks(Closure $savePage, array $blocks): Page
     {
-        $storedFiles = [];
         $blocks = array_filter($blocks, fn (array $block): bool => ! $this->isBlankNewBlock($block));
 
-        try {
+        return DB::transaction(function () use ($savePage, $blocks): Page {
+            $storedFiles = [];
+
+            DB::afterRollBack(function () use (&$storedFiles): void {
+                $this->deleteBlockFiles($storedFiles);
+            });
+
             foreach ($blocks as $index => $block) {
                 if (($block['file'] ?? null) instanceof UploadedFile) {
                     $storedFiles[$index] = $this->storeBlockFile($block['file']);
                 }
             }
 
-            [$page, $obsoleteFiles] = DB::transaction(function () use ($savePage, $blocks, $storedFiles): array {
-                $page = $savePage();
+            $page = $savePage();
+            $obsoleteFiles = $this->syncBlocks($page, $blocks, $storedFiles);
 
-                return [$page, $this->syncBlocks($page, $blocks, $storedFiles)];
-            });
-        } catch (Throwable $exception) {
-            array_map($this->deleteBlockFile(...), $storedFiles);
+            DB::afterCommit(fn () => $this->deleteBlockFiles($obsoleteFiles));
 
-            throw $exception;
-        }
-
-        array_map($this->deleteBlockFile(...), $obsoleteFiles);
-
-        return $page;
+            return $page;
+        });
     }
 
     /**
@@ -130,11 +133,9 @@ class PageService extends BaseService implements PageServiceInterface
      */
     private function isBlankNewBlock(array $block): bool
     {
-        $text = html_entity_decode(strip_tags((string) ($block['text'] ?? ''), '<iframe><video>'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
         return empty($block['id'])
             && blank($block['title'] ?? null)
-            && preg_replace('/[\s\x{00A0}]+/u', '', $text) === ''
+            && HtmlText::toPlain($block['text'] ?? null, '<iframe><video>') === ''
             && ! (($block['file'] ?? null) instanceof UploadedFile);
     }
 
@@ -210,13 +211,21 @@ class PageService extends BaseService implements PageServiceInterface
             throw new InvalidArgumentException("Недопустиме розширення документа блоку: {$extension}");
         }
 
-        return $file->storeAs(self::BLOCK_FILES_DIRECTORY, Str::random(40).'.'.$extension, 'public');
+        $path = $file->storeAs(self::BLOCK_FILES_DIRECTORY, Str::random(40).'.'.$extension, 'public');
+
+        // Диск не кидає винятків (throw => false), а блок не має посилатися на файл, якого немає
+        if ($path === false) {
+            throw new RuntimeException('Не вдалося зберегти документ блоку');
+        }
+
+        return $path;
     }
 
-    private function deleteBlockFile(?string $path): void
+    /**
+     * @param  array<int, string>  $paths
+     */
+    private function deleteBlockFiles(array $paths): void
     {
-        if ($path && Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
-        }
+        Storage::disk('public')->delete($paths);
     }
 }

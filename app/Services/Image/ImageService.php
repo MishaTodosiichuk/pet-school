@@ -209,6 +209,12 @@ class ImageService extends BaseService implements ImageServiceInterface
      */
     private function replaceOriginal(string $path, ImageInterface $image): void
     {
+        // Поворот фото з телефона лежить у метаданих. Без exif він лишився б незастосованим, а після перезапису —
+        // втраченим назавжди. Composer перевіряє розширення лише в консолі, а сайт може мати інші налаштування PHP
+        if (! function_exists('exif_read_data')) {
+            throw new RuntimeException('Потрібне розширення PHP exif: без нього фото з телефона втратять поворот');
+        }
+
         $disk = Storage::disk('public');
         $temporaryPath = "{$path}.tmp";
         $format = Format::create(pathinfo($path, PATHINFO_EXTENSION));

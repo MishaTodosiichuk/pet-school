@@ -8,6 +8,7 @@ use App\Models\PageBlock;
 use App\Services\Page\PageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -375,5 +376,28 @@ class PageServiceTest extends TestCase
         $this->saveBlocks($page, [['id' => $block->id, 'title' => null, 'text' => null, 'publish' => true]]);
 
         $this->assertNull($block->fresh()->text);
+    }
+
+    public function test_files_follow_the_callers_transaction_when_it_fails_after_saving(): void
+    {
+        Storage::fake('public');
+
+        $page = Page::factory()->create();
+        Storage::disk('public')->put('page-blocks/old.pdf', 'old');
+        $block = PageBlock::factory()->create(['page_id' => $page->id, 'file' => 'page-blocks/old.pdf']);
+
+        try {
+            DB::transaction(function () use ($page, $block): void {
+                $this->saveBlocks($page, [
+                    ['id' => $block->id, 'title' => 'Статут', 'file' => UploadedFile::fake()->create('new.pdf', 10)],
+                ]);
+
+                throw new \RuntimeException('Збій після збереження сторінки');
+            });
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertSame('page-blocks/old.pdf', $block->fresh()->file);
+        $this->assertSame(['page-blocks/old.pdf'], Storage::disk('public')->allFiles());
     }
 }

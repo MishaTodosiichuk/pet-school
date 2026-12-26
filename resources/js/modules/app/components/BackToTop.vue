@@ -34,11 +34,12 @@ onBeforeUnmount(() => {
         <div
             v-show="isVisible"
             class="back-to-top-wrapper"
-            @click="scrollToTop"
         >
             <button
+                type="button"
                 class="back-to-top-button"
                 aria-label="Повернутися вгору"
+                @click="scrollToTop"
             >
                 <el-icon>
                     <ArrowUp/>

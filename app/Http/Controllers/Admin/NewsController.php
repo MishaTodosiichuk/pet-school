@@ -14,6 +14,7 @@ use App\Http\Requests\UpdatePublishRequest;
 use App\Managers\IntegrateManagerNews;
 use App\Models\News;
 use App\Services\News\NewsServiceInterface;
+use Illuminate\Http\Response;
 
 class NewsController extends Controller
 {
@@ -104,12 +105,14 @@ class NewsController extends Controller
             ->with('success', 'Новину успішно видалено!');
     }
 
-    public function updatePublish(UpdatePublishRequest $request, News $news)
+    /**
+     * Перемикач публікації в таблиці: AJAX-запит (public/js/admin.js), сторінка не перезавантажується.
+     */
+    public function updatePublish(UpdatePublishRequest $request, News $news): Response
     {
         $this->newsService->setPublished($news, $request->boolean('publish'));
 
-        return redirect()->route('admin.news.index')
-            ->with('success', 'Новину успішно оновлено!');
+        return response()->noContent();
     }
 
     public function restore(News $news)

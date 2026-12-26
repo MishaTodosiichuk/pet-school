@@ -175,7 +175,7 @@ class NewsControllerTest extends TestCase
             'publish' => true,
         ]);
 
-        $response->assertRedirect(route('admin.news.index'));
+        $response->assertNoContent();
 
         $this->assertDatabaseHas('news', [
             'id' => $news->id,
@@ -710,11 +710,11 @@ class NewsControllerTest extends TestCase
 
     public function test_index_shows_description_as_text_without_tags(): void
     {
-        News::factory()->create(['description' => '<p>Перший</p><p>Рибалка &amp; похід</p>']);
+        News::factory()->create(['description' => '<p>Пер<b>ший</b></p><p>Рибалка &amp; похід</p>']);
 
         $this->actingAs($this->admin)->get(route('admin.news.index'))
             ->assertSee('Перший Рибалка & похід')
-            ->assertDontSee('<p>Перший');
+            ->assertDontSee('<p>Пер');
     }
 
     public function test_news_images_keep_the_order_they_were_attached_in(): void

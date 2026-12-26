@@ -5,7 +5,7 @@
 @endphp
 
 <div class="form-group">
-    <label>{{ $field['label'] }}</label>
+    <label for="{{ $uniqueId }}">{{ $field['label'] }}</label>
 
     @if($fileValue)
         <div class="mb-2">

@@ -14,6 +14,7 @@ use App\Http\Requests\UpdatePublishRequest;
 use App\Managers\IntegrateManagerPhotoGallery;
 use App\Models\PhotoGallery;
 use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
+use Illuminate\Http\Response;
 
 class PhotoGalleryController extends Controller
 {
@@ -104,12 +105,14 @@ class PhotoGalleryController extends Controller
             ->with('success', 'Галерею успішно видалено!');
     }
 
-    public function updatePublish(UpdatePublishRequest $request, PhotoGallery $gallery)
+    /**
+     * Перемикач публікації в таблиці: AJAX-запит (public/js/admin.js), сторінка не перезавантажується.
+     */
+    public function updatePublish(UpdatePublishRequest $request, PhotoGallery $gallery): Response
     {
         $this->photoGalleryService->setPublished($gallery, $request->boolean('publish'));
 
-        return redirect()->route('admin.gallery.index')
-            ->with('success', 'Галерею успішно оновлено!');
+        return response()->noContent();
     }
 
     public function restore(PhotoGallery $gallery)

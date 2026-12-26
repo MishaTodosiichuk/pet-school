@@ -7,14 +7,17 @@ namespace App\Services\Feedback;
 use App\Data\FeedbackData;
 use App\Repositories\FeedbackRepository;
 use App\Services\BaseService;
+use App\Services\Concerns\RestoresRecords;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
 class FeedbackService extends BaseService implements FeedbackServiceInterface
 {
-    public function __construct(FeedbackRepository $repository)
+    use RestoresRecords;
+
+    public function __construct(private readonly FeedbackRepository $feedbackRepository)
     {
-        parent::__construct($repository);
+        parent::__construct($feedbackRepository);
     }
 
     protected function dataClass(): string
@@ -31,5 +34,10 @@ class FeedbackService extends BaseService implements FeedbackServiceInterface
     public function create(Data $data): FeedbackData
     {
         return parent::create($data);
+    }
+
+    public function pruneDeleted(): int
+    {
+        return $this->feedbackRepository->forceDeleteTrashedBefore(now()->subDays(self::DELETED_RETENTION_DAYS));
     }
 }

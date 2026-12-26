@@ -12,6 +12,7 @@ use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -523,5 +524,36 @@ class PublicApiControllerTest extends TestCase
 
         $this->getJson(route('get.index.news'))
             ->assertJsonPath('data.0.excerpt', 'Завтра, 5 травня, збори. Привіт усім');
+    }
+
+    public function test_news_created_at_the_same_time_do_not_repeat_or_disappear_between_pages(): void
+    {
+        $this->freezeTime();
+        $ids = News::factory()->count(12)->create(['publish' => true])->pluck('slug')->reverse()->values()->all();
+
+        $slugs = collect([1, 2])
+            ->flatMap(fn (int $page) => $this->getJson(route('get.index.news', ['page' => $page]))->json('data.*.slug'))
+            ->all();
+
+        $this->assertSame($ids, $slugs);
+    }
+
+    public function test_visitor_ip_is_not_stored_in_cache_and_expired_rows_are_pruned(): void
+    {
+        config(['cache.default' => 'database']);
+        $news = $this->createNewsWithRelations(['slug' => 'private-views', 'views_count' => 0]);
+
+        $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
+
+        $viewRows = fn () => DB::table('cache')->where('key', 'like', '%viewed_news%');
+        $this->assertSame(1, $viewRows()->count());
+        $this->assertStringNotContainsString('127.0.0.1', $viewRows()->value('key'));
+
+        $this->artisan('cache:prune-expired')->assertSuccessful();
+        $this->assertSame(1, $viewRows()->count());
+
+        $this->travel(25)->hours();
+        $this->artisan('cache:prune-expired')->assertSuccessful();
+        $this->assertSame(0, $viewRows()->count());
     }
 }

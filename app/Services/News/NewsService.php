@@ -9,6 +9,8 @@ use App\Models\News;
 use App\Repositories\NewsRepository;
 use App\Services\BaseService;
 use App\Services\Concerns\GeneratesSlugFromTitle;
+use App\Services\Concerns\PublishesRecords;
+use App\Services\Concerns\RestoresRecords;
 use App\Services\Concerns\SavesWithImages;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -20,7 +22,7 @@ use Spatie\LaravelData\Data;
 
 class NewsService extends BaseService implements NewsServiceInterface
 {
-    use GeneratesSlugFromTitle;
+    use GeneratesSlugFromTitle, PublishesRecords, RestoresRecords;
 
     /** @use SavesWithImages<NewsData> */
     use SavesWithImages;
@@ -99,7 +101,8 @@ class NewsService extends BaseService implements NewsServiceInterface
             throw (new ModelNotFoundException)->setModel(News::class, [$news->id]);
         }
 
-        $key = "viewed_news_{$news->id}_{$ip}";
+        // IP — персональні дані: у кеш потрапляє лише його HMAC (звичайний хеш IPv4 легко підібрати)
+        $key = "viewed_news_{$news->id}_".hash_hmac('sha256', $ip, (string) config('app.key'));
 
         // add() кладе ключ, лише якщо його ще немає, і робить це атомарно: два одночасні запити з однієї IP
         // не зарахують два перегляди

@@ -29,31 +29,20 @@
                             type="button"
                             class="btn btn-sm btn-success d-flex align-items-center justify-content-center btn-square-sm"
                             id="add-page-block"
+                            aria-label="Додати блок"
                         >
                             <i class="fas fa-plus"></i>
                         </button>
                     </div>
 
                     <div class="card-body">
-                        @php
-                            // Блоки готує менеджер (BaseIntegrateManager::getDynamicItems): з old() чи із запису
-                            $dynamicName = $formConfig['dynamicName'];
-                            $dynamicItems = $formConfig['dynamicItems'];
-
-                            // Порожня форма показує один порожній блок; незаповненим сервіс його не зберігає
-                            if ($dynamicItems->isEmpty()) {
-                                $dynamicItems = collect([null]);
-                            }
-                        @endphp
-
-
                         <div id="page-blocks-wrapper" class="row">
-                            @foreach($dynamicItems as $index => $block)
+                            @foreach($formConfig['dynamicItems'] as $index => $block)
                                 @include('admin.includes.form.page-block-item', [
                                     'index' => $index,
-                                    'prefix' => "{$dynamicName}[$index]",
-                                    'oldPrefix' => "{$dynamicName}.$index",
-                                    'block' => $block,
+                                    'prefix' => "{$formConfig['dynamicName']}[{$index}]",
+                                    'id' => $block['id'],
+                                    'fields' => $block['fields'],
                                 ])
                             @endforeach
                         </div>
@@ -61,9 +50,9 @@
                         <template id="page-block-template">
                             @include('admin.includes.form.page-block-item', [
                                 'index' => '__INDEX__',
-                                'prefix' => $dynamicName . '[__INDEX__]',
-                                'oldPrefix' => $dynamicName . '.__INDEX__',
-                                'block' => null,
+                                'prefix' => $formConfig['dynamicName'] . '[__INDEX__]',
+                                'id' => null,
+                                'fields' => $formConfig['dynamicFields'],
                             ])
                         </template>
                     </div>

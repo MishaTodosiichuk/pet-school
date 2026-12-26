@@ -16,6 +16,7 @@ use App\Managers\IntegrateManagerMenu;
 use App\Models\Menu;
 use App\Services\Menu\MenuServiceInterface;
 use App\Services\Page\PageServiceInterface;
+use Illuminate\Http\Response;
 
 class MenuController extends Controller
 {
@@ -104,12 +105,14 @@ class MenuController extends Controller
             ->with('success', 'Пункт меню успішно видалено!');
     }
 
-    public function updatePublish(UpdatePublishRequest $request, Menu $menu)
+    /**
+     * Перемикач публікації в таблиці: AJAX-запит (public/js/admin.js), сторінка не перезавантажується.
+     */
+    public function updatePublish(UpdatePublishRequest $request, Menu $menu): Response
     {
         $this->menuService->setPublished($menu, $request->boolean('publish'));
 
-        return redirect()->route('admin.menus.index')
-            ->with('success', 'Пункт меню успішно оновлено!');
+        return response()->noContent();
     }
 
     public function restore(RestoreRequest $request, Menu $menu)

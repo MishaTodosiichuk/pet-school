@@ -100,19 +100,71 @@ abstract class BaseIntegrateManager
     }
 
     /**
-     * Блоки, які форма показує (admin/includes/form/form.blade.php). Після помилки валідації — лише з old(), навіть
-     * порожні: якщо адмін прибрав усі блоки, ключа в запиті немає, і без цієї перевірки блоки поверталися б із запису.
-     * Інакше — блоки з DTO запису (колекція вже впорядкована за sort_order).
+     * Блоки, які форма показує (admin/includes/form/form.blade.php), з уже заповненими полями. Після помилки валідації —
+     * лише з old(), навіть порожні: якщо адмін прибрав усі блоки, ключа в запиті немає, і без цієї перевірки блоки
+     * поверталися б із запису. Ключі зберігаються: індекси з «дірками» мають збігатися з ключами помилок. Інакше —
+     * блоки з DTO запису (колекція вже впорядкована за sort_order).
+     *
+     * @return Collection<int|string, array{id: mixed, fields: array<string, array<string, mixed>>}>
      */
     protected function getDynamicItems(?Data $model): Collection
     {
-        if (session()->hasOldInput()) {
-            return collect(old($this->getDynamicName(), []));
+        $fields = $this->getDynamicFields($model);
+
+        if ($fields === []) {
+            return collect();
         }
 
         $relation = $this->getDynamicRelation();
+        $saved = $relation !== null && $model !== null ? collect(data_get($model, $relation)) : collect();
 
-        return $relation !== null && $model !== null ? collect(data_get($model, $relation)) : collect();
+        $items = session()->hasOldInput()
+            ? collect(old($this->getDynamicName(), []))->map(fn (mixed $input) => $this->oldDynamicItem($fields, $input, $saved))
+            : $saved->map(fn (Data $block) => $this->dynamicItem($fields, $block));
+
+        // Порожня форма показує один порожній блок; незаповненим сервіс його не зберігає
+        return $items->isEmpty() ? collect([$this->dynamicItem($fields)]) : $items;
+    }
+
+    /**
+     * Блок із запису або новий порожній ($block — null) зі значеннями полів за замовчуванням.
+     *
+     * @param  array<string, array<string, mixed>>  $fields
+     * @return array{id: mixed, fields: array<string, array<string, mixed>>}
+     */
+    private function dynamicItem(array $fields, ?Data $block = null): array
+    {
+        return [
+            // З id сервіс оновлює блок на місці, а не створює новий
+            'id' => data_get($block, 'id'),
+            'fields' => Arr::map($fields, fn (array $field, string $name) => [
+                ...$field,
+                'value' => data_get($block, $name) ?? $field['value'] ?? null,
+            ]),
+        ];
+    }
+
+    /**
+     * Блок, введений у форму до помилки валідації. Файли не потрапляють в old(), тож поточний файл наявного блоку
+     * береться зі збереженого: інакше посилання «Поточний файл» зникало б.
+     *
+     * @param  array<string, array<string, mixed>>  $fields
+     * @param  Collection<int, Data>  $saved
+     * @return array{id: mixed, fields: array<string, array<string, mixed>>}
+     */
+    private function oldDynamicItem(array $fields, mixed $input, Collection $saved): array
+    {
+        $input = is_array($input) ? $input : [];
+        $id = $input['id'] ?? null;
+        $item = $this->dynamicItem($fields, $id === null ? null : $saved->firstWhere('id', (int) $id));
+
+        return [
+            'id' => $id,
+            'fields' => Arr::map($item['fields'], fn (array $field, string $name) => [
+                ...$field,
+                'value' => array_key_exists($name, $input) ? $input[$name] : $field['value'],
+            ]),
+        ];
     }
 
     public function getBreadcrumbs(string $action = 'index', ?Data $model = null): array

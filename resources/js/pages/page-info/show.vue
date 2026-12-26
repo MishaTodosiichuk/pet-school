@@ -5,7 +5,7 @@ import {usePageStore} from "@/modules/infoPage/stores/pageStore";
 import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
-import {BaseLine, BaseSection} from "@/modules/app/components";
+import {BaseLine, BaseSection, EmptyState} from "@/modules/app/components";
 import {useReveal} from "@/modules/app/composables";
 import {setPageTitle, showNotFound} from "@/modules/app/utils";
 
@@ -74,9 +74,7 @@ fetchPageData(route.params.slug as string);
     </BaseSection>
 
     <BaseSection>
-        <p v-if="pageError === 'failed'" class="py-16 text-center text-xl font-semibold text-gray-500">
-            Спробуйте оновити сторінку.
-        </p>
+        <EmptyState v-if="pageError === 'failed'" text="Спробуйте оновити сторінку"/>
 
         <PageBlockSingle v-else-if="pageInfo && blocks.length <= 1" :blocks="blocks"/>
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Managers;
 
+use App\Services\Feedback\FeedbackServiceInterface;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerFeedback extends BaseIntegrateManager
@@ -64,6 +65,12 @@ class IntegrateManagerFeedback extends BaseIntegrateManager
                 'value' => old('message', data_get($model, 'message')),
             ],
         ];
+    }
+
+    protected function getDeleteConfirmation(): string
+    {
+        return 'Видалити повідомлення? Його можна буде відновити зі списку «Видалені» протягом '
+            .FeedbackServiceInterface::DELETED_RETENTION_DAYS.' днів, потім воно зітреться остаточно.';
     }
 
     public function getDynamicFields(?Data $model = null): array

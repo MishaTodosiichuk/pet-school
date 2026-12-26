@@ -12,8 +12,6 @@ export const useContactStore = defineStore('contact', {
         errors: {} as Record<string, string[]>,
     }),
 
-    getters: {},
-
     actions: {
         async getContact() {
             const res = await useRequest(apiContact.getContact(), 'Помилка завантаження контактів:')

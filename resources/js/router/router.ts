@@ -48,6 +48,12 @@ const router = createRouter({
     }
 });
 
+// Після деплою файлів старої збірки вже немає, і в давно відкритій вкладці чанк сторінки не завантажується: відкриваємо
+// адресу звичайним переходом, з новою збіркою. Перше відкриття не повторюємо, щоб не зациклитись
+router.onError((error, to, from) => {
+    if (from !== START_LOCATION) window.location.assign(to.fullPath);
+});
+
 router.afterEach((to) => setPageTitle(to.meta.title));
 
 export default router;

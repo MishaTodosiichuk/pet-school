@@ -10,13 +10,16 @@ use App\Models\Menu;
 use App\Repositories\MenuRepository;
 use App\Services\BaseService;
 use App\Services\Concerns\GeneratesSlugFromTitle;
+use App\Services\Concerns\KeepsUnavailableOption;
+use App\Services\Concerns\PublishesRecords;
+use App\Services\Concerns\RestoresRecords;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Data;
 
 class MenuService extends BaseService implements MenuServiceInterface
 {
-    use GeneratesSlugFromTitle;
+    use GeneratesSlugFromTitle, KeepsUnavailableOption, PublishesRecords, RestoresRecords;
 
     public function __construct(
         private readonly MenuRepository $menuRepository,

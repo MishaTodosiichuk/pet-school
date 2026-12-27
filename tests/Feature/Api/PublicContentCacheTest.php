@@ -225,6 +225,30 @@ class PublicContentCacheTest extends TestCase
         $this->assertCount(1, DB::getQueryLog());
     }
 
+    public function test_page_with_large_legacy_images_is_shown_without_cache(): void
+    {
+        config(['cache.default' => 'database']);
+        $page = Page::factory()->create();
+        $menu = Menu::factory()->create(['publish' => true, 'page_id' => $page->id]);
+        $url = route('get-page-info-by-slug', ['slug' => $menu->slug]);
+        $block = PageBlock::factory()->create(['page_id' => $page->id, 'publish' => true, 'text' => '<p>Статут</p>']);
+
+        $this->getJson($url)->assertOk();
+        // Рядок сторінки й рядок версії
+        $this->assertSame(2, DB::table('cache')->count());
+
+        // Фото base64, збережене до заборони: разом із ним сторінка могла б не вміститися в колонку кешу в MySQL
+        $text = '<img src="data:image/jpeg;base64,'.str_repeat('A', 1024 * 1024).'">';
+        $block->update(['text' => $text]);
+        DB::table('cache')->delete();
+
+        for ($visit = 1; $visit <= 2; $visit++) {
+            $this->assertTrue($this->getJson($url)->assertOk()->json('page.blocks.0.text') === $text, 'Текст блоку змінився');
+        }
+
+        $this->assertSame(1, DB::table('cache')->count());
+    }
+
     public function test_only_exact_slug_is_cached(): void
     {
         config(['cache.default' => 'database']);

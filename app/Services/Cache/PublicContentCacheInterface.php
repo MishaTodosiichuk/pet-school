@@ -13,8 +13,8 @@ use Closure;
 interface PublicContentCacheInterface
 {
     /**
-     * Дані з кешу або з $load. Лише масиви: об'єкти з кешу не відновлюються (cache.serializable_classes). null не
-     * кешується.
+     * Дані з кешу або з $load. Лише масиви: об'єкти з кешу не відновлюються (cache.serializable_classes). null і
+     * завеликі дані не кешуються: вони щоразу беруться з $load.
      *
      * @param  Closure(): ?array<mixed>  $load
      * @return array<mixed>|null

@@ -22,6 +22,12 @@ class PublicContentCache implements PublicContentCacheInterface
      */
     private const TTL_SECONDS = 3600;
 
+    /**
+     * Найбільший розмір даних одного запису. Звичайна сторінка значно менша, а сторінка зі старими фото base64 може не
+     * вміститися в колонку cache.value (16 МБ) чи в max_allowed_packet, і помилка запису закрила б її для відвідувачів.
+     */
+    private const MAX_BYTES = 1024 * 1024;
+
     public function remember(string $key, Closure $load): ?array
     {
         // Хеш — бо слаг буває до 255 символів, а це вже межа всього ключа в таблиці cache
@@ -36,7 +42,7 @@ class PublicContentCache implements PublicContentCacheInterface
 
         $data = $load();
 
-        if ($data !== null) {
+        if ($data !== null && strlen(serialize($data)) <= self::MAX_BYTES) {
             Cache::put($key, ['version' => $version, 'data' => $data], self::TTL_SECONDS);
         }
 

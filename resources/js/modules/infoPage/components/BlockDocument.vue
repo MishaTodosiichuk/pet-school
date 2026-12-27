@@ -21,10 +21,10 @@ const isPdf = computed(() => isPdfFile(props.filePath))
             :height="height"
         />
 
-        <!-- Word/Excel в iframe браузер не показує, а завантажує файлом (в акордеоні — при кожному розгортанні).
+        <!-- Посилання є для всіх документів. Word/Excel в iframe браузер не показує, а завантажує файлом (в акордеоні —
+             при кожному розгортанні), а PDF мобільні браузери в iframe часто не гортають.
              click.stop: клік по посиланню не згортає картку-акордеон -->
         <a
-            v-else
             :href="filePath"
             target="_blank"
             class="inline-block p-3 no-underline"

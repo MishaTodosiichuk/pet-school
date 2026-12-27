@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\News;
 
 use App\Http\Requests\Concerns\DetectsChangedText;
+use App\Http\Requests\Concerns\ReadsLoadedIds;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
@@ -12,7 +13,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class UpdateRequest extends StoreRequest
 {
-    use DetectsChangedText;
+    use DetectsChangedText, ReadsLoadedIds;
 
     /**
      * Get the validation rules that apply to the request.
@@ -24,6 +25,7 @@ class UpdateRequest extends StoreRequest
         return [
             ...parent::rules(),
             'slug' => $this->slugRules('news', $this->route('news')),
+            'loaded_images' => $this->loadedIdsRules(),
         ];
     }
 

@@ -226,6 +226,7 @@ class PhotoGalleryControllerTest extends TestCase
         $response = $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery->id), [
             'title' => 'Updated Gallery',
             'key' => $gallery->key,
+            'loaded_images' => "{$image1->id},{$image2->id}",
             'images' => [$image2->id],
             'images_uploads' => [$newFile],
             'redirect_after' => CrudActions::SAVE_AND_CLOSE,
@@ -444,5 +445,21 @@ class PhotoGalleryControllerTest extends TestCase
 
         $this->assertDatabaseCount('photo_galleries', 1);
         $this->assertTrue($record->fresh()->publish);
+    }
+
+    public function test_outdated_form_keeps_photo_added_after_it_was_opened_at_the_end(): void
+    {
+        $gallery = PhotoGallery::factory()->create();
+        [$a, $b, $added] = Image::factory()->count(3)->create()->all();
+        $gallery->images()->attach([$a->id, $b->id, $added->id]);
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery), [
+            'title' => $gallery->title,
+            'key' => $gallery->key,
+            'loaded_images' => "{$a->id},{$b->id}",
+            'images' => [$b->id, $a->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame([$b->id, $a->id, $added->id], $gallery->fresh()->images->pluck('id')->all());
     }
 }

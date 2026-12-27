@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Page;
 
 use App\Http\Requests\Concerns\DetectsChangedText;
+use App\Http\Requests\Concerns\ReadsLoadedIds;
 use App\Services\Page\PageServiceInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Fluent;
@@ -14,7 +15,7 @@ use Illuminate\Support\Fluent;
  */
 class UpdateRequest extends StoreRequest
 {
-    use DetectsChangedText;
+    use DetectsChangedText, ReadsLoadedIds;
 
     /**
      * Збережені тексти блоків сторінки за id, щоб не читати їх із бази для кожного блоку.
@@ -34,6 +35,7 @@ class UpdateRequest extends StoreRequest
             ...parent::rules(),
             // distinct: два рядки з одним id оновили б один блок двічі, і другий блок зник би
             'blocks.*.id' => ['nullable', 'integer', 'distinct'],
+            'loaded_blocks' => $this->loadedIdsRules(),
         ];
     }
 

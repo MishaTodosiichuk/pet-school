@@ -85,9 +85,10 @@ class NewsController extends Controller
     {
         $news = $this->newsService->update(
             $news,
-            NewsData::from($request->safe()->except(['images', 'images_uploads'])),
+            NewsData::from($request->safe()->except(['images', 'images_uploads', 'loaded_images'])),
             $request->validated('images', []),
             $request->validated('images_uploads', []),
+            $request->loadedIds('loaded_images'),
         );
 
         return $this->redirectAfterSave($request->input('redirect_after'), 'admin.news', $news->id)

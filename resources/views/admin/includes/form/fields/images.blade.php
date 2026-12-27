@@ -13,6 +13,8 @@
 <div class="form-group">
     <label for="{{ $uploadsName }}">{{ $field['label'] ?? 'Зображення' }}</label>
 
+    <input type="hidden" name="loaded_{{ $errorBase }}" value="{{ $field['loadedIds'] }}">
+
     <div class="custom-file mb-1">
         <input type="file"
                name="{{ $uploadsName }}[]"

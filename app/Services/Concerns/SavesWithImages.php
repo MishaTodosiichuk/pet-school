@@ -43,14 +43,15 @@ trait SavesWithImages
     /**
      * @param  list<int|string>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
+     * @param  list<int>  $loadedImageIds
      * @return TData
      */
-    protected function updateWithImages(Model $model, Data $data, array $keptImageIds, array $uploads): Data
+    protected function updateWithImages(Model $model, Data $data, array $keptImageIds, array $uploads, array $loadedImageIds): Data
     {
-        return DB::transaction(function () use ($model, $data, $keptImageIds, $uploads): Data {
+        return DB::transaction(function () use ($model, $data, $keptImageIds, $uploads, $loadedImageIds): Data {
             $owner = $this->repository()->update($model, $this->attributes($data, $model));
 
-            $this->imageService()->syncImages($owner, $keptImageIds, $uploads);
+            $this->imageService()->syncImages($owner, $keptImageIds, $uploads, $loadedImageIds);
 
             return ($this->dataClass())::from($owner);
         });

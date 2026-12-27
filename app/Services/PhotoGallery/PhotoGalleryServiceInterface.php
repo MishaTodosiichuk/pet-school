@@ -42,8 +42,9 @@ interface PhotoGalleryServiceInterface
     /**
      * @param  list<int>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
+     * @param  list<int>  $loadedImageIds  зображення, з якими форму відкрили: відв'язуються лише вони
      */
-    public function update(PhotoGallery $gallery, PhotoGalleryData $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData;
+    public function update(PhotoGallery $gallery, PhotoGalleryData $data, array $keptImageIds = [], array $uploads = [], array $loadedImageIds = []): PhotoGalleryData;
 
     public function delete(PhotoGallery $gallery): void;
 

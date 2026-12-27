@@ -118,6 +118,7 @@ class PageControllerTest extends TestCase
 
         $response = $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
             'title' => 'Нова назва',
+            'loaded_blocks' => "{$kept->id},{$removed->id}",
             'blocks' => [
                 ['id' => $kept->id, 'title' => 'Наявний блок, оновлений', 'publish' => true, 'sort_order' => 0],
                 ['title' => 'Новий блок', 'text' => '<p>Оновлений текст</p>', 'publish' => true, 'sort_order' => 1],
@@ -137,10 +138,11 @@ class PageControllerTest extends TestCase
     public function test_page_update_without_blocks_removes_them(): void
     {
         $page = Page::factory()->create();
-        $page->blocks()->create(['title' => 'Блок для видалення', 'publish' => true, 'sort_order' => 0]);
+        $block = $page->blocks()->create(['title' => 'Блок для видалення', 'publish' => true, 'sort_order' => 0]);
 
         $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
             'title' => 'Сторінка без блоків',
+            'loaded_blocks' => (string) $block->id,
             'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ])->assertSessionHasNoErrors();
 
@@ -543,5 +545,48 @@ class PageControllerTest extends TestCase
             'title' => 'Документи',
             'blocks' => [['title' => 'Статут', 'file' => UploadedFile::fake()->create('statut.pdf', 10241, 'application/pdf')]],
         ])->assertSessionHasErrors('blocks.0.file');
+    }
+
+    public function test_outdated_form_does_not_delete_block_added_after_it_was_opened(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('page-blocks/new.pdf', 'pdf');
+
+        $page = Page::factory()->create(['title' => 'Документи']);
+        $known = PageBlock::factory()->create(['page_id' => $page->id, 'sort_order' => 0]);
+        $edit = fn () => $this->actingAs($this->admin)->get(route('admin.page.edit', $page));
+        $edit()->assertSee('name="loaded_blocks" value="'.$known->id.'"', false);
+
+        // Тим часом блок із документом додали в іншій вкладці
+        $added = PageBlock::factory()->create(['page_id' => $page->id, 'file' => 'page-blocks/new.pdf', 'sort_order' => 1]);
+
+        // Помилка валідації не робить доданий блок «відомим» застарілій формі
+        $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), ['title' => 'ab', 'loaded_blocks' => (string) $known->id])
+            ->assertSee('name="loaded_blocks" value="'.$known->id.'"', false);
+
+        // Свій блок форма прибирає, чужий лишається разом із файлом
+        $this->actingAs($this->admin)
+            ->patch(route('admin.page.update', $page), ['title' => 'Документи', 'loaded_blocks' => (string) $known->id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame([$added->id], $page->blocks()->pluck('id')->all());
+        Storage::disk('public')->assertExists('page-blocks/new.pdf');
+        $edit()->assertSee('name="loaded_blocks" value="'.$added->id.'"', false);
+    }
+
+    public function test_form_without_list_of_loaded_blocks_deletes_nothing(): void
+    {
+        $page = Page::factory()->create(['title' => 'Документи']);
+        PageBlock::factory()->create(['page_id' => $page->id]);
+
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), ['title' => 'Документи'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), ['title' => 'Документи', 'loaded_blocks' => '1,x'])
+            ->assertSessionHasErrors('loaded_blocks');
+
+        $this->assertSame(1, $page->blocks()->count());
     }
 }

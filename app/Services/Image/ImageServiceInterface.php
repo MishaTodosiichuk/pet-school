@@ -9,6 +9,7 @@ use App\Models\News;
 use App\Models\PhotoGallery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 interface ImageServiceInterface
 {
@@ -37,15 +38,19 @@ interface ImageServiceInterface
 
     /**
      * Лишає за власником вибрані наявні зображення, зберігає нові файли й прив'язує їх до нього.
-     * Зображення, яких немає в $keptImageIds, від власника відв'язуються; ті з них, що більше ніде не використовуються,
+     * Зображення з $loadedImageIds (з ними форму відкрили), яких немає в $keptImageIds, від власника відв'язуються, а
+     * додані тим часом в іншій вкладці чи іншим адміном лишаються. Ті з відв'язаних, що більше ніде не використовуються,
      * видаляються разом із файлом (файл — після коміту транзакції). Виклик атомарний сам по собі (власна транзакція,
      * у транзакції викликача — savepoint). Якщо падає він сам або згодом транзакція викликача, записи відкочуються, а
      * збережені файли прибираються.
      *
      * @param  list<int|string>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
+     * @param  list<int>  $loadedImageIds
+     *
+     * @throws ValidationException файл пройшов валідацію, але його не вдалося розпакувати (анімований WebP, обрізаний PNG)
      */
-    public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads): void;
+    public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads, array $loadedImageIds = []): void;
 
     /**
      * Створює зменшені копії й записує розміри для завантажених раніше зображень, яким бракує хоча б однієї копії

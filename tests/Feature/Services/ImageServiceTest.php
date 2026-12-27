@@ -71,7 +71,7 @@ class ImageServiceTest extends TestCase
         $gallery->images()->attach([$image1->id, $image2->id, $image3->id]);
         $this->assertCount(3, $gallery->fresh()->images);
 
-        $this->imageService->syncImages($gallery, [$image1->id, $image2->id], []);
+        $this->imageService->syncImages($gallery, [$image1->id, $image2->id], [], [$image1->id, $image2->id, $image3->id]);
 
         $gallery->refresh();
         $this->assertCount(2, $gallery->images);
@@ -168,7 +168,7 @@ class ImageServiceTest extends TestCase
         $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')]);
         [$kept, $removed] = $news->fresh()->images->sortBy('id')->values()->all();
 
-        $this->imageService->syncImages($news, [$kept->id], []);
+        $this->imageService->syncImages($news, [$kept->id], [], [$kept->id, $removed->id]);
 
         $this->assertModelMissing($removed);
         Storage::disk('public')->assertMissing(str_replace('/storage/', '', $removed->url));
@@ -192,7 +192,7 @@ class ImageServiceTest extends TestCase
         $trashedNews->images()->attach($ofTrashed->id);
         $trashedNews->delete();
 
-        $this->imageService->syncImages($news, [], []);
+        $this->imageService->syncImages($news, [], [], [$shared->id, $ofTrashed->id]);
 
         $this->assertModelExists($shared);
         $this->assertModelExists($ofTrashed);
@@ -268,7 +268,7 @@ class ImageServiceTest extends TestCase
         $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('a.jpg')]);
         $image = $news->fresh()->images->sole();
 
-        $this->imageService->syncImages($news, [], []);
+        $this->imageService->syncImages($news, [], [], [$image->id]);
 
         Storage::disk('public')->assertMissing(str_replace('/storage/', '', $image->url));
         Storage::disk('public')->assertMissing(str_replace('/storage/', '', $image->thumb_url));

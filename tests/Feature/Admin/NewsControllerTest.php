@@ -389,6 +389,7 @@ class NewsControllerTest extends TestCase
             'slug' => $news->slug,
             'description' => $news->description,
             'publish' => $news->publish,
+            'loaded_images' => "{$image1->id},{$image2->id}",
             'images' => [$image1->id],
             'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ]);
@@ -747,5 +748,57 @@ class NewsControllerTest extends TestCase
 
         $this->assertDatabaseCount('news', 1);
         $this->assertTrue($record->fresh()->publish);
+    }
+
+    public function test_outdated_form_does_not_delete_photo_added_after_it_was_opened(): void
+    {
+        $news = News::factory()->create();
+        [$known, $added] = Image::factory()->count(2)->create()->all();
+        $news->images()->attach($known->id);
+
+        $this->actingAs($this->admin)->get(route('admin.news.edit', $news))
+            ->assertSee('name="loaded_images" value="'.$known->id.'"', false);
+
+        // Тим часом фото додали в іншій вкладці, а тут прибрали єдине відоме
+        $news->images()->attach($added->id);
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [
+            'title' => 'Новина',
+            'slug' => $news->slug,
+            'description' => 'Опис',
+            'loaded_images' => (string) $known->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame([$added->id], $news->fresh()->images->pluck('id')->all());
+        $this->assertModelExists($added);
+        $this->assertModelMissing($known);
+    }
+
+    public function test_photo_that_cannot_be_decoded_gives_form_error_instead_of_server_error(): void
+    {
+        Storage::fake('public');
+
+        ob_start();
+        imagepng(imagecreatetruecolor(300, 200));
+        $png = ob_get_clean();
+
+        // Заголовок цілий, тож правила image і mimes файл пропускають, але даних бракує
+        $broken = UploadedFile::fake()->createWithContent('foto.png', substr($png, 0, 60));
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.news.create'))
+            ->followingRedirects()
+            ->post(route('admin.news.store'), [
+                'title' => 'Свято школи',
+                'description' => 'Опис',
+                'images_uploads' => [UploadedFile::fake()->image('ok.jpg'), $broken],
+            ])
+            ->assertOk()
+            ->assertSee('Фото «foto.png» пошкоджене або анімоване.')
+            ->assertSee('value="Свято школи"', false);
+
+        $this->assertDatabaseCount('news', 0);
+        $this->assertDatabaseCount('images', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 }

@@ -74,6 +74,7 @@ abstract class BaseIntegrateManager
             // Файли понад max_file_uploads PHP відкидає мовчки, тож поле не дозволяє вибрати більше
             'maxUploads' => min(ImageServiceInterface::MAX_UPLOADS, (int) ini_get('max_file_uploads')),
             'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
+            'loadedIds' => $this->loadedIds('loaded_images', $images),
         ];
 
         if ($images instanceof Collection) {
@@ -90,6 +91,15 @@ abstract class BaseIntegrateManager
         }
 
         return $field;
+    }
+
+    /**
+     * Id записів, з якими форму відкрито, для прихованого поля (App\Http\Requests\Concerns\ReadsLoadedIds). Після
+     * помилки валідації — початкові, з old(): додане тим часом форма не показує, тож воно не має стати «прибраним».
+     */
+    private function loadedIds(string $name, mixed $saved): ?string
+    {
+        return old($name, session()->hasOldInput() ? null : collect($saved)->pluck('id')->implode(','));
     }
 
     public function getDynamicRelation(): ?string
@@ -275,6 +285,7 @@ abstract class BaseIntegrateManager
             'dynamicFields' => $this->getDynamicFields($model),
             'dynamicName' => $this->getDynamicName(),
             'dynamicItems' => $this->getDynamicItems($model),
+            'dynamicLoadedIds' => $this->loadedIds('loaded_'.$this->getDynamicName(), data_get($model, $this->getDynamicRelation() ?? '')),
         ];
     }
 

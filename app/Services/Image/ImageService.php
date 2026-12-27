@@ -14,7 +14,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Exceptions\ImageDecoderException;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
@@ -61,16 +63,19 @@ class ImageService extends BaseService implements ImageServiceInterface
         return ImageData::collect($this->imageRepository->randomPublished($limit), Collection::class);
     }
 
-    public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads): void
+    public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads, array $loadedImageIds = []): void
     {
+        $keptImageIds = array_map(intval(...), $keptImageIds);
         $previousIds = $this->imageRepository->idsOfOwner($owner);
+        // Додані після відкриття форми: у ній їх не було, тож прибрати їх адмін не міг
+        $addedMeanwhile = array_diff($previousIds, $loadedImageIds, $keptImageIds);
 
         // Тека за uuid власника: публічний URL зображення не розкриває його id.
         $directory = "uploads/{$owner->getTable()}/{$owner->uuid}";
 
         // Власна транзакція (у транзакції викликача — savepoint): записи зображень відкочуються разом з файлами,
         // навіть якщо викликач транзакцію не відкрив
-        DB::transaction(function () use ($owner, $keptImageIds, $uploads, $previousIds, $directory): void {
+        DB::transaction(function () use ($owner, $keptImageIds, $uploads, $previousIds, $addedMeanwhile, $directory): void {
             $storedPaths = [];
             $uploadedIds = [];
 
@@ -92,7 +97,14 @@ class ImageService extends BaseService implements ImageServiceInterface
 
                 Storage::disk('public')->putFileAs($directory, $file, basename($path));
 
-                $thumb = $this->storeThumb($path);
+                // Правила image і mimes перевіряють лише тип: анімований WebP чи обрізаний PNG GD не розпаковує
+                try {
+                    $thumb = $this->storeThumb($path);
+                } catch (ImageDecoderException) {
+                    throw ValidationException::withMessages([
+                        'images_uploads' => "Фото «{$file->getClientOriginalName()}» пошкоджене або анімоване. Збережіть його як звичайний JPG чи PNG.",
+                    ]);
+                }
 
                 $uploadedIds[] = $this->imageRepository->create([
                     'url' => Storage::url($path),
@@ -103,7 +115,7 @@ class ImageService extends BaseService implements ImageServiceInterface
                 ])->id;
             }
 
-            $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
+            $imageIds = array_merge($keptImageIds, $addedMeanwhile, $uploadedIds);
 
             $this->imageRepository->syncToOwner($owner, $imageIds);
 

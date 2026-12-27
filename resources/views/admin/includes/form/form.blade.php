@@ -38,6 +38,8 @@
                     </div>
 
                     <div class="card-body">
+                        <input type="hidden" name="loaded_{{ $formConfig['dynamicName'] }}" value="{{ $formConfig['dynamicLoadedIds'] }}">
+
                         <div id="page-blocks-wrapper" class="row">
                             @foreach($formConfig['dynamicItems'] as $index => $block)
                                 @include('admin.includes.form.page-block-item', [

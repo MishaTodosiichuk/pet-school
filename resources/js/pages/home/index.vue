@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import {onMounted} from "vue";
+import {computed, onMounted, ref} from "vue";
 
 import {storeToRefs} from "pinia";
 import {useNewsStore} from "@/modules/news/stores";
@@ -11,11 +11,16 @@ import {BaseSection} from "@/modules/app/components";
 
 const newsStore = useNewsStore()
 
-const {news, isLoading, newsError} = storeToRefs(newsStore)
+const {news, newsError} = storeToRefs(newsStore)
+
+// Список у сторі спільний зі сторінкою «Новини»: до відповіді й після збою в ньому може лежати її сторінка чи період
+const isLoaded = ref(false)
+const latestNews = computed(() => isLoaded.value && !newsError.value ? news.value : [])
 
 onMounted(async () => {
     // Головна завжди показує останні новини: фільтр дат зі сторінки «Новини» тут не застосовується
     await newsStore.getNews(1, false, null)
+    isLoaded.value = true
 })
 </script>
 
@@ -33,7 +38,7 @@ onMounted(async () => {
             <MainSwiper/>
         </div>
     </BaseSection>
-    <NewsSection :news="news" :is-loading="isLoading" :is-failed="!!newsError"/>
+    <NewsSection :news="latestNews" :is-loading="!isLoaded" :is-failed="!!newsError"/>
     <RandomImagesSection/>
 </template>
 

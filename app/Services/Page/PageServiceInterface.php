@@ -58,10 +58,13 @@ interface PageServiceInterface
     /**
      * Оновлює сторінку та її блоки: блок з id цієї сторінки оновлюється на місці (created_at і uuid не змінюються),
      * блок без id створюється, а прибрані блоки видаляються; файли прибраних або замінених блоків видаляються з диска.
+     * Прибраний — той, що є в $loadedBlockIds (з ним форму відкрили), але не серед надісланих: блок, доданий тим часом
+     * в іншій вкладці чи іншим адміном, лишається.
      *
      * @param  list<array<string, mixed>>  $blocks
+     * @param  list<int>  $loadedBlockIds
      */
-    public function update(Page $page, PageData $data, array $blocks = []): PageData;
+    public function update(Page $page, PageData $data, array $blocks = [], array $loadedBlockIds = []): PageData;
 
     public function delete(Page $page): void;
 

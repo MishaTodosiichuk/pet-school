@@ -45,10 +45,10 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
         return $this->savingUniqueKey(fn (): PhotoGalleryData => $this->createWithImages($data, $keptImageIds, $uploads));
     }
 
-    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData
+    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = [], array $loadedImageIds = []): PhotoGalleryData
     {
         return $this->savingUniqueKey(
-            fn (): PhotoGalleryData => $this->updateWithImages($model, $data, $keptImageIds, $uploads),
+            fn (): PhotoGalleryData => $this->updateWithImages($model, $data, $keptImageIds, $uploads, $loadedImageIds),
         );
     }
 

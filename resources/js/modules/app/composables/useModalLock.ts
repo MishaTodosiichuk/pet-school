@@ -46,6 +46,7 @@ export function useModalLock(isOpen: Ref<boolean>, onClose: () => void, containe
         if (e.key === 'Tab') trapFocus(e);
     };
 
+    // Без immediate: вікно, створене закритим (лайтбокс після завантаження фото), зняло б блокування відкритого меню
     watch(isOpen, (val) => {
         document.body.style.overflow = val ? 'hidden' : '';
 
@@ -55,14 +56,15 @@ export function useModalLock(isOpen: Ref<boolean>, onClose: () => void, containe
             previouslyFocused?.focus({preventScroll: true});
             previouslyFocused = null;
         }
-    }, { immediate: true });
+    });
 
     onMounted(() => {
         window.addEventListener('keydown', handleKeyDown);
     });
 
     onUnmounted(() => {
-        document.body.style.overflow = '';
+        // Закрите вікно прокрутку не блокувало: її може тримати інше, відкрите
+        if (isOpen.value) document.body.style.overflow = '';
         window.removeEventListener('keydown', handleKeyDown);
     });
 

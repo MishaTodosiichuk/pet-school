@@ -58,11 +58,12 @@ class PageService extends BaseService implements PageServiceInterface
         return PageData::from($page);
     }
 
-    public function update(Model $model, Data $data, array $blocks = []): PageData
+    public function update(Model $model, Data $data, array $blocks = [], array $loadedBlockIds = []): PageData
     {
         $page = $this->saveWithBlocks(
             fn (): Page => $this->pageRepository->update($model, $this->attributes($data)),
             $blocks,
+            $loadedBlockIds,
         );
 
         return PageData::from($page);
@@ -98,12 +99,13 @@ class PageService extends BaseService implements PageServiceInterface
      *
      * @param  Closure(): Page  $savePage
      * @param  list<array<string, mixed>>  $blocks
+     * @param  list<int>  $loadedBlockIds
      */
-    private function saveWithBlocks(Closure $savePage, array $blocks): Page
+    private function saveWithBlocks(Closure $savePage, array $blocks, array $loadedBlockIds = []): Page
     {
         $blocks = array_filter($blocks, fn (array $block): bool => ! $this->isBlankNewBlock($block));
 
-        return DB::transaction(function () use ($savePage, $blocks): Page {
+        return DB::transaction(function () use ($savePage, $blocks, $loadedBlockIds): Page {
             $storedFiles = [];
 
             DB::afterRollBack(function () use (&$storedFiles): void {
@@ -117,7 +119,7 @@ class PageService extends BaseService implements PageServiceInterface
             }
 
             $page = $savePage();
-            $obsoleteFiles = $this->syncBlocks($page, $blocks, $storedFiles);
+            $obsoleteFiles = $this->syncBlocks($page, $blocks, $storedFiles, $loadedBlockIds);
 
             DB::afterCommit(fn () => $this->deleteBlockFiles($obsoleteFiles));
 
@@ -141,15 +143,16 @@ class PageService extends BaseService implements PageServiceInterface
 
     /**
      * Синхронізує блоки сторінки з надісланими: блок з id цієї сторінки оновлюється на місці (зберігає created_at
-     * і uuid, тож дата на сайті — це дата створення блоку), блок без id або з чужим id створюється, а блоки, яких
-     * немає серед надісланих, видаляються. Файл наявного блоку береться з бази; новий upload (уже збережений,
-     * $storedFiles за індексом блоку) замінює його.
+     * і uuid, тож дата на сайті — це дата створення блоку), блок без id або з чужим id створюється, а блоки, з
+     * якими форму відкрили ($loadedBlockIds), але яких немає серед надісланих, видаляються. Файл наявного блоку
+     * береться з бази; новий upload (уже збережений, $storedFiles за індексом блоку) замінює його.
      *
      * @param  list<array<string, mixed>>  $blocks
      * @param  array<int, string>  $storedFiles
+     * @param  list<int>  $loadedBlockIds
      * @return list<string> файли, які треба видалити з диска після збереження
      */
-    private function syncBlocks(Page $page, array $blocks, array $storedFiles): array
+    private function syncBlocks(Page $page, array $blocks, array $storedFiles, array $loadedBlockIds): array
     {
         $obsoleteFiles = [];
 
@@ -162,7 +165,7 @@ class PageService extends BaseService implements PageServiceInterface
             ->all();
 
         foreach ($existingBlocks as $id => $existingBlock) {
-            if (! in_array($id, $submittedIds, true)) {
+            if (in_array($id, $loadedBlockIds, true) && ! in_array($id, $submittedIds, true)) {
                 $obsoleteFiles[] = $existingBlock->file;
                 $this->pageRepository->deleteBlock($existingBlock);
             }

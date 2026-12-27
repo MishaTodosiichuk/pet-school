@@ -59,10 +59,10 @@ class NewsService extends BaseService implements NewsServiceInterface
         return $this->savingUniqueSlug(fn (): NewsData => $this->createWithImages($data, $keptImageIds, $uploads));
     }
 
-    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): NewsData
+    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = [], array $loadedImageIds = []): NewsData
     {
         return $this->savingUniqueSlug(
-            fn (): NewsData => $this->updateWithImages($model, $data, $keptImageIds, $uploads),
+            fn (): NewsData => $this->updateWithImages($model, $data, $keptImageIds, $uploads, $loadedImageIds),
         );
     }
 

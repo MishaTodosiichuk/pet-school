@@ -17,11 +17,11 @@ class PageServiceTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Зберігає сторінку з тією ж назвою й надісланими блоками — як форма редагування.
+     * Зберігає сторінку з тією ж назвою й надісланими блоками — як форма редагування, відкрита з усіма наявними.
      */
     private function saveBlocks(Page $page, array $blocks): void
     {
-        app(PageServiceInterface::class)->update($page, PageData::from(['title' => $page->title]), $blocks);
+        app(PageServiceInterface::class)->update($page, PageData::from(['title' => $page->title]), $blocks, $page->blocks()->pluck('id')->all());
     }
 
     public function test_it_creates_new_blocks_with_uploaded_files_and_sort_order(): void
@@ -323,7 +323,7 @@ class PageServiceTest extends TestCase
             app(PageServiceInterface::class)->update($page, PageData::from(['title' => 'Нова назва']), [
                 ['id' => $replaced->id, 'title' => 'A змінений', 'file' => UploadedFile::fake()->create('new.pdf', 10)],
                 ['title' => 'Новий блок'],
-            ]);
+            ], [$replaced->id, $removed->id]);
             $this->fail('Очікувався виняток');
         } catch (\RuntimeException $exception) {
             $this->assertSame('Збій бази', $exception->getMessage());

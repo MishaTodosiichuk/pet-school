@@ -74,7 +74,7 @@ class NewsController extends Controller
         $news = $this->newsService->show($news);
         $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs(AdminPage::Edit, $news);
 
-        $formConfig = $this->integrateManagerNews->getFormConfig('patch', $news);
+        $formConfig = $this->integrateManagerNews->getFormConfig(AdminPage::Edit, $news);
 
         return view('admin.pages.news.edit', compact('news', 'breadcrumbs', 'formConfig'));
     }

@@ -194,6 +194,52 @@ class PublicContentCacheTest extends TestCase
         $this->assertSame(1, $news->fresh()->views_count);
     }
 
+    public function test_changes_do_not_leave_old_rows_in_cache_table(): void
+    {
+        config(['cache.default' => 'database']);
+        $cache = app(PublicContentCache::class);
+        $value = 0;
+
+        for ($change = 1; $change <= 3; $change++) {
+            $value = $change;
+            $cache->flush();
+
+            $this->assertSame([$change], $cache->remember('menu', function () use (&$value): array {
+                return [$value];
+            }));
+        }
+
+        // Рядок меню й рядок версії
+        $this->assertSame(2, DB::table('cache')->count());
+    }
+
+    public function test_only_exact_slug_is_cached(): void
+    {
+        config(['cache.default' => 'database']);
+        $cache = app(PublicContentCache::class);
+        $cache->flush();
+        $loads = 0;
+        // MySQL знаходить запис і за іншим регістром слага
+        $load = function () use (&$loads): array {
+            $loads++;
+
+            return ['slug' => 'sviato', 'title' => 'Свято'];
+        };
+
+        foreach (['Sviato', 'SVIATO', 'sviato '] as $variant) {
+            $this->assertSame('Свято', $cache->rememberBySlug('news', $variant, $load)['title']);
+        }
+
+        $this->assertSame(3, $loads);
+        $this->assertSame(1, DB::table('cache')->count());
+
+        $cache->rememberBySlug('news', 'sviato', $load);
+        $cache->rememberBySlug('news', 'sviato', $load);
+
+        $this->assertSame(4, $loads);
+        $this->assertSame(2, DB::table('cache')->count());
+    }
+
     public function test_key_fits_database_store_with_the_longest_slug(): void
     {
         config(['cache.default' => 'database']);

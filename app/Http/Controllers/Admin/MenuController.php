@@ -74,7 +74,7 @@ class MenuController extends Controller
         $pageId = $this->pageService->findExistingId($menu->page_id);
         $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs(AdminPage::Edit, $menu);
 
-        $formConfig = $this->integrateManagerMenu->getFormConfig('patch', $menu);
+        $formConfig = $this->integrateManagerMenu->getFormConfig(AdminPage::Edit, $menu);
 
         $redirect = $pageId === null ? [] : [
             'label' => 'Перейти на інформаційну сторінку',

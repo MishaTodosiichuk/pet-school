@@ -36,7 +36,7 @@ class FeedbackController extends Controller
         $feedback = $this->feedbackService->show($feedback);
         $breadcrumbs = $this->integrateManagerFeedback->getBreadcrumbs(AdminPage::Show, $feedback);
 
-        $formConfig = $this->integrateManagerFeedback->getFormConfig('get', $feedback);
+        $formConfig = $this->integrateManagerFeedback->getFormConfig(AdminPage::Show, $feedback);
 
         return view('admin.pages.feedback.show', compact('feedback', 'formConfig', 'breadcrumbs'));
     }

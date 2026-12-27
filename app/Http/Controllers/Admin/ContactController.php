@@ -43,7 +43,7 @@ class ContactController extends Controller
         $contact = $this->contactService->show($contact);
         $breadcrumbs = $this->integrateManagerContacts->getBreadcrumbs(AdminPage::Edit, $contact);
 
-        $formConfig = $this->integrateManagerContacts->getFormConfig('patch', $contact);
+        $formConfig = $this->integrateManagerContacts->getFormConfig(AdminPage::Edit, $contact);
 
         return view('admin.pages.contact.edit', compact('contact', 'breadcrumbs', 'formConfig'));
     }

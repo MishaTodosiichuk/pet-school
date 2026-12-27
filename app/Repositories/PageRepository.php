@@ -23,7 +23,10 @@ class PageRepository extends BaseRepository
 
     protected function listQuery(): Builder
     {
-        return $this->query()->with('menus.parent');
+        return $this->query()->with([
+            'menus.parent',
+            'menus.children' => fn ($query) => $query->published(),
+        ]);
     }
 
     public function withBlocks(Page $page): Page

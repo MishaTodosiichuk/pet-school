@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type {BreadcrumbType} from "@/modules/app/types";
 
-// Останній пункт — поточна сторінка. «Головна» додається сама
+// Останній пункт без адреси — поточна сторінка (поки її назва вантажиться, останнім стоїть розділ). «Головна» додається сама
 defineProps<{
     items: BreadcrumbType[]
 }>()
@@ -20,7 +20,7 @@ defineProps<{
                 :key="index"
                 class="before:mx-2 before:font-normal before:text-gray-600 before:content-['/']"
                 :class="item.to ? 'shrink-0' : 'min-w-0 truncate'"
-                :aria-current="index === items.length - 1 ? 'page' : undefined"
+                :aria-current="!item.to && index === items.length - 1 ? 'page' : undefined"
             >
                 <RouterLink v-if="item.to" :to="item.to" class="underline-offset-2 hover:underline">{{ item.title }}</RouterLink>
                 <template v-else>{{ item.title }}</template>

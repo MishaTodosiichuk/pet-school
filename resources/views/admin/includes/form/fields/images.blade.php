@@ -23,6 +23,7 @@
                multiple
                @if(!empty($field['hint'])) aria-describedby="{{ $uploadsName }}-hint" @endif
                data-max-image-kilobytes="{{ $field['maxImageKilobytes'] }}"
+               data-max-image-pixels="{{ $field['maxImagePixels'] }}"
                data-max-files="{{ $field['maxUploads'] }}"
                accept="image/jpeg,image/png,image/webp"
                data-preview-container="#preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}">

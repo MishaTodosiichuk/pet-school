@@ -15,17 +15,17 @@ class HtmlText
     private const WORD_BREAKING_TAGS = 'p|div|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|blockquote|pre|br|hr';
 
     /**
-     * Адреси зображень з тексту; порожній рядок — <img> без src.
+     * Адреси (src) усіх тегів $tag з тексту, наприклад img чи iframe; порожній рядок — тег без src.
      *
      * @return list<string>
      */
-    public static function imageSources(?string $html): array
+    public static function sources(?string $html, string $tag): array
     {
-        preg_match_all('/<img\b[^>]*>/i', (string) $html, $images);
+        preg_match_all('/<'.$tag.'\b[^>]*>/i', (string) $html, $elements);
 
         return array_values(array_unique(array_map(
-            fn (string $image): string => preg_match('/\ssrc\s*=\s*["\']?([^"\'\s>]+)/i', $image, $matches) ? $matches[1] : '',
-            $images[0],
+            fn (string $element): string => preg_match('/\ssrc\s*=\s*["\']?([^"\'\s>]+)/i', $element, $matches) ? $matches[1] : '',
+            $elements[0],
         )));
     }
 

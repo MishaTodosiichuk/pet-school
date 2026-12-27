@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\Cache\PublicContentCache;
 use App\Services\Contact\ContactService;
 use App\Services\Contact\ContactServiceInterface;
 use App\Services\Feedback\FeedbackService;
@@ -37,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(NewsServiceInterface::class, NewsService::class);
         $this->app->singleton(PhotoGalleryServiceInterface::class, PhotoGalleryService::class);
         $this->app->singleton(PageServiceInterface::class, PageService::class);
+        $this->app->singleton(PublicContentCache::class);
     }
 
     /**

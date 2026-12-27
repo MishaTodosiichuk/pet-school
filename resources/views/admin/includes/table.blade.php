@@ -54,7 +54,7 @@
             <thead>
             <tr>
                 @foreach($columns as $key => $column)
-                    <th class="{{ $column['class'] ?? '' }} {{ in_array($key, ['id', 'publish'], true) ? 'table-col-service' : '' }}">
+                    <th class="{{ $column['class'] ?? '' }} {{ in_array($column['type'] ?? null, [TableColumnType::Id, TableColumnType::Switch], true) ? 'table-col-service' : '' }}">
                         {{ $column['label'] }}
                     </th>
                 @endforeach
@@ -77,9 +77,9 @@
                 <tr>
                     @foreach($columns as $key => $column)
                         <td class="text-truncate {{ $column['class'] ?? '' }}">
-                            @if($key === 'publish' && $trashed)
+                            @if(($column['type'] ?? null) === TableColumnType::Switch && $trashed)
                                 {{ data_get($action, 'publish') ? 'Так' : 'Ні' }}
-                            @elseif($key === 'publish')
+                            @elseif(($column['type'] ?? null) === TableColumnType::Switch)
                                 @include('admin.includes.buttons.actions.publish')
                             @elseif(($column['type'] ?? null) === TableColumnType::Id)
                                 {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}

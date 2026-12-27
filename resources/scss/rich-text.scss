@@ -63,6 +63,15 @@
         max-width: 100%;
         height: auto;
         margin: $space-2 0;
+
+        // Фото, вирівняне в редакторі вбік: текст обтікає його з відступом
+        &[style*='float: left'] {
+            margin-right: $space-4;
+        }
+
+        &[style*='float: right'] {
+            margin-left: $space-4;
+        }
     }
 
     // Summernote вставляє відео з фіксованою шириною 640px: на телефоні воно не має бути ширшим за екран

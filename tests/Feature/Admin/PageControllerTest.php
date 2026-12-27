@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Data\PageBlockData;
 use App\Data\PageData;
 use App\Enums\FormAction;
+use App\Managers\IntegrateManagerPage;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -45,6 +46,12 @@ class PageControllerTest extends TestCase
         Menu::factory()->create(['title' => 'Старий', 'publish' => false, 'page_id' => $both]);
         Menu::factory()->create(['title' => 'Новий', 'publish' => true, 'page_id' => $both]);
 
+        // Пункт з опублікованими дочірніми лише розгортає їхній список, а чернетка серед дочірніх цьому не заважає
+        $withChild = Menu::factory()->create(['title' => 'З дочірнім', 'publish' => true, 'page_id' => $page('Пункт з дочірнім')]);
+        Menu::factory()->create(['publish' => true])->appendToNode($withChild)->save();
+        $withDraft = Menu::factory()->create(['title' => 'З чернеткою', 'publish' => true, 'page_id' => $page('Пункт з чернеткою')]);
+        Menu::factory()->create(['publish' => false])->appendToNode($withDraft)->save();
+
         $response = $this->actingAs($this->admin)->get(route('admin.page.index'))->assertOk();
 
         $this->assertEquals([
@@ -53,15 +60,18 @@ class PageControllerTest extends TestCase
             'Прихований розділ' => ['У прихованому', false],
             'У розділі' => ['Статут', true],
             'Два пункти' => ['Новий', true],
+            'Пункт з дочірнім' => ['З дочірнім', false],
+            'Пункт з чернеткою' => ['З чернеткою', true],
         ], collect($response->viewData('pages')->items())
             ->mapWithKeys(fn (PageData $page) => [$page->title => [$page->menu_title, $page->in_visible_menu]])->all());
 
         $this->assertSame(1, substr_count($response->getContent(), '>Немає в меню<'));
-        $this->assertSame(2, substr_count($response->getContent(), '>Приховано в меню<'));
+        $this->assertSame(3, substr_count($response->getContent(), '>Приховано в меню<'));
 
         // Пошук і «Видалені» беруть той самий запит
         $this->get(route('admin.page.index', ['query' => 'Без']))->assertOk()->assertSee('Немає в меню');
         $this->get(route('admin.page.index', ['trashed' => 1]))->assertOk();
+        $this->assertArrayNotHasKey('menu_title', app(IntegrateManagerPage::class)->getTableConfig(trashed: true)['columns']);
     }
 
     public function test_index_lists_pages_as_data_objects(): void

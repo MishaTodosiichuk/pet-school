@@ -85,6 +85,7 @@ abstract class BaseIntegrateManager
             'column' => FieldColumn::Main,
             // Файли понад max_file_uploads PHP відкидає мовчки, тож поле не дозволяє вибрати більше
             'maxImageKilobytes' => ImageServiceInterface::MAX_UPLOAD_KILOBYTES,
+            'maxImagePixels' => ImageServiceInterface::MAX_UPLOAD_PIXELS,
             'maxUploads' => min(ImageServiceInterface::MAX_UPLOADS, (int) ini_get('max_file_uploads')),
             'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
             'loadedIds' => $this->loadedIds('loaded_images', $images),
@@ -284,11 +285,14 @@ abstract class BaseIntegrateManager
         ]);
     }
 
-    public function getFormConfig(string $method = 'POST', ?Data $model = null): array
+    /**
+     * @param  AdminPage  $page  сторінка форми: створення, редагування чи перегляд
+     */
+    public function getFormConfig(AdminPage $page = AdminPage::Create, ?Data $model = null): array
     {
         $module = $this->getModuleName();
 
-        if ($method === 'POST') {
+        if ($page === AdminPage::Create) {
             $routeName = "admin.{$module}.store";
             $action = Route::has($routeName) ? route($routeName) : null;
         } else {
@@ -298,16 +302,12 @@ abstract class BaseIntegrateManager
 
         return [
             'action' => $action,
-            'method' => $method,
+            'method' => $page === AdminPage::Edit ? 'patch' : 'post',
             'maxRequestBytes' => $this->maxRequestBytes(),
             'maxRequestFiles' => (int) ini_get('max_file_uploads'),
             'maxRequestFields' => (int) ini_get('max_input_vars'),
             'actions' => $this->getFormActions(),
-            'help' => $this->getHelp(match (strtoupper($method)) {
-                'POST' => AdminPage::Create,
-                'PATCH' => AdminPage::Edit,
-                default => AdminPage::Show,
-            }),
+            'help' => $this->getHelp($page),
             // Список id — законне значення лише для поля зображень
             'fields' => Arr::map($this->getFields($model), fn (array $field) => $field['type'] === FieldType::Images
                 ? $field

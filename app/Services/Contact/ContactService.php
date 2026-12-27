@@ -49,4 +49,9 @@ class ContactService extends BaseService implements ContactServiceInterface
 
         return $contact ? ContactData::from($contact) : null;
     }
+
+    protected function contentCache(): PublicContentCache
+    {
+        return $this->contentCache;
+    }
 }

@@ -76,4 +76,9 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
     {
         return $this->imageService;
     }
+
+    protected function contentCache(): PublicContentCache
+    {
+        return $this->contentCache;
+    }
 }

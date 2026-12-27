@@ -38,11 +38,26 @@ class IntegrateManagerPage extends BaseIntegrateManager
         ];
     }
 
+    /**
+     * Видаленої сторінки на сайті немає незалежно від меню, тож у списку видалених колонка «Пункт меню» зайва.
+     */
+    public function getTableConfig(bool $trashed = false): array
+    {
+        $config = parent::getTableConfig($trashed);
+
+        if ($trashed) {
+            unset($config['columns']['menu_title']);
+        }
+
+        return $config;
+    }
+
     public function getHelp(AdminPage $page): array
     {
         return match ($page) {
             AdminPage::Index => [
                 'Тут вміст інформаційних сторінок сайту. Новій сторінці потрібен пункт у розділі «Меню»: **без нього її на сайті не видно**. Що з пунктом, показує колонка **«Пункт меню»**.',
+                '**«Приховано в меню»** — пункт або його розділ не опубліковано чи в пункту є дочірні: тоді він лише розгортає їхній список.',
                 'Видалену сторінку можна повернути зі списку **«Видалені»** разом із блоками, фото й документами.',
             ],
             default => [
@@ -90,6 +105,7 @@ class IntegrateManagerPage extends BaseIntegrateManager
                 // Лише тут: у редакторі без адреси завантаження фото додати не можна (public/js/admin.js)
                 'imageUploadUrl' => route('admin.page.images.store'),
                 'maxImageKilobytes' => ImageServiceInterface::MAX_UPLOAD_KILOBYTES,
+                'maxImagePixels' => ImageServiceInterface::MAX_UPLOAD_PIXELS,
                 'column' => FieldColumn::Main,
                 'value' => null,
             ],

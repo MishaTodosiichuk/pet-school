@@ -23,7 +23,7 @@ class UploadedBlockImages implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $sources = HtmlText::imageSources(is_string($value) ? $value : '');
+        $sources = HtmlText::sources(is_string($value) ? $value : '', 'img');
 
         if (array_diff($sources, array_keys(app(ImageServiceInterface::class)->editorImageIds($sources))) !== []) {
             $fail('У тексті блоку є фото, якого немає на сайті. Приберіть його й додайте файлом: кнопкою «Картинка» в редакторі.');

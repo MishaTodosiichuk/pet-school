@@ -74,7 +74,7 @@ class PageController extends Controller
         $page = $this->pageService->show($page);
         $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs(AdminPage::Edit, $page);
 
-        $formConfig = $this->integrateManagerPage->getFormConfig('patch', $page);
+        $formConfig = $this->integrateManagerPage->getFormConfig(AdminPage::Edit, $page);
 
         return view('admin.pages.page.edit', compact('page', 'breadcrumbs', 'formConfig'));
     }

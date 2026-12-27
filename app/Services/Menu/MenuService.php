@@ -95,14 +95,18 @@ class MenuService extends BaseService implements MenuServiceInterface
 
     public function getWithPublishedPageBySlug(string $slug): MenuData
     {
-        return MenuData::from($this->contentCache->remember(
-            "page:{$slug}",
-            fn (): array => MenuData::from($this->menuRepository->findPublishedBySlugWithPublishedPageBlocksOrFail($slug))->toArray(),
-        ));
+        $load = fn (): array => MenuData::from($this->menuRepository->findPublishedBySlugWithPublishedPageBlocksOrFail($slug))->toArray();
+
+        return MenuData::from($this->contentCache->rememberBySlug('page', $slug, $load));
     }
 
     protected function slugExists(string $slug, ?int $exceptId): bool
     {
         return $this->menuRepository->slugExists($slug, $exceptId);
+    }
+
+    protected function contentCache(): PublicContentCache
+    {
+        return $this->contentCache;
     }
 }

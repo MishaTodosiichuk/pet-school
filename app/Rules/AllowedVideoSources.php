@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
+use App\Support\HtmlText;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
@@ -26,11 +27,7 @@ class AllowedVideoSources implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        preg_match_all('/<iframe\b[^>]*>/i', is_string($value) ? $value : '', $iframes);
-
-        foreach ($iframes[0] as $iframe) {
-            $src = preg_match('/\ssrc\s*=\s*["\']?([^"\'\s>]+)/i', $iframe, $matches) ? $matches[1] : '';
-
+        foreach (HtmlText::sources(is_string($value) ? $value : '', 'iframe') as $src) {
             if (! preg_match(self::ALLOWED_SRC, $src)) {
                 $fail('Вбудувати можна лише відео з YouTube або Vimeo. На відео з інших сайтів додайте звичайне посилання.');
 

@@ -12,6 +12,7 @@ use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use App\Repositories\ImageRepository;
 use App\Services\BaseService;
+use App\Services\Cache\PublicContentCache;
 use App\Services\Concerns\ClearsPublicContentCache;
 use App\Support\HtmlText;
 use Illuminate\Http\UploadedFile;
@@ -65,14 +66,21 @@ class ImageService extends BaseService implements ImageServiceInterface
      */
     private const METADATA_MARKERS = ["Exif\0\0", 'eXIf', 'EXIF', 'Raw profile type', 'x:xmpmeta', 'XML:com.adobe.xmp', 'Photoshop 3.0'];
 
-    public function __construct(private readonly ImageRepository $imageRepository)
-    {
+    public function __construct(
+        private readonly ImageRepository $imageRepository,
+        private readonly PublicContentCache $contentCache,
+    ) {
         parent::__construct($imageRepository);
     }
 
     protected function dataClass(): string
     {
         return ImageData::class;
+    }
+
+    protected function contentCache(): PublicContentCache
+    {
+        return $this->contentCache;
     }
 
     public function getRandomImages(int $limit = 10): Collection
@@ -147,6 +155,17 @@ class ImageService extends BaseService implements ImageServiceInterface
         return array_filter(array_map(fn (string $url): ?int => $ids[$url] ?? null, $urls));
     }
 
+    public function withRelativeImageUrls(?string $html): ?string
+    {
+        $prefix = preg_quote($this->editorImagesUrl(), '#');
+
+        return $html === null ? null : preg_replace(
+            '#(<img\b[^>]*?\ssrc\s*=\s*["\']?)https?://[^/"\'\s>]+(?='.$prefix.')#i',
+            '$1',
+            $html,
+        );
+    }
+
     public function pageImageIds(Page $page): array
     {
         return $this->imageRepository->idsOfPageBlocks($page);
@@ -154,7 +173,7 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     public function syncBlockImages(PageBlock $block): void
     {
-        $ids = $this->editorImageIds(HtmlText::imageSources($block->text));
+        $ids = $this->editorImageIds(HtmlText::sources($block->text, 'img'));
 
         $this->imageRepository->syncToBlock($block, array_values(array_unique($ids)));
     }

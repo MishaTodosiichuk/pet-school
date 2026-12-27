@@ -104,7 +104,7 @@ class PageBlockImagesTest extends TestCase
     {
         $attribute = 'data-image-upload-url="'.route('admin.page.images.store').'"';
 
-        $this->actingAs($this->admin)->get(route('admin.page.create'))->assertSee($attribute, false)->assertSee('data-max-image-kilobytes="2048"', false);
+        $this->actingAs($this->admin)->get(route('admin.page.create'))->assertSee($attribute, false)->assertSee('data-max-image-kilobytes="2048"', false)->assertSee('data-max-image-pixels="16000000"', false);
         $this->actingAs($this->admin)->get(route('admin.news.create'))->assertDontSee('data-image-upload-url', false);
     }
 
@@ -122,6 +122,31 @@ class PageBlockImagesTest extends TestCase
 
         $this->assertCount(2, $blocks);
         $this->assertSame([1, 1], $blocks->map(fn ($block) => $block->images()->count())->all());
+    }
+
+    public function test_image_inserted_with_full_address_survives_change_of_site_domain(): void
+    {
+        $url = $this->uploadImage();
+        $page = Page::factory()->create();
+        $text = "<p><img alt=\"Клас\" src=\"http://localhost{$url}\"></p>";
+
+        $this->updatePage($page, [['title' => 'Блок', 'text' => $text]])->assertSessionHasNoErrors();
+
+        $block = $page->blocks()->sole();
+        $this->assertSame("<p><img alt=\"Клас\" src=\"{$url}\"></p>", $block->text);
+
+        // Збережено до того, як домен почали прибирати, а тепер сайт відкрито з іншого домену
+        $block->update(['text' => $text]);
+
+        $this->actingAs($this->admin)->patch('http://www.example.test'.route('admin.page.update', $page, false), [
+            'title' => 'Нова назва',
+            'blocks' => [['id' => $block->id, 'title' => 'Блок', 'text' => $text]],
+            'loaded_blocks' => (string) $block->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
+        $this->assertSame(1, $block->images()->count());
+        $this->assertImageFilesExist($url, true);
     }
 
     public function test_images_from_other_sites_and_missing_ones_are_rejected(): void

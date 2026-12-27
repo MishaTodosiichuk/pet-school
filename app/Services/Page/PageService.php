@@ -11,6 +11,7 @@ use App\Models\Menu;
 use App\Models\Page;
 use App\Repositories\PageRepository;
 use App\Services\BaseService;
+use App\Services\Cache\PublicContentCache;
 use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\KeepsUnavailableOption;
 use App\Services\Concerns\RestoresRecords;
@@ -40,6 +41,7 @@ class PageService extends BaseService implements PageServiceInterface
     public function __construct(
         private readonly PageRepository $pageRepository,
         private readonly ImageServiceInterface $imageService,
+        private readonly PublicContentCache $contentCache,
     ) {
         parent::__construct($pageRepository);
     }
@@ -47,6 +49,11 @@ class PageService extends BaseService implements PageServiceInterface
     protected function dataClass(): string
     {
         return PageData::class;
+    }
+
+    protected function contentCache(): PublicContentCache
+    {
+        return $this->contentCache;
     }
 
     public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator
@@ -64,11 +71,14 @@ class PageService extends BaseService implements PageServiceInterface
     }
 
     /**
-     * Пункт меню видно на сайті, якщо опубліковано і його, і розділ, у якому він лежить.
+     * Чи відкриває пункт меню свою сторінку на сайті: опубліковано і його, і розділ, у якому він лежить, а опублікованих
+     * дочірніх немає (такий пункт лише розгортає їхній список).
      */
     private function isVisibleOnSite(Menu $menu): bool
     {
-        return $menu->publish && ($menu->parent_id === null || $menu->parent?->publish);
+        return $menu->publish
+            && ($menu->parent_id === null || $menu->parent?->publish)
+            && $menu->children->isEmpty();
     }
 
     public function show(Model $model): PageData
@@ -209,7 +219,7 @@ class PageService extends BaseService implements PageServiceInterface
 
             $attributes = [
                 'title' => $block['title'] ?? null,
-                'text' => $block['text'] ?? null,
+                'text' => $this->imageService->withRelativeImageUrls($block['text'] ?? null),
                 'publish' => (bool) ($block['publish'] ?? false),
                 'sort_order' => $block['sort_order'] ?? $index,
             ];

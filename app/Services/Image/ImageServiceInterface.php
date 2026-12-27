@@ -83,6 +83,12 @@ interface ImageServiceInterface
     public function editorImageIds(array $sources): array;
 
     /**
+     * Текст редактора, у якому адреси завантажених фото — без домену. Скопійоване в редакторі фото браузер вставляє з
+     * повною адресою, і після зміни домену воно вважалося б чужим: його зв'язок з блоком і файл було б видалено.
+     */
+    public function withRelativeImageUrls(?string $html): ?string;
+
+    /**
      * Id фото з текстів блоків сторінки.
      *
      * @return list<int>

@@ -21,7 +21,7 @@ function initSummernote($textareas) {
     });
 }
 
-function summernoteOptions({imageUploadUrl, maxImageKilobytes}) {
+function summernoteOptions({imageUploadUrl, maxImageKilobytes, maxImagePixels}) {
     return {
         height: 300,
         lang: 'uk-UA',
@@ -62,7 +62,7 @@ function summernoteOptions({imageUploadUrl, maxImageKilobytes}) {
             // Без цього обробника Summernote вставляє файл (вибраний, перетягнутий чи з буфера) як base64 прямо в HTML
             onImageUpload: function (files) {
                 if (imageUploadUrl) {
-                    uploadEditorImages($(this), Array.from(files), imageUploadUrl, Number(maxImageKilobytes) * 1024);
+                    uploadEditorImages($(this), Array.from(files), imageUploadUrl, imageLimits({maxImageKilobytes, maxImagePixels}));
 
                     return;
                 }
@@ -102,18 +102,29 @@ function imageAltButton(context) {
     }).render();
 }
 
-// Знімок з телефона часто більший за ліміт: зменшується в браузері й зберігається як JPG (прозоре тло стає білим).
+// Знімок з телефона часто більший за ліміт ваги чи площі: зменшується в браузері й зберігається як JPG (прозоре тло стає білим).
 // Файл, який браузер не може відкрити (HEIC, пошкоджений), лишається як є: його відхилить валідація.
 const SHRUNK_IMAGE_MAX_SIDE = 2560;
 
-async function shrinkImage(file, maxBytes) {
-    if (file.size <= maxBytes || !file.type.startsWith('image/')) {
+function imageLimits({maxImageKilobytes, maxImagePixels}) {
+    return {maxBytes: Number(maxImageKilobytes) * 1024, maxPixels: Number(maxImagePixels)};
+}
+
+async function shrinkImage(file, {maxBytes, maxPixels}) {
+    if (!file.type.startsWith('image/')) {
         return file;
     }
 
     try {
         // Поворот з EXIF тут уже застосовано
         const bitmap = await createImageBitmap(file);
+
+        if (file.size <= maxBytes && bitmap.width * bitmap.height <= maxPixels) {
+            bitmap.close();
+
+            return file;
+        }
+
         const scale = Math.min(1, SHRUNK_IMAGE_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(bitmap.width * scale);
@@ -146,19 +157,20 @@ function changeImagesInProgress($form, change) {
 
 // Файли завантажуються по одному: так фото стають у текст у тому порядку, в якому їх вибрали. Поки завантаження триває,
 // форма не відправляється (перевірка нижче): фото, яке ще не потрапило в текст, не збереглося б.
-async function uploadEditorImages($textarea, files, url, maxBytes) {
+async function uploadEditorImages($textarea, files, url, limits) {
     const $form = $textarea.closest('form');
 
     changeImagesInProgress($form, 1);
 
     for (const file of files) {
         const body = new FormData();
-        body.append('image', await shrinkImage(file, maxBytes));
+        body.append('image', await shrinkImage(file, limits));
 
         try {
             const {data} = await $.ajax({url: url, type: 'post', data: body, dataType: 'json', processData: false, contentType: false});
 
-            $textarea.summernote('insertImage', data.url, function ($image) {
+            // Фото потрапляє в текст лише після завантаження браузером: до того форму відправляти не можна
+            await $textarea.summernote('insertImage', data.url, function ($image) {
                 $image.attr({width: data.width, height: data.height});
             });
         } catch (response) {
@@ -361,7 +373,7 @@ async function shrinkSelectedImages(input) {
 
     // По одному: кілька великих знімків одразу зайняли б забагато пам'яті
     for (const file of files) {
-        shrunk.push(await shrinkImage(file, Number(input.dataset.maxImageKilobytes) * 1024));
+        shrunk.push(await shrinkImage(file, imageLimits(input.dataset)));
     }
 
     changeImagesInProgress($form, -1);

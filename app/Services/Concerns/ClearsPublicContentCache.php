@@ -17,6 +17,8 @@ trait ClearsPublicContentCache
      */
     protected function contentChanged(): void
     {
-        DB::afterCommit(fn () => app(PublicContentCache::class)->flush());
+        DB::afterCommit(fn () => $this->contentCache()->flush());
     }
+
+    abstract protected function contentCache(): PublicContentCache;
 }

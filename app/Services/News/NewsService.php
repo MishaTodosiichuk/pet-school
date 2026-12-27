@@ -136,10 +136,8 @@ class NewsService extends BaseService implements NewsServiceInterface
 
     public function getPublishedBySlug(string $slug): NewsData
     {
-        $news = $this->contentCache->remember(
-            "news:{$slug}",
-            fn (): array => NewsData::from($this->newsRepository->findPublishedBySlugOrFail($slug))->toArray(),
-        );
+        $load = fn (): array => NewsData::from($this->newsRepository->findPublishedBySlugOrFail($slug))->toArray();
+        $news = $this->contentCache->rememberBySlug('news', $slug, $load);
 
         return NewsData::from($this->withCurrentViews([$news])[0]);
     }
@@ -173,5 +171,10 @@ class NewsService extends BaseService implements NewsServiceInterface
     protected function slugExists(string $slug, ?int $exceptId): bool
     {
         return $this->newsRepository->slugExists($slug, $exceptId);
+    }
+
+    protected function contentCache(): PublicContentCache
+    {
+        return $this->contentCache;
     }
 }

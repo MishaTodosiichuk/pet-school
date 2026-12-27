@@ -5,27 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Managers\DashboardManager;
 
 class AdminController extends Controller
 {
+    public function __construct(private readonly DashboardManager $dashboardManager) {}
+
     public function index()
     {
-        $breadcrumbs = [
-            [
-                'title' => 'Головна',
-                'link' => '#',
-                'active' => true,
-            ],
-        ];
-
-        $help = [
-            'Щоб на сайті з\'явилася нова сторінка, **спершу** створіть її в розділі **«Інформація на сторінках»** і заповніть блоки: текст, фото, документи.',
-            '**Потім** у розділі **«Меню»** створіть пункт, виберіть у ньому цю сторінку й увімкніть **«Опублікувати»**. **Без пункту меню сторінку на сайті не видно.**',
-            'Новини додавайте в розділі **«Новини»**: на сайті вони на однойменній сторінці й на головній.',
-            'Фото для слайдера на головній і для сторінки «Фотогалерея» — у розділі **«Галереї»**.',
-            'Адреса, телефон і графік роботи — у розділі **«Контакти»**. Листи з форми на сайті приходять у розділ **«Повідомлення»**.',
-            'На кожній сторінці адмінки є така сама картка «Як це працює» — натисніть **«+»**, щоб її розгорнути.',
-        ];
+        $breadcrumbs = $this->dashboardManager->getBreadcrumbs();
+        $help = $this->dashboardManager->getHelp();
 
         return view('admin.pages.index', compact('breadcrumbs', 'help'));
     }

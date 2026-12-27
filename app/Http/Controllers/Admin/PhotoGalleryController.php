@@ -74,7 +74,7 @@ class PhotoGalleryController extends Controller
         $gallery = $this->photoGalleryService->show($gallery);
         $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs(AdminPage::Edit, $gallery);
 
-        $formConfig = $this->integrateManagerPhotoGallery->getFormConfig('patch', $gallery);
+        $formConfig = $this->integrateManagerPhotoGallery->getFormConfig(AdminPage::Edit, $gallery);
 
         return view('admin.pages.gallery.edit', compact('gallery', 'breadcrumbs', 'formConfig'));
     }

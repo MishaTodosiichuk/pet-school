@@ -13,6 +13,7 @@
         id="{{ $id }}"
         class="form-control select2-init w-100 @error($errorName ?? $name) is-invalid @enderror"
         {{ $isMultiple ? 'multiple' : '' }}
+        @if(!empty($field['hint'])) aria-describedby="{{ $id }}-hint" @endif
     >
         @if(!$isMultiple)
             <option value="">{{ $field['placeholder'] ?? 'Не обрано' }}</option>
@@ -33,6 +34,7 @@
             </option>
         @endforeach
     </select>
+    @include('admin.includes.form.fields.hint')
 
     @error($errorName ?? $name)
     <span class="invalid-feedback">{{ $message }}</span>

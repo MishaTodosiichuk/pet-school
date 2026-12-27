@@ -39,5 +39,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     Route::resource('feedback', FeedbackController::class)->except(['create', 'store', 'edit', 'update']);
 
+    Route::post('page/images', [PageController::class, 'storeImage'])->name('page.images.store');
+
     Route::resource('page', PageController::class)->except('show');
 });

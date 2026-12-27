@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class PageBlock extends Model
 {
@@ -44,5 +45,13 @@ class PageBlock extends Model
     public function page(): BelongsTo
     {
         return $this->belongsTo(Page::class, 'page_id');
+    }
+
+    /**
+     * Фото, вставлені в текст блоку.
+     */
+    public function images(): BelongsToMany
+    {
+        return $this->belongsToMany(Image::class, 'page_block_image');
     }
 }

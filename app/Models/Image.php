@@ -39,4 +39,9 @@ class Image extends Model
     {
         return $this->belongsToMany(PhotoGallery::class, 'photo_galleries_image');
     }
+
+    public function pageBlocks(): BelongsToMany
+    {
+        return $this->belongsToMany(PageBlock::class, 'page_block_image');
+    }
 }

@@ -23,12 +23,22 @@ trait ValidatesImages
             'images.*' => ['integer', 'exists:images,id'],
 
             'images_uploads' => ['sometimes', 'array', 'max:'.ImageServiceInterface::MAX_UPLOADS],
-            'images_uploads.*' => [
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:2048',
-                new MaxImagePixels(ImageServiceInterface::MAX_UPLOAD_PIXELS),
-            ],
+            'images_uploads.*' => $this->imageFileRules(),
+        ];
+    }
+
+    /**
+     * Правила одного файлу зображення.
+     *
+     * @return array<mixed>
+     */
+    protected function imageFileRules(): array
+    {
+        return [
+            'image',
+            'mimes:jpg,jpeg,png,webp',
+            'max:'.ImageServiceInterface::MAX_UPLOAD_KILOBYTES,
+            new MaxImagePixels(ImageServiceInterface::MAX_UPLOAD_PIXELS),
         ];
     }
 }

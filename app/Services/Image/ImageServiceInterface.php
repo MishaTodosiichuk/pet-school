@@ -6,6 +6,8 @@ namespace App\Services\Image;
 
 use App\Data\ImageData;
 use App\Models\News;
+use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -28,6 +30,11 @@ interface ImageServiceInterface
      * мовчки, до валідації.
      */
     public const MAX_UPLOADS = 20;
+
+    /**
+     * Найбільший розмір одного фото, КБ. Більші фото адмінка зменшує ще в браузері (public/js/admin.js).
+     */
+    public const MAX_UPLOAD_KILOBYTES = 2048;
 
     /**
      * Випадкові зображення опублікованих новин і галерей для блоку фото на сайті.
@@ -57,6 +64,56 @@ interface ImageServiceInterface
      * поля для нього в адмінці немає. Опис, який зі старою назвою не збігається, не змінюється.
      */
     public function updateAltAfterRename(News|PhotoGallery $owner, string $previousTitle): void;
+
+    /**
+     * Зберігає фото, яке адмін вставляє в текст блоку інфосторінки, з тією самою обробкою, що й фото новин. До
+     * збереження блоку фото нікому не належить ({@see pruneUnusedEditorImages()}).
+     *
+     * @throws ValidationException файл пройшов валідацію, але його не вдалося розпакувати
+     */
+    public function storeEditorImage(UploadedFile $file): ImageData;
+
+    /**
+     * Id фото з тексту редактора за їхніми адресами. Адреси чужих сайтів, base64 і фото, яких уже немає, до результату
+     * не потрапляють.
+     *
+     * @param  list<string>  $sources
+     * @return array<string, int>
+     */
+    public function editorImageIds(array $sources): array;
+
+    /**
+     * Текст редактора, у якому адреси завантажених фото — без домену. Скопійоване в редакторі фото браузер вставляє з
+     * повною адресою, і після зміни домену воно вважалося б чужим: його зв'язок з блоком і файл було б видалено.
+     */
+    public function withRelativeImageUrls(?string $html): ?string;
+
+    /**
+     * Id фото з текстів блоків сторінки.
+     *
+     * @return list<int>
+     */
+    public function pageImageIds(Page $page): array;
+
+    /**
+     * Прив'язує до блоку фото з його тексту. Прибрані з тексту фото лише відв'язуються: їх могли перенести в інший блок,
+     * тож видаляє їх {@see deleteUnused()}, коли збережено всі блоки.
+     */
+    public function syncBlockImages(PageBlock $block): void;
+
+    /**
+     * Видаляє ті з переданих зображень, які ніде не використовуються; файли — після коміту транзакції викликача.
+     *
+     * @param  list<int>  $ids
+     */
+    public function deleteUnused(array $ids): void;
+
+    /**
+     * Видаляє фото, які додали в редактор, але форму не зберегли. Свіжі лишаються: форма з ними може бути ще відкрита.
+     *
+     * @return int кількість видалених фото
+     */
+    public function pruneUnusedEditorImages(): int;
 
     /**
      * Створює зменшені копії й записує розміри для завантажених раніше зображень, яким бракує хоча б однієї копії

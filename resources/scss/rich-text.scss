@@ -1,6 +1,8 @@
 // Текст із редактора Summernote (v-html): новини й блоки інфосторінок. Preflight Tailwind і скидання в App.vue прибирають
 // маркери списків, відступи, рамки таблиць і вигляд посилань — тут вони повертаються, однаково для всіх місць.
+// flow-root: фото з обтіканням не виходить за нижній край тексту на вміст під ним
 .rich-text {
+    display: flow-root;
     line-height: 1.6;
     overflow-wrap: break-word;
     word-break: break-word;
@@ -57,6 +59,28 @@
         border-left: 3px solid $color-gray-300;
     }
 
+    // inline-block, а не block з preflight: вирівнювання абзацу в редакторі діє й на фото
+    img {
+        display: inline-block;
+        max-width: 100%;
+        height: auto;
+        margin: $space-2 0;
+
+        // Після зміни розміру мишею Summernote записує висоту в style: на вузькому екрані фото було б витягнутим
+        &[style*='height'] {
+            height: auto !important;
+        }
+
+        // Фото, вирівняне в редакторі вбік: текст обтікає його з відступом
+        &[style*='float: left'] {
+            margin-right: $space-4;
+        }
+
+        &[style*='float: right'] {
+            margin-left: $space-4;
+        }
+    }
+
     // Summernote вставляє відео з фіксованою шириною 640px: на телефоні воно не має бути ширшим за екран
     iframe {
         display: block;
@@ -81,6 +105,7 @@
         img {
             width: 100%;
             height: 100%;
+            margin: 0;
             object-fit: cover;
         }
 

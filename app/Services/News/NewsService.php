@@ -8,6 +8,8 @@ use App\Data\NewsData;
 use App\Models\News;
 use App\Repositories\NewsRepository;
 use App\Services\BaseService;
+use App\Services\Cache\PublicContentCacheInterface;
+use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\GeneratesSlugFromTitle;
 use App\Services\Concerns\PublishesRecords;
 use App\Services\Concerns\RestoresRecords;
@@ -16,13 +18,14 @@ use App\Services\Image\ImageServiceInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Spatie\LaravelData\Data;
 
 class NewsService extends BaseService implements NewsServiceInterface
 {
-    use GeneratesSlugFromTitle, PublishesRecords, RestoresRecords;
+    use ClearsPublicContentCache, GeneratesSlugFromTitle, PublishesRecords, RestoresRecords;
 
     /** @use SavesWithImages<NewsData> */
     use SavesWithImages;
@@ -35,6 +38,7 @@ class NewsService extends BaseService implements NewsServiceInterface
     public function __construct(
         private readonly NewsRepository $newsRepository,
         private readonly ImageServiceInterface $imageService,
+        private readonly PublicContentCacheInterface $contentCache,
     ) {
         parent::__construct($newsRepository);
     }
@@ -68,13 +72,58 @@ class NewsService extends BaseService implements NewsServiceInterface
 
     public function getPublishedPage(?string $startDate, ?string $endDate, int $perPage = 10): LengthAwarePaginator
     {
-        $hasPeriod = ! empty($startDate) && ! empty($endDate);
+        // Періодів необмежено багато, тож кешується лише список без фільтра
+        if (! empty($startDate) && ! empty($endDate)) {
+            return NewsData::collect($this->newsRepository->paginatePublished(
+                $this->siteDate($startDate)->startOfDay()->utc(),
+                $this->siteDate($endDate)->endOfDay()->utc(),
+                $perPage,
+            ));
+        }
 
-        return NewsData::collect($this->newsRepository->paginatePublished(
-            $hasPeriod ? $this->siteDate($startDate)->startOfDay()->utc() : null,
-            $hasPeriod ? $this->siteDate($endDate)->endOfDay()->utc() : null,
+        return $this->cachedPage($perPage) ?? NewsData::collect($this->newsRepository->paginatePublished(null, null, $perPage));
+    }
+
+    /**
+     * Поточна сторінка списку без фільтра; null — на ній немає новин. Порожні сторінки не кешуються: їхні номери може
+     * вигадати будь-хто.
+     */
+    private function cachedPage(int $perPage): ?LengthAwarePaginator
+    {
+        $page = Paginator::resolveCurrentPage();
+
+        $cached = $this->contentCache->remember("news-list:{$perPage}:{$page}", function () use ($perPage): ?array {
+            $news = $this->newsRepository->paginatePublished(null, null, $perPage);
+
+            return $news->isEmpty() ? null : [
+                'items' => array_map(fn (News $item): array => NewsData::from($item)->toArray(), $news->items()),
+                'total' => $news->total(),
+            ];
+        });
+
+        return $cached === null ? null : NewsData::collect(new Paginator(
+            $this->withCurrentViews($cached['items']),
+            $cached['total'],
             $perPage,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()],
         ));
+    }
+
+    /**
+     * Новини з кешу з поточною кількістю переглядів: її змінює кожен відвідувач, тож вона завжди читається з бази.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function withCurrentViews(array $items): array
+    {
+        $views = $this->newsRepository->viewsCounts(array_column($items, 'id'));
+
+        return array_map(fn (array $item): array => [
+            ...$item,
+            'views_count' => $views[$item['id']] ?? $item['views_count'],
+        ], $items);
     }
 
     /**
@@ -87,7 +136,10 @@ class NewsService extends BaseService implements NewsServiceInterface
 
     public function getPublishedBySlug(string $slug): NewsData
     {
-        return NewsData::from($this->newsRepository->findPublishedBySlugOrFail($slug));
+        $load = fn (): array => NewsData::from($this->newsRepository->findPublishedBySlugOrFail($slug))->toArray();
+        $news = $this->contentCache->rememberBySlug('news', $slug, $load);
+
+        return NewsData::from($this->withCurrentViews([$news])[0]);
     }
 
     public function hasPublishedSlug(string $slug): bool
@@ -119,5 +171,10 @@ class NewsService extends BaseService implements NewsServiceInterface
     protected function slugExists(string $slug, ?int $exceptId): bool
     {
         return $this->newsRepository->slugExists($slug, $exceptId);
+    }
+
+    protected function contentCache(): PublicContentCacheInterface
+    {
+        return $this->contentCache;
     }
 }

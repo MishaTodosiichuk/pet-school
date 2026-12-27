@@ -5,22 +5,13 @@ declare(strict_types=1);
 namespace App\Services\PhotoGallery;
 
 use App\Data\PhotoGalleryData;
+use App\Enums\GalleryKey;
 use App\Models\PhotoGallery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 
 interface PhotoGalleryServiceInterface
 {
-    /**
-     * Ключ галереї головного слайдера сайту.
-     */
-    public const MAIN_SLIDER_KEY = 'main_slider';
-
-    /**
-     * Ключ галереї інформаційних сторінок сайту.
-     */
-    public const PAGE_GALLERY_KEY = 'page_gallery';
-
     /**
      * @return LengthAwarePaginator<int, PhotoGalleryData>
      */
@@ -56,7 +47,7 @@ interface PhotoGalleryServiceInterface
     public function setPublished(PhotoGallery $gallery, bool $publish): void;
 
     /**
-     * Опублікована галерея для сайту за ключем (MAIN_SLIDER_KEY, PAGE_GALLERY_KEY); 404, якщо її немає.
+     * Опублікована галерея для сайту за ключем ({@see GalleryKey}); 404, якщо її немає.
      */
-    public function getPublishedByKey(string $key): PhotoGalleryData;
+    public function getPublishedByKey(GalleryKey $key): PhotoGalleryData;
 }

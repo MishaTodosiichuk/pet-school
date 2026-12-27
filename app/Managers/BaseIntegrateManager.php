@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Managers;
 
-use App\Http\Controllers\Admin\CrudActions;
+use App\Enums\AdminPage;
+use App\Enums\FieldColumn;
+use App\Enums\FieldType;
+use App\Enums\FormAction;
+use App\Enums\TableColumnType;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -22,7 +26,7 @@ abstract class BaseIntegrateManager
     protected function getTableColumns(): array
     {
         return [
-            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => TableColumnType::Id],
             'title' => ['label' => 'Назва', 'class' => ''],
         ];
     }
@@ -47,6 +51,13 @@ abstract class BaseIntegrateManager
         return array_filter($routes);
     }
 
+    /**
+     * Кроки для картки «Як це працює» на сторінці модуля (admin/includes/help.blade.php).
+     *
+     * @return list<string>
+     */
+    abstract public function getHelp(AdminPage $page): array;
+
     abstract public function getFields(?Data $model = null): array;
 
     /**
@@ -61,16 +72,19 @@ abstract class BaseIntegrateManager
      * Поле галереї (admin/includes/form/fields/images.blade.php): уже прив'язані зображення з DTO запису
      * (властивість images — колекція ImageData) і завантаження нових.
      */
-    protected function imagesField(string $label, ?Data $model): array
+    protected function imagesField(string $label, ?Data $model, string $hint): array
     {
         $images = data_get($model, 'images');
 
         $field = [
-            'type' => 'images',
+            'type' => FieldType::Images,
             'label' => $label,
+            'hint' => $hint,
             'name' => 'images[]',
             'multiple' => true,
-            'column' => 'main',
+            'column' => FieldColumn::Main,
+            'maxImageKilobytes' => ImageServiceInterface::MAX_UPLOAD_KILOBYTES,
+            'maxImagePixels' => ImageServiceInterface::MAX_UPLOAD_PIXELS,
             // Файли понад max_file_uploads PHP відкидає мовчки, тож поле не дозволяє вибрати більше
             'maxUploads' => min(ImageServiceInterface::MAX_UPLOADS, (int) ini_get('max_file_uploads')),
             'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
@@ -192,7 +206,7 @@ abstract class BaseIntegrateManager
         ];
     }
 
-    public function getBreadcrumbs(string $action = 'index', ?Data $model = null): array
+    public function getBreadcrumbs(AdminPage $page = AdminPage::Index, ?Data $model = null): array
     {
         $module = $this->getModuleName();
         $moduleTitle = $this->getModuleTitle();
@@ -205,7 +219,7 @@ abstract class BaseIntegrateManager
             ],
         ];
 
-        if ($action === 'index') {
+        if ($page === AdminPage::Index) {
             $breadcrumbs[] = [
                 'title' => $moduleTitle,
                 'link' => '#',
@@ -219,7 +233,7 @@ abstract class BaseIntegrateManager
             ];
         }
 
-        if ($action === 'create') {
+        if ($page === AdminPage::Create) {
             $breadcrumbs[] = [
                 'title' => 'Створення',
                 'link' => '#',
@@ -227,14 +241,14 @@ abstract class BaseIntegrateManager
             ];
         }
 
-        if ($action === 'edit') {
+        if ($page === AdminPage::Edit) {
             $breadcrumbs[] = [
                 'title' => data_get($model, 'title'),
                 'link' => '#',
                 'active' => true,
             ];
         }
-        if ($action === 'show') {
+        if ($page === AdminPage::Show) {
             $breadcrumbs[] = [
                 'title' => data_get($model, 'id'),
                 'link' => '#',
@@ -250,32 +264,35 @@ abstract class BaseIntegrateManager
         $module = $this->getModuleName();
 
         return array_filter([
-            CrudActions::SAVE => [
+            FormAction::Save->value => [
                 'label' => 'Зберегти',
-                'value' => CrudActions::SAVE,
+                'value' => FormAction::Save->value,
             ],
-            CrudActions::SAVE_AND_CLOSE => [
+            FormAction::SaveAndClose->value => [
                 'label' => 'Зберегти та закрити',
-                'value' => CrudActions::SAVE_AND_CLOSE,
+                'value' => FormAction::SaveAndClose->value,
             ],
             // Модуль без створення (наприклад, контакти) не отримує кнопку «Зберегти та створити новий».
-            CrudActions::SAVE_AND_NEW => Route::has("admin.{$module}.create") ? [
+            FormAction::SaveAndNew->value => Route::has("admin.{$module}.create") ? [
                 'label' => 'Зберегти та створити новий',
-                'value' => CrudActions::SAVE_AND_NEW,
+                'value' => FormAction::SaveAndNew->value,
             ] : null,
-            CrudActions::CLOSE => [
+            FormAction::Close->value => [
                 'label' => 'Закрити',
-                'value' => CrudActions::CLOSE,
+                'value' => FormAction::Close->value,
                 'link' => route("admin.{$module}.index"),
             ],
         ]);
     }
 
-    public function getFormConfig(string $method = 'POST', ?Data $model = null): array
+    /**
+     * @param  AdminPage  $page  сторінка форми: створення, редагування чи перегляд
+     */
+    public function getFormConfig(AdminPage $page = AdminPage::Create, ?Data $model = null): array
     {
         $module = $this->getModuleName();
 
-        if ($method === 'POST') {
+        if ($page === AdminPage::Create) {
             $routeName = "admin.{$module}.store";
             $action = Route::has($routeName) ? route($routeName) : null;
         } else {
@@ -285,13 +302,14 @@ abstract class BaseIntegrateManager
 
         return [
             'action' => $action,
-            'method' => $method,
+            'method' => $page === AdminPage::Edit ? 'patch' : 'post',
             'maxRequestBytes' => $this->maxRequestBytes(),
             'maxRequestFiles' => (int) ini_get('max_file_uploads'),
             'maxRequestFields' => (int) ini_get('max_input_vars'),
             'actions' => $this->getFormActions(),
+            'help' => $this->getHelp($page),
             // Список id — законне значення лише для поля зображень
-            'fields' => Arr::map($this->getFields($model), fn (array $field) => $field['type'] === 'images'
+            'fields' => Arr::map($this->getFields($model), fn (array $field) => $field['type'] === FieldType::Images
                 ? $field
                 : [...$field, 'value' => $this->scalarOrNull($field['value'] ?? null)]),
             'dynamicFields' => $this->getDynamicFields($model),
@@ -328,6 +346,7 @@ abstract class BaseIntegrateManager
             ],
             'trashed' => $trashed,
             'canRestore' => isset($routes['restore']),
+            'help' => $this->getHelp(AdminPage::Index),
             'deleteConfirmation' => $this->getDeleteConfirmation(),
         ];
     }

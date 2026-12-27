@@ -61,6 +61,11 @@ const addMissingAlts = (root: HTMLElement, label: string) => {
     })
 }
 
+// Лише фото з розмірами: без них місце під фото з'являється після завантаження, і розгорнутий блок обрізав би вміст
+const lazyLoadImages = (root: HTMLElement) => {
+    root.querySelectorAll('img[width][height]').forEach((image) => image.setAttribute('loading', 'lazy'))
+}
+
 /**
  * Посилання, вставлене голою адресою: текст без https://, а обгортка google.com/url (з'являється після копіювання з
  * Google Документів) замінюється справжньою адресою.
@@ -132,6 +137,7 @@ export const sanitizeHtml = (
 
     fixHeadingLevels(root, headingLevel)
     addMissingAlts(root, label ?? '')
+    lazyLoadImages(root)
     cleanUrlLinks(root)
     replaceVideosWithButtons(root, label ?? '')
 

@@ -62,6 +62,7 @@ return [
         'description' => 'Опис',
         'email' => 'Електронна адреса',
         'head_institution' => 'Керівник установи',
+        'image' => 'Фото',
         'images' => 'Зображення',
         'images.*' => 'Зображення',
         'images_uploads' => 'Нові зображення',

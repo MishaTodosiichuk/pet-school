@@ -4,7 +4,8 @@ namespace Tests\Feature\Admin;
 
 use App\Data\PageBlockData;
 use App\Data\PageData;
-use App\Http\Controllers\Admin\CrudActions;
+use App\Enums\FormAction;
+use App\Managers\IntegrateManagerPage;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -28,6 +29,56 @@ class PageControllerTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->create();
+    }
+
+    public function test_index_shows_which_pages_are_not_visible_on_site(): void
+    {
+        $page = fn (string $title): int => Page::factory()->create(['title' => $title])->id;
+        $hiddenSection = Menu::factory()->create(['publish' => false]);
+        $section = Menu::factory()->create(['publish' => true]);
+
+        $page('Без пункту');
+        Menu::factory()->create(['title' => 'Чернетка', 'publish' => false, 'page_id' => $page('Прихований пункт')]);
+        Menu::factory()->create(['title' => 'У прихованому', 'publish' => true, 'page_id' => $page('Прихований розділ')])->appendToNode($hiddenSection)->save();
+        Menu::factory()->create(['title' => 'Статут', 'publish' => true, 'page_id' => $page('У розділі')])->appendToNode($section)->save();
+        // Один з двох пунктів видно — сторінку на сайті можна відкрити
+        $both = $page('Два пункти');
+        Menu::factory()->create(['title' => 'Старий', 'publish' => false, 'page_id' => $both]);
+        Menu::factory()->create(['title' => 'Новий', 'publish' => true, 'page_id' => $both]);
+
+        // Пункт з опублікованими дочірніми лише розгортає їхній список, а чернетка серед дочірніх цьому не заважає
+        $withChild = Menu::factory()->create(['title' => 'З дочірнім', 'publish' => true, 'page_id' => $page('Пункт з дочірнім')]);
+        Menu::factory()->create(['publish' => true])->appendToNode($withChild)->save();
+        $withDraft = Menu::factory()->create(['title' => 'З чернеткою', 'publish' => true, 'page_id' => $page('Пункт з чернеткою')]);
+        Menu::factory()->create(['publish' => false])->appendToNode($withDraft)->save();
+
+        // Старе меню з трьома рівнями: сайт показує лише два, тож третього не видно, а другий — звичайне посилання
+        $second = Menu::factory()->create(['title' => 'Другий', 'publish' => true, 'page_id' => $page('Другий рівень')]);
+        $second->appendToNode($section->refresh())->save();
+        Menu::factory()->create(['title' => 'Третій', 'publish' => true, 'page_id' => $page('Третій рівень')])->appendToNode($second->refresh())->save();
+
+        $response = $this->actingAs($this->admin)->get(route('admin.page.index'))->assertOk();
+
+        $this->assertEquals([
+            'Без пункту' => [null, false],
+            'Прихований пункт' => ['Чернетка', false],
+            'Прихований розділ' => ['У прихованому', false],
+            'У розділі' => ['Статут', true],
+            'Два пункти' => ['Новий', true],
+            'Пункт з дочірнім' => ['З дочірнім', false],
+            'Пункт з чернеткою' => ['З чернеткою', true],
+            'Другий рівень' => ['Другий', true],
+            'Третій рівень' => ['Третій', false],
+        ], collect($response->viewData('pages')->items())
+            ->mapWithKeys(fn (PageData $page) => [$page->title => [$page->menu_title, $page->in_visible_menu]])->all());
+
+        $this->assertSame(1, substr_count($response->getContent(), '>Немає в меню<'));
+        $this->assertSame(4, substr_count($response->getContent(), '>Приховано в меню<'));
+
+        // Пошук і «Видалені» беруть той самий запит
+        $this->get(route('admin.page.index', ['query' => 'Без']))->assertOk()->assertSee('Немає в меню');
+        $this->get(route('admin.page.index', ['trashed' => 1]))->assertOk();
+        $this->assertArrayNotHasKey('menu_title', app(IntegrateManagerPage::class)->getTableConfig(trashed: true)['columns']);
     }
 
     public function test_index_lists_pages_as_data_objects(): void
@@ -131,7 +182,7 @@ class PageControllerTest extends TestCase
                 ['title' => 'Статут', 'text' => '<p>Текст статуту</p>', 'publish' => true],
                 ['title' => 'Кошторис', 'text' => '<p>Текст кошторису</p>'],
             ],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.page.index'));
@@ -160,7 +211,7 @@ class PageControllerTest extends TestCase
                 ['id' => $kept->id, 'title' => 'Наявний блок, оновлений', 'publish' => true, 'sort_order' => 0],
                 ['title' => 'Новий блок', 'text' => '<p>Оновлений текст</p>', 'publish' => true, 'sort_order' => 1],
             ],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.page.index'));
@@ -180,7 +231,7 @@ class PageControllerTest extends TestCase
         $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
             'title' => 'Сторінка без блоків',
             'loaded_blocks' => (string) $block->id,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasNoErrors();
 
         $this->assertSame(0, $page->blocks()->count());
@@ -190,7 +241,7 @@ class PageControllerTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->post(route('admin.page.store'), [
             'title' => '',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertSessionHasErrors('title');
@@ -356,8 +407,8 @@ class PageControllerTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.page.store'), [
             'title' => 'Документи',
             'blocks' => [['title' => 'Статут', 'text' => '<p>Текст</p><IMG src="data:image/png;base64,iVBORw0KGgo=">']],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
-        ])->assertSessionHasErrors(['blocks.0.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.']);
+            'redirect_after' => FormAction::SaveAndClose->value,
+        ])->assertSessionHasErrors(['blocks.0.text' => 'У тексті блоку є фото, якого немає на сайті. Приберіть його й додайте файлом: кнопкою «Картинка» в редакторі.']);
 
         $this->assertDatabaseCount('pages', 0);
     }
@@ -367,7 +418,7 @@ class PageControllerTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.page.store'), [
             'title' => 'Документи',
             'blocks' => [['title' => 'Статут', 'text' => str_repeat('а', 20001)]],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasErrors(['blocks.0.text' => 'Текст блоку не може бути довшим за 20000 символів.']);
 
         $this->assertDatabaseCount('pages', 0);
@@ -389,7 +440,7 @@ class PageControllerTest extends TestCase
                 ['id' => $withImage->id, 'title' => 'З картинкою', 'text' => str_replace("\n", "\r\n", $imageText), 'publish' => true, 'sort_order' => 0],
                 ['id' => $long->id, 'title' => 'Довгий, нова назва', 'text' => $longText, 'publish' => true, 'sort_order' => 1],
             ],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasNoErrors()->assertRedirect(route('admin.page.index'));
 
         $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
@@ -403,11 +454,11 @@ class PageControllerTest extends TestCase
                 ['id' => $long->id, 'title' => 'Довгий', 'text' => $longText.'а', 'publish' => true, 'sort_order' => 1],
                 ['title' => 'Новий', 'text' => $imageText, 'publish' => true, 'sort_order' => 2],
             ],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasErrors([
-            'blocks.0.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.',
+            'blocks.0.text' => 'У тексті блоку є фото, якого немає на сайті. Приберіть його й додайте файлом: кнопкою «Картинка» в редакторі.',
             'blocks.1.text' => 'Текст блоку не може бути довшим за 20000 символів.',
-            'blocks.2.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.',
+            'blocks.2.text' => 'У тексті блоку є фото, якого немає на сайті. Приберіть його й додайте файлом: кнопкою «Картинка» в редакторі.',
         ]);
 
         $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
@@ -425,7 +476,7 @@ class PageControllerTest extends TestCase
             ]);
 
         $response->assertOk();
-        $response->assertSee('Текст блоку не може містити зображень: лише текст і посилання на відео.');
+        $response->assertSee('У тексті блоку є фото, якого немає на сайті. Приберіть його й додайте файлом: кнопкою «Картинка» в редакторі.');
         $response->assertSee('name="blocks[0][title]"', false);
         $this->assertMatchesRegularExpression(
             '/class="form-control\s+is-invalid\s*"\s+placeholder="[^"]*"\s+value="а{256}"/u',
@@ -536,7 +587,7 @@ class PageControllerTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.page.store'), [
             'title' => 'Документи',
             'blocks' => ['x'],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasErrors(['blocks.0' => 'Поле «Динамічний блок» має бути списком.']);
 
         $this->assertDatabaseCount('pages', 0);

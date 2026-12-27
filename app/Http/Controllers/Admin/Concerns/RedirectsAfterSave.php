@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Concerns;
 
-use App\Http\Controllers\Admin\CrudActions;
+use App\Enums\FormAction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -22,8 +22,8 @@ trait RedirectsAfterSave
         $createRoute = "{$routePrefix}.create";
 
         return match (true) {
-            $action === CrudActions::SAVE => redirect()->route("{$routePrefix}.edit", $id),
-            $action === CrudActions::SAVE_AND_NEW && Route::has($createRoute) => redirect()->route($createRoute),
+            $action === FormAction::Save->value => redirect()->route("{$routePrefix}.edit", $id),
+            $action === FormAction::SaveAndNew->value && Route::has($createRoute) => redirect()->route($createRoute),
             default => redirect()->route("{$routePrefix}.index"),
         };
     }

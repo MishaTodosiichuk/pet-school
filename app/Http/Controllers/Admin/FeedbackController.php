@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AdminPage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchRequest;
 use App\Managers\IntegrateManagerFeedback;
@@ -22,7 +23,7 @@ class FeedbackController extends Controller
      */
     public function index(SearchRequest $request)
     {
-        $breadcrumbs = $this->integrateManagerFeedback->getBreadcrumbs('index');
+        $breadcrumbs = $this->integrateManagerFeedback->getBreadcrumbs(AdminPage::Index);
         $trashed = $request->boolean('trashed');
         $feedbacks = $this->feedbackService->index($request->validated('query'), onlyTrashed: $trashed);
         $tableConfig = $this->integrateManagerFeedback->getTableConfig($trashed);
@@ -33,9 +34,9 @@ class FeedbackController extends Controller
     public function show(Feedback $feedback)
     {
         $feedback = $this->feedbackService->show($feedback);
-        $breadcrumbs = $this->integrateManagerFeedback->getBreadcrumbs('show', $feedback);
+        $breadcrumbs = $this->integrateManagerFeedback->getBreadcrumbs(AdminPage::Show, $feedback);
 
-        $formConfig = $this->integrateManagerFeedback->getFormConfig('get', $feedback);
+        $formConfig = $this->integrateManagerFeedback->getFormConfig(AdminPage::Show, $feedback);
 
         return view('admin.pages.feedback.show', compact('feedback', 'formConfig', 'breadcrumbs'));
     }

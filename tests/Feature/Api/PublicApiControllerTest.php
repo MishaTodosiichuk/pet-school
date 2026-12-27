@@ -11,6 +11,7 @@ use App\Models\News;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PhotoGallery;
+use App\Services\Page\PageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -385,7 +386,7 @@ class PublicApiControllerTest extends TestCase
             ],
         ]);
 
-        $page->delete();
+        app(PageServiceInterface::class)->delete($page);
 
         $this->getJson(route('get-page-info-by-slug', ['slug' => 'dokumenty']))
             ->assertExactJson(['title' => 'Документи', 'page' => null]);

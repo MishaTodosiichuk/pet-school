@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Services\PhotoGallery;
 
 use App\Data\PhotoGalleryData;
+use App\Enums\GalleryKey;
 use App\Repositories\PhotoGalleryRepository;
 use App\Services\BaseService;
+use App\Services\Cache\PublicContentCacheInterface;
+use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\PublishesRecords;
 use App\Services\Concerns\RestoresRecords;
 use App\Services\Concerns\SavesUniqueValue;
@@ -18,7 +21,7 @@ use Spatie\LaravelData\Data;
 
 class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInterface
 {
-    use PublishesRecords, RestoresRecords, SavesUniqueValue;
+    use ClearsPublicContentCache, PublishesRecords, RestoresRecords, SavesUniqueValue;
 
     /** @use SavesWithImages<PhotoGalleryData> */
     use SavesWithImages;
@@ -26,6 +29,7 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
     public function __construct(
         private readonly PhotoGalleryRepository $photoGalleryRepository,
         private readonly ImageServiceInterface $imageService,
+        private readonly PublicContentCacheInterface $contentCache,
     ) {
         parent::__construct($photoGalleryRepository);
     }
@@ -52,9 +56,12 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
         );
     }
 
-    public function getPublishedByKey(string $key): PhotoGalleryData
+    public function getPublishedByKey(GalleryKey $key): PhotoGalleryData
     {
-        return PhotoGalleryData::from($this->photoGalleryRepository->findPublishedByKeyOrFail($key));
+        return PhotoGalleryData::from($this->contentCache->remember(
+            "gallery:{$key->value}",
+            fn (): array => PhotoGalleryData::from($this->photoGalleryRepository->findPublishedByKeyOrFail($key->value))->toArray(),
+        ));
     }
 
     /**
@@ -68,5 +75,10 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
     protected function imageService(): ImageServiceInterface
     {
         return $this->imageService;
+    }
+
+    protected function contentCache(): PublicContentCacheInterface
+    {
+        return $this->contentCache;
     }
 }

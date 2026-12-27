@@ -6,6 +6,7 @@ namespace App\Repositories;
 
 use App\Models\Page;
 use App\Models\PageBlock;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class PageRepository extends BaseRepository
@@ -18,6 +19,14 @@ class PageRepository extends BaseRepository
     protected function searchableColumns(): array
     {
         return ['id', 'title'];
+    }
+
+    protected function listQuery(): Builder
+    {
+        return $this->query()->with([
+            'menus.parent',
+            'menus.children' => fn ($query) => $query->published(),
+        ]);
     }
 
     public function withBlocks(Page $page): Page

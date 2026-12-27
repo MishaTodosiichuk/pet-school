@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Repositories\BaseRepository;
+use App\Services\Concerns\ClearsPublicContentCache;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
@@ -45,12 +46,18 @@ abstract class BaseService
 
     public function create(Data $data): Data
     {
-        return ($this->dataClass())::from($this->repository->create($this->attributes($data)));
+        $created = ($this->dataClass())::from($this->repository->create($this->attributes($data)));
+        $this->contentChanged();
+
+        return $created;
     }
 
     public function update(Model $model, Data $data): Data
     {
-        return ($this->dataClass())::from($this->repository->update($model, $this->attributes($data, $model)));
+        $updated = ($this->dataClass())::from($this->repository->update($model, $this->attributes($data, $model)));
+        $this->contentChanged();
+
+        return $updated;
     }
 
     /**
@@ -65,5 +72,12 @@ abstract class BaseService
     public function delete(Model $model): void
     {
         $this->repository->delete($model);
+        $this->contentChanged();
     }
+
+    /**
+     * Викликається після кожної зміни записів модуля. Модулі, які показує сайт, скидають тут його кеш
+     * ({@see ClearsPublicContentCache}); решті робити нічого.
+     */
+    protected function contentChanged(): void {}
 }

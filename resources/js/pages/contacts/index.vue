@@ -2,11 +2,12 @@
 
 import {ContactBlock} from "@/modules/contact/components";
 import {ContactFormSection} from "@/modules/contact/components";
-import {BaseLine, BaseSection, MapSection} from "@/modules/app/components";
+import {BaseLine, BaseSection, Breadcrumbs, MapSection} from "@/modules/app/components";
 
 </script>
 
 <template>
+    <Breadcrumbs :items="[{title: 'Контакти'}]"/>
     <BaseSection>
         <h1 class="heading-line">Контактна інформація</h1>
 

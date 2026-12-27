@@ -1,6 +1,8 @@
-@if(isset($formConfig['actions']['close']))
+@use('App\Enums\FormAction')
+
+@if(isset($formConfig['actions'][FormAction::Close->value]))
     @php
-        $button = $formConfig['actions']['close'];
+        $button = $formConfig['actions'][FormAction::Close->value];
     @endphp
 
     <a href="{{$button['link']}}" class="btn btn-secondary">

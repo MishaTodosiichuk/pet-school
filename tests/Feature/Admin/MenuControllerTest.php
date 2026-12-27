@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Data\MenuData;
-use App\Http\Controllers\Admin\CrudActions;
+use App\Enums\FormAction;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\User;
@@ -144,7 +144,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => $page->id,
             'publish' => true,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -177,7 +177,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => $parentMenu->id,
             'page_id' => $page->id,
             'publish' => true,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -197,7 +197,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => null,
             'publish' => true,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -224,7 +224,7 @@ class MenuControllerTest extends TestCase
             'parent_id' => null,
             'page_id' => $page->id,
             'publish' => false,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.menus.index'));
@@ -341,7 +341,7 @@ class MenuControllerTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.menus.store'), [
             'title' => 'Документи',
             'slug' => '',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertRedirect(route('admin.menus.index'));
 
         $this->assertDatabaseHas('menus', ['title' => 'Документи', 'slug' => 'dokumenti-2']);
@@ -359,7 +359,7 @@ class MenuControllerTest extends TestCase
                 'title' => 'Корінь',
                 'slug' => $root->slug,
                 'parent_id' => $parentId,
-                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+                'redirect_after' => FormAction::SaveAndClose->value,
             ])->assertSessionHasErrors('parent_id');
         }
 
@@ -380,7 +380,7 @@ class MenuControllerTest extends TestCase
             'title' => 'Новий',
             'parent_id' => $parent->id,
             'page_id' => $page->id,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasErrors(['parent_id', 'page_id']);
 
         $menu = Menu::factory()->create(['title' => 'Поточний']);
@@ -390,7 +390,7 @@ class MenuControllerTest extends TestCase
             'slug' => $menu->slug,
             'parent_id' => $parent->id,
             'page_id' => $page->id,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasErrors(['parent_id', 'page_id']);
 
         $this->assertDatabaseMissing('menus', ['title' => 'Новий']);
@@ -408,14 +408,14 @@ class MenuControllerTest extends TestCase
                 'title' => 'Поточний',
                 'slug' => $menu->slug,
                 'parent_id' => $parentId,
-                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+                'redirect_after' => FormAction::SaveAndClose->value,
             ])->assertSessionHasErrors('parent_id');
         }
 
         $this->actingAs($this->admin)->post(route('admin.menus.store'), [
             'title' => 'Новий',
             'parent_id' => $child->id,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasErrors(['parent_id' => 'Батьком може бути лише пункт меню верхнього рівня.']);
 
         $this->assertNull($menu->fresh()->parent_id);
@@ -443,7 +443,7 @@ class MenuControllerTest extends TestCase
                 'title' => $menu->title,
                 'slug' => $menu->slug,
                 'parent_id' => $menu->parent_id,
-                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+                'redirect_after' => FormAction::SaveAndClose->value,
             ])->assertSessionHasErrors('parent_id');
         }
 
@@ -462,7 +462,7 @@ class MenuControllerTest extends TestCase
             'title' => 'Корінь',
             'slug' => $root->slug,
             'parent_id' => $other->id,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasNoErrors();
 
         $this->assertSame($other->id, $root->fresh()->parent_id);
@@ -520,7 +520,7 @@ class MenuControllerTest extends TestCase
 
         $this->actingAs($this->admin)->post(route('admin.menus.store'), [
             'title' => 'Документи',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasErrors('slug');
 
         $this->assertDatabaseMissing('menus', ['title' => 'Документи']);

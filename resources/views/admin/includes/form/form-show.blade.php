@@ -1,3 +1,5 @@
+@include('admin.includes.help', ['help' => $formConfig['help']])
+
 <div class="row">
     <div class="col-md-12 form-group">
         <div class="card card-outline">

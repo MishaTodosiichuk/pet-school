@@ -9,7 +9,9 @@
            name="{{ $name }}"
            class="form-control @error($errorName ?? $name) is-invalid @enderror"
            placeholder="{{ $field['placeholder'] ?? '' }}"
-           value="{{ $field['value'] ?? '' }}">
+           value="{{ $field['value'] ?? '' }}"
+           @if(!empty($field['hint'])) aria-describedby="{{ $id }}-hint" @endif>
+    @include('admin.includes.form.fields.hint')
     @error($errorName ?? $name)
     <span class="invalid-feedback">{{ $message }}</span>
     @enderror

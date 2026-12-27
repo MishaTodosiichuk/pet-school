@@ -1,12 +1,12 @@
 <script setup lang="ts">
 
 import {useRoute, useRouter} from "vue-router";
-import {onBeforeUnmount, onMounted, ref, watch} from "vue";
+import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue";
 import {useNewsStore} from "@/modules/news/stores/";
 import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
-import {BaseSection, BaseLine, EmptyState, FaIcon} from "@/modules/app/components";
+import {BaseSection, BaseLine, Breadcrumbs, EmptyState, FaIcon} from "@/modules/app/components";
 import {gsap, isReducedMotion, playVideo, sanitizeHtml} from "@/modules/app/composables";
 import {setPageTitle, showNotFound} from "@/modules/app/utils";
 import {imageSrcset} from "@/modules/image/composables";
@@ -44,6 +44,11 @@ watch(singleNews, (news) => {
     if (news) setPageTitle(news.title)
 })
 
+const breadcrumbs = computed(() => [
+    {title: 'Новини', to: '/news'},
+    ...(singleNews.value ? [{title: singleNews.value.title}] : []),
+])
+
 const slug = route.params.slug as string
 const path = route.path
 
@@ -69,6 +74,7 @@ onMounted(async () => {
 </script>
 
 <template>
+    <Breadcrumbs :items="breadcrumbs"/>
     <BaseSection>
         <div v-if="singleNews" class="news-page">
             <h1 class="heading-line">{{ singleNews?.title }}</h1>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Data\NewsData;
+use App\Enums\AdminPage;
 use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\News\StoreRequest;
@@ -30,7 +31,7 @@ class NewsController extends Controller
      */
     public function index(SearchRequest $request)
     {
-        $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs('index');
+        $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs(AdminPage::Index);
         $trashed = $request->boolean('trashed');
         $news = $this->newsService->index($request->validated('query'), onlyTrashed: $trashed);
         $tableConfig = $this->integrateManagerNews->getTableConfig($trashed);
@@ -43,7 +44,7 @@ class NewsController extends Controller
      */
     public function create()
     {
-        $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs('create');
+        $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs(AdminPage::Create);
 
         $formConfig = $this->integrateManagerNews->getFormConfig();
 
@@ -71,9 +72,9 @@ class NewsController extends Controller
     public function edit(News $news)
     {
         $news = $this->newsService->show($news);
-        $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs('edit', $news);
+        $breadcrumbs = $this->integrateManagerNews->getBreadcrumbs(AdminPage::Edit, $news);
 
-        $formConfig = $this->integrateManagerNews->getFormConfig('patch', $news);
+        $formConfig = $this->integrateManagerNews->getFormConfig(AdminPage::Edit, $news);
 
         return view('admin.pages.news.edit', compact('news', 'breadcrumbs', 'formConfig'));
     }

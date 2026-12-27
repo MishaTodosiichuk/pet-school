@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Data\ContactData;
-use App\Http\Controllers\Admin\CrudActions;
+use App\Enums\FormAction;
 use App\Models\Contact;
 use App\Models\User;
 use App\Services\Contact\ContactService;
@@ -34,7 +34,7 @@ class ContactControllerTest extends TestCase
             'email' => 'school@example.com',
             'phone_number' => '+380990000000',
             'head_institution' => 'Директор Тестовий',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ], $overrides);
     }
 
@@ -127,7 +127,7 @@ class ContactControllerTest extends TestCase
         $contact = Contact::factory()->create();
 
         $response = $this->actingAs($this->admin)->patch(route('admin.contact.update', $contact), [
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertSessionHasErrors([

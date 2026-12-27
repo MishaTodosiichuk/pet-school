@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Data\PhotoGalleryData;
+use App\Enums\AdminPage;
 use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PhotoGallery\StoreRequest;
@@ -30,7 +31,7 @@ class PhotoGalleryController extends Controller
      */
     public function index(SearchRequest $request)
     {
-        $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs('index');
+        $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs(AdminPage::Index);
         $trashed = $request->boolean('trashed');
         $gallery = $this->photoGalleryService->index($request->validated('query'), onlyTrashed: $trashed);
         $tableConfig = $this->integrateManagerPhotoGallery->getTableConfig($trashed);
@@ -43,7 +44,7 @@ class PhotoGalleryController extends Controller
      */
     public function create()
     {
-        $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs('create');
+        $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs(AdminPage::Create);
 
         $formConfig = $this->integrateManagerPhotoGallery->getFormConfig();
 
@@ -71,9 +72,9 @@ class PhotoGalleryController extends Controller
     public function edit(PhotoGallery $gallery)
     {
         $gallery = $this->photoGalleryService->show($gallery);
-        $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs('edit', $gallery);
+        $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs(AdminPage::Edit, $gallery);
 
-        $formConfig = $this->integrateManagerPhotoGallery->getFormConfig('patch', $gallery);
+        $formConfig = $this->integrateManagerPhotoGallery->getFormConfig(AdminPage::Edit, $gallery);
 
         return view('admin.pages.gallery.edit', compact('gallery', 'breadcrumbs', 'formConfig'));
     }

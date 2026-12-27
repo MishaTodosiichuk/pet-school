@@ -1,6 +1,7 @@
 export {default as BackToTop} from './BackToTop.vue'
 export {default as BaseLine} from './BaseLine.vue'
 export {default as BaseSection} from './BaseSection.vue'
+export {default as Breadcrumbs} from './Breadcrumbs.vue'
 export {default as Datepicker} from './Datepicker.vue'
 export {default as EmptyState} from './EmptyState.vue'
 export {default as FaIcon} from './FaIcon.vue'

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Managers;
 
+use App\Enums\AdminPage;
+use App\Enums\FieldColumn;
+use App\Enums\FieldType;
+use App\Enums\TableColumnType;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerContacts extends BaseIntegrateManager
@@ -26,7 +30,7 @@ class IntegrateManagerContacts extends BaseIntegrateManager
     protected function getTableColumns(): array
     {
         return [
-            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
+            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => TableColumnType::Id],
             'code_edrpou' => ['label' => 'Код', 'class' => ''],
             'address' => ['label' => 'Адреса', 'class' => ''],
             'schedule' => ['label' => 'Розклад', 'class' => ''],
@@ -34,56 +38,74 @@ class IntegrateManagerContacts extends BaseIntegrateManager
         ];
     }
 
+    public function getHelp(AdminPage $page): array
+    {
+        return match ($page) {
+            AdminPage::Index => [
+                'Контакти закладу показуються на сторінці сайту «Контакти». Натисніть **«Змінити»**, щоб їх оновити.',
+            ],
+            default => [
+                'Заповніть усі поля й збережіть: зміни **одразу з\'являться на сайті**.',
+            ],
+        };
+    }
+
     public function getFields(?Data $model = null): array
     {
         return [
             'code_edrpou' => [
-                'type' => 'string',
+                'type' => FieldType::String,
                 'label' => 'Код ЄДРПОУ',
+                'hint' => 'Код закладу в Єдиному державному реєстрі.',
                 'placeholder' => 'Введіть код',
-                'column' => 'full',
+                'column' => FieldColumn::Full,
                 'value' => old('code_edrpou', data_get($model, 'code_edrpou')),
             ],
             'zip_code' => [
-                'type' => 'string',
+                'type' => FieldType::String,
                 'label' => 'Поштовий індекс',
                 'placeholder' => 'Введіть поштовий індекс',
-                'column' => 'full',
+                'column' => FieldColumn::Full,
                 'value' => old('zip_code', data_get($model, 'zip_code')),
             ],
             'address' => [
-                'type' => 'string',
+                'type' => FieldType::String,
                 'label' => 'Адреса',
+                'hint' => 'Повна адреса: область, район, населений пункт, вулиця.',
                 'placeholder' => 'Введіть адресу',
-                'column' => 'full',
+                'column' => FieldColumn::Full,
                 'value' => old('address', data_get($model, 'address')),
             ],
             'schedule' => [
-                'type' => 'string',
+                'type' => FieldType::String,
                 'label' => 'Графік роботи',
+                'hint' => 'Наприклад: Пн–Пт, 08:00–17:00.',
                 'placeholder' => 'Введіть графік роботи',
-                'column' => 'full',
+                'column' => FieldColumn::Full,
                 'value' => old('schedule', data_get($model, 'schedule')),
             ],
             'email' => [
-                'type' => 'string',
+                'type' => FieldType::String,
                 'label' => 'E-Mail адреса',
+                'hint' => 'Електронна адреса має містити @.',
                 'placeholder' => 'Введіть email',
-                'column' => 'full',
+                'column' => FieldColumn::Full,
                 'value' => old('email', data_get($model, 'email')),
             ],
             'phone_number' => [
-                'type' => 'string',
+                'type' => FieldType::String,
                 'label' => 'Контактний телефон',
+                'hint' => 'Разом із кодом: +380…',
                 'placeholder' => 'Введіть телефон',
-                'column' => 'full',
+                'column' => FieldColumn::Full,
                 'value' => old('phone_number', data_get($model, 'phone_number')),
             ],
             'head_institution' => [
-                'type' => 'string',
+                'type' => FieldType::String,
                 'label' => 'Керівник установи',
+                'hint' => 'Прізвище, ім\'я та по батькові повністю.',
                 'placeholder' => 'Введіть ПІБ',
-                'column' => 'full',
+                'column' => FieldColumn::Full,
                 'value' => old('head_institution', data_get($model, 'head_institution')),
             ],
         ];

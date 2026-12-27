@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\GalleryKey;
 use App\Models\Image;
 use App\Models\PhotoGallery;
 use Illuminate\Database\Seeder;
@@ -23,13 +24,13 @@ class PhotoGallerySeeder extends Seeder
 
         $mainSlider = PhotoGallery::factory()->create([
             'title' => 'Головний слайдер',
-            'key' => 'main_slider',
+            'key' => GalleryKey::MainSlider->value,
             'publish' => true,
         ]);
 
         $pageSlider = PhotoGallery::factory()->create([
             'title' => 'Слайдер на сторінці галерея',
-            'key' => 'page_gallery',
+            'key' => GalleryKey::PageGallery->value,
             'publish' => true,
         ]);
 

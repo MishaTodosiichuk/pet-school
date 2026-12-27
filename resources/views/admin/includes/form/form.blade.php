@@ -1,4 +1,5 @@
 @include('admin.includes.action-notification')
+@include('admin.includes.help', ['help' => $formConfig['help']])
 
 <form action="{{ $formConfig['action'] }}" method="post" enctype="multipart/form-data"
       data-max-bytes="{{ $formConfig['maxRequestBytes'] }}"

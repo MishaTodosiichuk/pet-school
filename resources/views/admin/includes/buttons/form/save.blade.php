@@ -1,6 +1,8 @@
-@if(isset($formConfig['actions']['save']))
+@use('App\Enums\FormAction')
+
+@if(isset($formConfig['actions'][FormAction::Save->value]))
     @php
-        $button = $formConfig['actions']['save'];
+        $button = $formConfig['actions'][FormAction::Save->value];
     @endphp
 
     <button type="submit" name="redirect_after" value="{{$button['value']}}" class="btn btn-primary">

@@ -15,7 +15,10 @@ trait RestoresRecords
     public function restore(Model $model): void
     {
         $this->repository()->restore($model);
+        $this->contentChanged();
     }
 
     abstract protected function repository(): BaseRepository;
+
+    abstract protected function contentChanged(): void;
 }

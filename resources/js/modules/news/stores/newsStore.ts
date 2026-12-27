@@ -1,6 +1,6 @@
 import {defineStore} from 'pinia'
 import {NewsType, ItemShowType} from '@/modules/news/types/news'
-import {LinksType, MetaType} from "@/modules/app/types/pagination";
+import {MetaType} from "@/modules/app/types/pagination";
 import type {LoadErrorType} from "@/modules/app/types";
 
 import {apiNews} from "@/modules/news/api";
@@ -20,7 +20,6 @@ export const useNewsStore = defineStore('news', {
         filters: {
             dates: null as string[] | null
         },
-        links: null as LinksType | null,
         meta: null as MetaType | null,
         isLoading: false,
     }),
@@ -57,7 +56,6 @@ export const useNewsStore = defineStore('news', {
                     ? [...this.news, ...data.data]
                     : data.data
 
-                this.links = data.links
                 this.meta = data.meta
             }
 

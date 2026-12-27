@@ -88,7 +88,6 @@ jobs:
           DB_DATABASE: ${{ secrets.DEV__DB_DATABASE }}
           DB_USERNAME: ${{ secrets.DEV__DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.DEV__DB_PASSWORD }}
-          VITE_APP_NAME: ${{ vars.DEV__APP_NAME }}
           RECAPTCHA_SITE_KEY: ${{ secrets.DEV__RECAPTCHA_SITE_KEY }}
           RECAPTCHA_SECRET_KEY: ${{ secrets.DEV__RECAPTCHA_SECRET_KEY }}
           MAPS_API_KEY: ${{ secrets.DEV__MAPS_API_KEY }}
@@ -96,7 +95,7 @@ jobs:
         run: |
           for NAME in APP_NAME APP_ENV APP_KEY APP_LOCALE APP_URL APP_DEBUG DB_CONNECTION \
             DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD \
-            VITE_APP_NAME RECAPTCHA_SITE_KEY RECAPTCHA_SECRET_KEY MAPS_API_KEY TRUSTED_PROXIES; do
+            RECAPTCHA_SITE_KEY RECAPTCHA_SECRET_KEY MAPS_API_KEY TRUSTED_PROXIES; do
             VALUE=$(printf '%s' "${!NAME}" | sed 's/[\\"$]/\\&/g')
             printf '%s="%s"\n' "$NAME" "$VALUE" >> .env
           done

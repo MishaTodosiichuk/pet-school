@@ -105,8 +105,6 @@ export function useRecaptcha() {
     }
 
     return {
-        executeRecaptcha,
-        loadRecaptcha,
-        removeRecaptcha
+        executeRecaptcha
     }
 }

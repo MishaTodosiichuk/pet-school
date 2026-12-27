@@ -19,6 +19,11 @@ interface PageServiceInterface
     public const BLOCK_FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
 
     /**
+     * Найбільший розмір одного документа блоку, КБ.
+     */
+    public const BLOCK_FILE_MAX_KILOBYTES = 10240;
+
+    /**
      * Фактичні MIME-типи цих документів за вмістом (finfo): pdf, doc/xls (зокрема контейнер CDFV2), docx/xlsx
      * (application/zip — так часто розпізнаються справжні docx/xlsx). HTML, SVG і PHP сюди не входять.
      */

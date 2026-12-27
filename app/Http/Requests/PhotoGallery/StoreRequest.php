@@ -30,7 +30,7 @@ class StoreRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:150', 'min:3'],
             'key' => ['required', 'string', 'max:150', 'min:3', 'unique:photo_galleries,key'],
-            'publish' => ['nullable', 'boolean'],
+            'publish' => ['sometimes', 'boolean'],
 
             ...$this->imageRules(),
         ];

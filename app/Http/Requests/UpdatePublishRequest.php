@@ -25,7 +25,7 @@ class UpdatePublishRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'publish' => ['nullable', 'boolean'],
+            'publish' => ['required', 'boolean'],
         ];
     }
 }

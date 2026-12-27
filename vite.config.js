@@ -22,9 +22,12 @@ export default defineConfig({
             treeshake: {
                 // Модуль .vue лише оголошує компонент, тож невикористаний реекспорт з barrel (index.ts) можна
                 // відкинути разом з його залежностями: інакше сторінка, що бере з barrel один BaseSection, тягнула
-                // Google Maps, Datepicker і Pagination. Стилі SFC (id з ?vue&type=style) під правило не потрапляють
+                // Google Maps, Datepicker і Pagination. Стилі SFC (id з ?vue&type=style) під правило не потрапляють.
+                // Те саме з composables: каркас бере з barrel useRequest і тягнув DOMPurify та ElNotification. Їхній код
+                // рівня модуля (registerPlugin, addHook) потрібен лише разом з експортом, тож не губиться
                 moduleSideEffects: [
                     {test: /\.vue$/, sideEffects: false},
+                    {test: /\/modules\/app\/composables\//, sideEffects: false},
                 ],
             },
         },

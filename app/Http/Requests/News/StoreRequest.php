@@ -36,7 +36,7 @@ class StoreRequest extends FormRequest
             'slug' => $this->slugRules('news'),
             // Заборона зображень і чужих відео — у withValidator(): лише для нового й зміненого опису
             'description' => ['required', 'string', 'max:10000'],
-            'publish' => ['nullable', 'boolean'],
+            'publish' => ['sometimes', 'boolean'],
 
             ...$this->imageRules(),
         ];

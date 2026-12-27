@@ -19,11 +19,9 @@ class UpdateRequest extends StoreRequest
      */
     public function rules(): array
     {
-        $galleryId = $this->route('gallery')->id ?? $this->route('gallery');
-
         return [
             ...parent::rules(),
-            'key' => ['required', 'string', 'max:150', 'min:3', Rule::unique('photo_galleries', 'key')->ignore($galleryId)],
+            'key' => ['required', 'string', 'max:150', 'min:3', Rule::unique('photo_galleries', 'key')->ignore($this->route('gallery'))],
         ];
     }
 }

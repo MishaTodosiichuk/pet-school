@@ -95,6 +95,39 @@ $(document).on('submit', 'form[data-max-bytes]', function (event) {
     }
 });
 
+// Захист від повторної відправки: другий запит, поки форма зберігається (новина з фото — кілька секунд), створив би
+// дубль запису. Обробник має стояти після перевірок вище: скасована ними відправка не рахується.
+// - Кнопку не вимикаємо: вимкнена не передала б redirect_after.
+// - Подвійне клацання ігноруємо, а пізніше повторне запитуємо: якщо завантаження зупинили (Esc), сторінка про це не
+//   дізнається, і форма без запитання лишилася б заблокованою з усім введеним.
+const DOUBLE_CLICK_MS = 2000;
+
+$(document).on('submit', 'form', function (event) {
+    // Пошук у таблиці (GET) нічого не створює
+    if (this.method !== 'post' || event.isDefaultPrevented()) {
+        return;
+    }
+
+    const submittedAt = $(this).data('submittedAt');
+
+    if (submittedAt) {
+        const isDoubleClick = Date.now() - submittedAt < DOUBLE_CLICK_MS;
+
+        if (isDoubleClick || !confirm('Форма ще зберігається. Надіслати її ще раз? Може з\'явитися дубль запису.')) {
+            event.preventDefault();
+
+            return;
+        }
+    }
+
+    $(this).data('submittedAt', Date.now());
+});
+
+// «Назад» може повернути сторінку з пам'яті браузера разом із позначкою про відправку
+window.addEventListener('pageshow', function () {
+    $('form').removeData('submittedAt');
+});
+
 function requestLimitProblem(form) {
     const maxBytes = Number(form.dataset.maxBytes);
     const maxFiles = Number(form.dataset.maxFiles);

@@ -532,4 +532,16 @@ class PageControllerTest extends TestCase
             ->assertSee('data-max-files="'.ini_get('max_file_uploads').'"', false)
             ->assertSee('data-max-fields="'.ini_get('max_input_vars').'"', false);
     }
+
+    public function test_document_field_shows_the_same_formats_and_size_limit_as_validation(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.page.create'))
+            ->assertSee('accept=".pdf,.doc,.docx,.xls,.xlsx"', false)
+            ->assertSee('PDF, Word або Excel, до 10 МБ');
+
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => [['title' => 'Статут', 'file' => UploadedFile::fake()->create('statut.pdf', 10241, 'application/pdf')]],
+        ])->assertSessionHasErrors('blocks.0.file');
+    }
 }

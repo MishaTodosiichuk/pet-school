@@ -735,4 +735,17 @@ class NewsControllerTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.news.create'))
             ->assertSee('data-max-bytes="'.$limit.'"', false);
     }
+
+    public function test_empty_publish_is_rejected_instead_of_server_error(): void
+    {
+        $record = News::factory()->create(['publish' => true]);
+        $admin = $this->actingAs($this->admin);
+
+        $admin->post(route('admin.news.store'), ['title' => 'Новина', 'description' => 'Опис', 'publish' => ''])->assertSessionHasErrors('publish');
+        $admin->post(route('admin.news.publish', $record), ['publish' => ''])->assertSessionHasErrors('publish');
+        $admin->post(route('admin.news.publish', $record))->assertSessionHasErrors('publish');
+
+        $this->assertDatabaseCount('news', 1);
+        $this->assertTrue($record->fresh()->publish);
+    }
 }

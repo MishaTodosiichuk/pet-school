@@ -31,7 +31,7 @@ class StoreRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:150', 'min:3'],
             'slug' => $this->slugRules('menus'),
-            'publish' => ['nullable', 'boolean'],
+            'publish' => ['sometimes', 'boolean'],
             // Сайт показує два рівні меню: батьком може бути лише пункт верхнього рівня. Видалені (у кошику) пункти
             // та сторінки не підходять: прив'язка до них зникла б із сайту
             'parent_id' => ['nullable', 'integer', Rule::exists('menus', 'id')->whereNull('parent_id')->withoutTrashed()],

@@ -42,7 +42,7 @@ class StoreRequest extends FormRequest
             'blocks.*.file' => [
                 'nullable',
                 'file',
-                'max:10240',
+                'max:'.PageServiceInterface::BLOCK_FILE_MAX_KILOBYTES,
                 'extensions:'.implode(',', PageServiceInterface::BLOCK_FILE_EXTENSIONS),
                 'mimetypes:'.implode(',', PageServiceInterface::BLOCK_FILE_MIME_TYPES),
             ],

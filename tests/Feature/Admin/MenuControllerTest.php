@@ -554,4 +554,17 @@ class MenuControllerTest extends TestCase
             ->post(route('admin.menus.store'), ['title' => 'Статут', 'slug' => 'statut/2026'])
             ->assertSessionHasErrors('slug');
     }
+
+    public function test_empty_publish_is_rejected_instead_of_server_error(): void
+    {
+        $record = Menu::factory()->create(['publish' => true]);
+        $admin = $this->actingAs($this->admin);
+
+        $admin->post(route('admin.menus.store'), ['title' => 'Розділ', 'publish' => ''])->assertSessionHasErrors('publish');
+        $admin->post(route('admin.menus.publish', $record), ['publish' => ''])->assertSessionHasErrors('publish');
+        $admin->post(route('admin.menus.publish', $record))->assertSessionHasErrors('publish');
+
+        $this->assertDatabaseCount('menus', 1);
+        $this->assertTrue($record->fresh()->publish);
+    }
 }

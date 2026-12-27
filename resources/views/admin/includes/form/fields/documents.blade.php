@@ -21,7 +21,7 @@
             name="{{ $name }}"
             id="{{ $uniqueId }}"
             class="custom-file-input"
-            accept=".pdf,.doc,.docx,.xls,.xlsx"
+            accept=".{{ implode(',.', $field['extensions']) }}"
         >
 
         <label class="custom-file-label" for="{{ $uniqueId }}">
@@ -29,7 +29,7 @@
         </label>
     </div>
 
-    <small class="text-muted">Дозволені формати: PDF, Word, Excel</small>
+    <small class="text-muted">PDF, Word або Excel, до {{ intdiv($field['maxKilobytes'], 1024) }} МБ</small>
 
     @error($errorName ?? $name)
     <span class="text-danger small">{{ $message }}</span>

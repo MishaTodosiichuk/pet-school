@@ -30,7 +30,7 @@ return [
         'array' => 'Поле «:attribute»: не менше ніж :min.',
         'file' => 'Поле «:attribute»: файл не може бути меншим за :min КБ.',
         'numeric' => 'Поле «:attribute» не може бути меншим за :min.',
-        'string' => 'Поле «:attribute» не може бути коротшим за :min символів.',
+        'string' => 'Поле «:attribute» закоротке. Мінімум символів: :min.',
     ],
     'not_in' => 'Вибране значення поля «:attribute» неприпустиме.',
     'not_regex' => 'Поле «:attribute» має неприпустимий вміст.',

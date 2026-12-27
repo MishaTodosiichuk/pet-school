@@ -229,8 +229,8 @@ class ImageService extends BaseService implements ImageServiceInterface
             'size' => $disk->size($path),
             'width' => $width,
             'height' => $height,
-            'thumb_url' => Storage::disk('public')->url($thumbPath),
-            'thumb_small_url' => Storage::disk('public')->url($thumbSmallPath),
+            'thumb_url' => $disk->url($thumbPath),
+            'thumb_small_url' => $disk->url($thumbSmallPath),
             'thumb_width' => $thumbWidth,
             'thumb_small_width' => $thumbSmallWidth,
         ];
@@ -305,7 +305,7 @@ class ImageService extends BaseService implements ImageServiceInterface
         $disk = Storage::disk('public');
 
         if ($image->width === null || $image->height === null
-            || $image->thumb_url !== Storage::disk('public')->url($thumbPath) || $image->thumb_small_url !== Storage::disk('public')->url($thumbSmallPath)
+            || $image->thumb_url !== $disk->url($thumbPath) || $image->thumb_small_url !== $disk->url($thumbSmallPath)
             || ! $disk->exists($thumbPath) || ! $disk->exists($thumbSmallPath)) {
             return null;
         }

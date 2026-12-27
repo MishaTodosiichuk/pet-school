@@ -622,6 +622,19 @@ class NewsControllerTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-z0-9]{8}$/', News::sole()->slug);
     }
 
+    public function test_news_with_very_short_title_slug_can_be_saved_again(): void
+    {
+        $data = ['title' => '№ 1', 'description' => 'Опис'];
+
+        $this->actingAs($this->admin)->post(route('admin.news.store'), $data)->assertSessionHasNoErrors();
+
+        $news = News::sole();
+        $this->assertMatchesRegularExpression('/^1-[a-z0-9]{8}$/', $news->slug);
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [...$data, 'slug' => $news->slug])
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_search_treats_percent_and_underscore_as_plain_characters(): void
     {
         $exact = News::factory()->create(['title' => 'Знижка 50% на_все']);
@@ -693,6 +706,20 @@ class NewsControllerTest extends TestCase
         $this->assertSame('sviato/2026', $news->fresh()->slug);
     }
 
+    public function test_news_with_legacy_short_slug_can_be_saved_while_slug_is_unchanged(): void
+    {
+        $news = News::factory()->create(['slug' => '1']);
+        $data = ['title' => 'Нова назва', 'description' => 'Опис'];
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [...$data, 'slug' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [...$data, 'slug' => '2'])
+            ->assertSessionHasErrors('slug');
+
+        $this->assertSame('1', $news->fresh()->slug);
+        $this->assertSame('Нова назва', $news->fresh()->title);
+    }
+
     public function test_only_youtube_and_vimeo_videos_can_be_embedded(): void
     {
         $post = fn (string $src) => $this->actingAs($this->admin)->post(route('admin.news.store'), [
@@ -735,6 +762,19 @@ class NewsControllerTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.news.create'))
             ->assertSee('data-max-bytes="'.$limit.'"', false);
+    }
+
+    public function test_empty_image_lists_are_rejected_instead_of_server_error(): void
+    {
+        $record = News::factory()->create();
+        $data = ['title' => 'Новина', 'description' => 'Опис'];
+
+        foreach (['images', 'images_uploads'] as $field) {
+            $this->actingAs($this->admin)->post(route('admin.news.store'), [...$data, $field => ''])->assertSessionHasErrors($field);
+            $this->actingAs($this->admin)->patch(route('admin.news.update', $record), [...$data, $field => ''])->assertSessionHasErrors($field);
+        }
+
+        $this->assertDatabaseCount('news', 1);
     }
 
     public function test_empty_publish_is_rejected_instead_of_server_error(): void

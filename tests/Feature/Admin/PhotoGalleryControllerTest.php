@@ -434,6 +434,19 @@ class PhotoGalleryControllerTest extends TestCase
         $this->assertSame(['Стара'], PhotoGallery::query()->pluck('title')->all());
     }
 
+    public function test_empty_image_lists_are_rejected_instead_of_server_error(): void
+    {
+        $record = PhotoGallery::factory()->create();
+        $data = ['title' => 'Галерея', 'key' => 'new_key'];
+
+        foreach (['images', 'images_uploads'] as $field) {
+            $this->actingAs($this->admin)->post(route('admin.gallery.store'), [...$data, $field => ''])->assertSessionHasErrors($field);
+            $this->actingAs($this->admin)->patch(route('admin.gallery.update', $record), [...$data, $field => ''])->assertSessionHasErrors($field);
+        }
+
+        $this->assertDatabaseCount('photo_galleries', 1);
+    }
+
     public function test_empty_publish_is_rejected_instead_of_server_error(): void
     {
         $record = PhotoGallery::factory()->create(['publish' => true]);

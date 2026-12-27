@@ -427,6 +427,17 @@ class PublicApiControllerTest extends TestCase
         $this->postJson("/api/news/{$news->slug}/views")->assertStatus(429);
     }
 
+    public function test_news_views_do_not_use_up_feedback_limit(): void
+    {
+        $news = $this->createNewsWithRelations();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
+        }
+
+        $this->postJson(route('contact-feedback'), [])->assertStatus(422);
+    }
+
     public function test_get_contact_info_without_contacts_returns_empty_data(): void
     {
         $this->getJson(route('get-contact-info'))

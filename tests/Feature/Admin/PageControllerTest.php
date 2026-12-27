@@ -483,6 +483,17 @@ class PageControllerTest extends TestCase
             ->assertJsonCount(1, 'page.blocks');
     }
 
+    public function test_empty_blocks_value_is_rejected_instead_of_server_error(): void
+    {
+        $page = Page::factory()->create();
+        $data = ['title' => 'Документи', 'blocks' => ''];
+
+        $this->actingAs($this->admin)->post(route('admin.page.store'), $data)->assertSessionHasErrors('blocks');
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), $data)->assertSessionHasErrors('blocks');
+
+        $this->assertDatabaseCount('pages', 1);
+    }
+
     public function test_block_that_is_not_an_array_is_rejected_instead_of_server_error(): void
     {
         $this->actingAs($this->admin)->post(route('admin.page.store'), [

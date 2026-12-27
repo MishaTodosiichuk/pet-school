@@ -14,8 +14,10 @@ Route::get('menu', [MenuController::class, 'getMenu'])->name('get-menu');
 Route::get('news', [NewsController::class, 'index'])->name('get.index.news');
 Route::get('news-show-single/{slug}', [NewsController::class, 'show'])->name('get.show.news');
 
-// Публічні POST обмежено за частотою з однієї IP: група api в Laravel 11+ цього не робить
-Route::post('news/{news:slug}/views', [NewsController::class, 'incrementViews'])->middleware('throttle:60,1');
+// Публічні POST обмежено за частотою з однієї IP: група api в Laravel 11+ цього не робить. Третій параметр throttle —
+// власний лічильник маршруту: без нього перегляди новин вичерпували б ліміт форми зворотного зв'язку
+Route::post('news/{news:slug}/views', [NewsController::class, 'incrementViews'])
+    ->middleware('throttle:60,1,news-views');
 
 Route::get('main-gallery', [PhotoGalleryController::class, 'getMainGallery'])->name('get-main-gallery');
 
@@ -26,7 +28,7 @@ Route::get('get-contact-info', [ContactController::class, 'getContact'])->name('
 Route::get('random-images', [ImageController::class, 'getRandomImage'])->name('get-random-images');
 
 Route::post('contact-feedback', [StoreFeedbackController::class, 'storeFeedback'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,contact-feedback')
     ->name('contact-feedback');
 
 Route::get('page-info-by-slug/{slug}', [PageController::class, 'getPageInfoBySlug'])->name('get-page-info-by-slug');

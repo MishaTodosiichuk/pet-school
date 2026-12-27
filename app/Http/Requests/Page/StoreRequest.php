@@ -30,7 +30,7 @@ class StoreRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:150', 'min:3'],
-            'blocks' => ['nullable', 'array'],
+            'blocks' => ['sometimes', 'array'],
             'blocks.*' => ['array'],
             'blocks.*.title' => ['nullable', 'string', 'max:255'],
             // Обмеження тексту — у withValidator(): лише для нових і змінених блоків

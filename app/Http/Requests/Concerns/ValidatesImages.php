@@ -9,7 +9,7 @@ use App\Services\Image\ImageServiceInterface;
 
 /**
  * Правила зображень запису з галереєю (новини, фотогалереї): вибрані наявні зображення (images) і нові файли
- * (images_uploads).
+ * (images_uploads). Порожнє значення замість списку відхиляється: сервіс приймає лише масив.
  */
 trait ValidatesImages
 {
@@ -19,10 +19,10 @@ trait ValidatesImages
     protected function imageRules(): array
     {
         return [
-            'images' => ['nullable', 'array'],
+            'images' => ['sometimes', 'array'],
             'images.*' => ['integer', 'exists:images,id'],
 
-            'images_uploads' => ['nullable', 'array', 'max:'.ImageServiceInterface::MAX_UPLOADS],
+            'images_uploads' => ['sometimes', 'array', 'max:'.ImageServiceInterface::MAX_UPLOADS],
             'images_uploads.*' => [
                 'image',
                 'mimes:jpg,jpeg,png,webp',

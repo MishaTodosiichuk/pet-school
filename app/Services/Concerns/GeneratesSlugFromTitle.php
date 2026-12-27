@@ -24,6 +24,11 @@ trait GeneratesSlugFromTitle
      */
     private const SLUG_MAX_LENGTH = 100;
 
+    /**
+     * Найменша довжина slug, як у правилах валідації форм.
+     */
+    private const SLUG_MIN_LENGTH = 3;
+
     protected function withSlugFromTitle(array $attributes, ?Model $model = null): array
     {
         if (! empty($attributes['slug'])) {
@@ -32,9 +37,10 @@ trait GeneratesSlugFromTitle
 
         $base = rtrim(Str::substr(Str::slug($attributes['title']), 0, self::SLUG_MAX_LENGTH - 4), '-');
 
-        // Назва без літер і цифр («!!!») дає порожній slug, і запис був би недосяжним на сайті
-        if ($base === '') {
-            $base = Str::lower(Str::random(8));
+        // Назва без літер і цифр («!!!») дає порожній slug, і запис був би недосяжним на сайті, а «№ 1» — закороткий
+        // для форми: такий slug доповнюється випадковим суфіксом
+        if (Str::length($base) < self::SLUG_MIN_LENGTH) {
+            $base = ltrim($base.'-'.Str::lower(Str::random(8)), '-');
         }
 
         $slug = $base;

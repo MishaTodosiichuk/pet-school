@@ -368,6 +368,15 @@ class PageServiceTest extends TestCase
         $this->assertSame([$video, $videoFile], $page->blocks()->pluck('text')->all());
     }
 
+    public function test_blocks_with_equal_sort_order_keep_the_order_they_were_created_in(): void
+    {
+        $page = Page::factory()->create();
+        [$first, $second] = PageBlock::factory()->count(2)->create(['page_id' => $page->id, 'sort_order' => 2])->all();
+
+        $this->assertSame([$first->id, $second->id], $page->blocks()->pluck('id')->all());
+        $this->assertStringContainsString('order by "sort_order" asc, "id" asc', $page->blocks()->toSql());
+    }
+
     public function test_existing_block_can_be_cleared_without_being_deleted(): void
     {
         $page = Page::factory()->create();

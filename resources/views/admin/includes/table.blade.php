@@ -50,78 +50,81 @@
     </div>
 
     <div class="card-body p-0">
-        <table class="table table-head-fixed text-nowrap table-fixed w-100">
-            <thead>
-            <tr>
-                @foreach($columns as $key => $column)
-                    <th class="{{ $column['class'] ?? '' }} {{ in_array($column['type'] ?? null, [TableColumnType::Id, TableColumnType::Switch], true) ? 'table-col-service' : '' }}">
-                        {{ $column['label'] }}
-                    </th>
-                @endforeach
-                @if(isset($routes['edit']))
-                    <th class="text-center table-col-action">Змінити</th>
-                @endif
-                @if(isset($routes['show']))
-                    <th class="text-center table-col-action">Переглянути</th>
-                @endif
-                @if(isset($routes['destroy']))
-                    <th class="text-center table-col-action">Видалити</th>
-                @endif
-                @if(isset($routes['restore']))
-                    <th class="text-center table-col-action">Відновити</th>
-                @endif
-            </tr>
-            </thead>
-            <tbody>
-            @foreach($items as $action)
+        <div class="table-responsive">
+            <table class="table table-head-fixed text-nowrap table-fixed w-100">
+                <thead>
                 <tr>
                     @foreach($columns as $key => $column)
-                        <td class="text-truncate {{ $column['class'] ?? '' }}">
-                            @if(($column['type'] ?? null) === TableColumnType::Switch && $trashed)
-                                {{ data_get($action, 'publish') ? 'Так' : 'Ні' }}
-                            @elseif(($column['type'] ?? null) === TableColumnType::Switch)
-                                @include('admin.includes.buttons.actions.publish')
-                            @elseif(($column['type'] ?? null) === TableColumnType::Id)
-                                {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
-                            @elseif(($column['type'] ?? null) === TableColumnType::Html)
-                                {{ \App\Support\HtmlText::toPlain(data_get($action, $key)) }}
-                            @elseif(($column['type'] ?? null) === TableColumnType::MenuItem)
-                                @if($action->in_visible_menu)
-                                    {{ $action->menu_title }}
-                                @else
-                                    <span class="badge badge-warning">{{ $action->menu_title === null ? 'Немає в меню' : 'Приховано в меню' }}</span>
-                                    {{ $action->menu_title }}
-                                @endif
-                            @else
-                                {{ data_get($action, $key) }}
-                            @endif
-                        </td>
+                        <th class="{{ $column['class'] ?? '' }} {{ in_array($column['type'] ?? null, [TableColumnType::Id, TableColumnType::Switch], true) ? 'table-col-service' : '' }}">
+                            {{ $column['label'] }}
+                        </th>
                     @endforeach
-
                     @if(isset($routes['edit']))
-                        <td class="text-center">
-                            @include('admin.includes.buttons.actions.edit')
-                        </td>
+                        <th class="text-center table-col-action">Змінити</th>
                     @endif
                     @if(isset($routes['show']))
-                        <td class="text-center">
-                            @include('admin.includes.buttons.actions.show')
-                        </td>
+                        <th class="text-center table-col-action">Переглянути</th>
                     @endif
                     @if(isset($routes['destroy']))
-                        <td class="text-center">
-                            @include('admin.includes.buttons.actions.destroy')
-                        </td>
+                        <th class="text-center table-col-action">Видалити</th>
                     @endif
                     @if(isset($routes['restore']))
-                        <td class="text-center">
-                            @include('admin.includes.buttons.actions.restore')
-                        </td>
+                        <th class="text-center table-col-action">Відновити</th>
                     @endif
                 </tr>
-            @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                @foreach($items as $action)
+                    <tr>
+                        @foreach($columns as $key => $column)
+                            @php($type = $column['type'] ?? null)
+                            <td class="text-truncate {{ $column['class'] ?? '' }}">
+                                @if($type === TableColumnType::Switch && $trashed)
+                                    {{ data_get($action, 'publish') ? 'Так' : 'Ні' }}
+                                @elseif($type === TableColumnType::Switch)
+                                    @include('admin.includes.buttons.actions.publish')
+                                @elseif($type === TableColumnType::Id)
+                                    {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
+                                @elseif($type === TableColumnType::Html)
+                                    {{ \App\Support\HtmlText::toPlain(data_get($action, $key)) }}
+                                @elseif($type === TableColumnType::MenuItem)
+                                    @if($action->in_visible_menu)
+                                        {{ $action->menu_title }}
+                                    @else
+                                        <span class="badge badge-warning">{{ $action->menu_title === null ? 'Немає в меню' : 'Приховано в меню' }}</span>
+                                        {{ $action->menu_title }}
+                                    @endif
+                                @else
+                                    {{ data_get($action, $key) }}
+                                @endif
+                            </td>
+                        @endforeach
+
+                        @if(isset($routes['edit']))
+                            <td class="text-center">
+                                @include('admin.includes.buttons.actions.edit')
+                            </td>
+                        @endif
+                        @if(isset($routes['show']))
+                            <td class="text-center">
+                                @include('admin.includes.buttons.actions.show')
+                            </td>
+                        @endif
+                        @if(isset($routes['destroy']))
+                            <td class="text-center">
+                                @include('admin.includes.buttons.actions.destroy')
+                            </td>
+                        @endif
+                        @if(isset($routes['restore']))
+                            <td class="text-center">
+                                @include('admin.includes.buttons.actions.restore')
+                            </td>
+                        @endif
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
 
         @include('admin.includes.pagination')
     </div>

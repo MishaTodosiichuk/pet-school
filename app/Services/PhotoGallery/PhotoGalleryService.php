@@ -8,7 +8,7 @@ use App\Data\PhotoGalleryData;
 use App\Enums\GalleryKey;
 use App\Repositories\PhotoGalleryRepository;
 use App\Services\BaseService;
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\PublishesRecords;
 use App\Services\Concerns\RestoresRecords;
@@ -29,7 +29,7 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
     public function __construct(
         private readonly PhotoGalleryRepository $photoGalleryRepository,
         private readonly ImageServiceInterface $imageService,
-        private readonly PublicContentCache $contentCache,
+        private readonly PublicContentCacheInterface $contentCache,
     ) {
         parent::__construct($photoGalleryRepository);
     }
@@ -77,7 +77,7 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
         return $this->imageService;
     }
 
-    protected function contentCache(): PublicContentCache
+    protected function contentCache(): PublicContentCacheInterface
     {
         return $this->contentCache;
     }

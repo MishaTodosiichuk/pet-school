@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use App\Services\Feedback\FeedbackServiceInterface;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Support\Facades\Artisan;
@@ -40,7 +40,7 @@ Artisan::command('images:prune-unused', function (ImageServiceInterface $imageSe
 
 // Запускається під час кожного деплою й після змін у базі повз адмінку: новий код може читати з кешу інші поля.
 // cache:clear не підходить: скинув би й позначки «новину вже переглянуто»
-Artisan::command('content-cache:flush', function (PublicContentCache $contentCache) {
+Artisan::command('content-cache:flush', function (PublicContentCacheInterface $contentCache) {
     $contentCache->flush();
     $this->info('Кеш вмісту сайту скинуто.');
 })->purpose('Flush cached public site content');

@@ -83,9 +83,9 @@ abstract class BaseIntegrateManager
             'name' => 'images[]',
             'multiple' => true,
             'column' => FieldColumn::Main,
-            // Файли понад max_file_uploads PHP відкидає мовчки, тож поле не дозволяє вибрати більше
             'maxImageKilobytes' => ImageServiceInterface::MAX_UPLOAD_KILOBYTES,
             'maxImagePixels' => ImageServiceInterface::MAX_UPLOAD_PIXELS,
+            // Файли понад max_file_uploads PHP відкидає мовчки, тож поле не дозволяє вибрати більше
             'maxUploads' => min(ImageServiceInterface::MAX_UPLOADS, (int) ini_get('max_file_uploads')),
             'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
             'loadedIds' => $this->loadedIds('loaded_images', $images),

@@ -7,7 +7,7 @@ namespace App\Services\Contact;
 use App\Data\ContactData;
 use App\Repositories\ContactRepository;
 use App\Services\BaseService;
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use App\Services\Concerns\ClearsPublicContentCache;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
@@ -18,7 +18,7 @@ class ContactService extends BaseService implements ContactServiceInterface
 
     public function __construct(
         private readonly ContactRepository $contactRepository,
-        private readonly PublicContentCache $contentCache,
+        private readonly PublicContentCacheInterface $contentCache,
     ) {
         parent::__construct($contactRepository);
     }
@@ -50,7 +50,7 @@ class ContactService extends BaseService implements ContactServiceInterface
         return $contact ? ContactData::from($contact) : null;
     }
 
-    protected function contentCache(): PublicContentCache
+    protected function contentCache(): PublicContentCacheInterface
     {
         return $this->contentCache;
     }

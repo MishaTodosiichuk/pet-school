@@ -12,7 +12,7 @@ use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use App\Repositories\ImageRepository;
 use App\Services\BaseService;
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use App\Services\Concerns\ClearsPublicContentCache;
 use App\Support\HtmlText;
 use Illuminate\Http\UploadedFile;
@@ -68,7 +68,7 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     public function __construct(
         private readonly ImageRepository $imageRepository,
-        private readonly PublicContentCache $contentCache,
+        private readonly PublicContentCacheInterface $contentCache,
     ) {
         parent::__construct($imageRepository);
     }
@@ -78,7 +78,7 @@ class ImageService extends BaseService implements ImageServiceInterface
         return ImageData::class;
     }
 
-    protected function contentCache(): PublicContentCache
+    protected function contentCache(): PublicContentCacheInterface
     {
         return $this->contentCache;
     }
@@ -159,11 +159,12 @@ class ImageService extends BaseService implements ImageServiceInterface
     {
         $prefix = preg_quote($this->editorImagesUrl(), '#');
 
-        return $html === null ? null : preg_replace(
+        return $html === null ? null : (preg_replace(
             '#(<img\b[^>]*?\ssrc\s*=\s*["\']?)https?://[^/"\'\s>]+(?='.$prefix.')#i',
             '$1',
             $html,
-        );
+            // null — вичерпано pcre.backtrack_limit (старе фото base64): текст не має зникнути
+        ) ?? $html);
     }
 
     public function pageImageIds(Page $page): array

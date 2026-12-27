@@ -11,7 +11,7 @@ use App\Models\Menu;
 use App\Models\Page;
 use App\Repositories\PageRepository;
 use App\Services\BaseService;
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\KeepsUnavailableOption;
 use App\Services\Concerns\RestoresRecords;
@@ -41,7 +41,7 @@ class PageService extends BaseService implements PageServiceInterface
     public function __construct(
         private readonly PageRepository $pageRepository,
         private readonly ImageServiceInterface $imageService,
-        private readonly PublicContentCache $contentCache,
+        private readonly PublicContentCacheInterface $contentCache,
     ) {
         parent::__construct($pageRepository);
     }
@@ -51,7 +51,7 @@ class PageService extends BaseService implements PageServiceInterface
         return PageData::class;
     }
 
-    protected function contentCache(): PublicContentCache
+    protected function contentCache(): PublicContentCacheInterface
     {
         return $this->contentCache;
     }

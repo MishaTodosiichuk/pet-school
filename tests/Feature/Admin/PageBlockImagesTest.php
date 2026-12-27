@@ -149,6 +149,20 @@ class PageBlockImagesTest extends TestCase
         $this->assertImageFilesExist($url, true);
     }
 
+    public function test_large_legacy_base64_image_does_not_erase_block_text(): void
+    {
+        // Довше за pcre.backtrack_limit (1 000 000): вираз, який прибирає домен з адрес, на такому тексті не спрацьовує
+        $text = '<p>Статут</p><img src="data:image/jpeg;base64,'.str_repeat('A', 1_100_000).'">';
+        $page = Page::factory()->create();
+        $block = $page->blocks()->create(['title' => 'Блок', 'text' => $text, 'publish' => true, 'sort_order' => 0]);
+
+        $this->updatePage($page, [['id' => $block->id, 'title' => 'Нова назва', 'text' => $text]])->assertSessionHasNoErrors();
+
+        $block->refresh();
+        $this->assertSame('Нова назва', $block->title);
+        $this->assertTrue($block->text === $text, 'Текст блоку змінився');
+    }
+
     public function test_images_from_other_sites_and_missing_ones_are_rejected(): void
     {
         $url = $this->uploadImage();

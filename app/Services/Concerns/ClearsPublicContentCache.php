@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Concerns;
 
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,5 +20,5 @@ trait ClearsPublicContentCache
         DB::afterCommit(fn () => $this->contentCache()->flush());
     }
 
-    abstract protected function contentCache(): PublicContentCache;
+    abstract protected function contentCache(): PublicContentCacheInterface;
 }

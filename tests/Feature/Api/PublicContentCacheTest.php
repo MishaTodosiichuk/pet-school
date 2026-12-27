@@ -11,7 +11,7 @@ use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use App\Models\User;
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use App\Services\News\NewsServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -197,7 +197,7 @@ class PublicContentCacheTest extends TestCase
     public function test_changes_do_not_leave_old_rows_in_cache_table(): void
     {
         config(['cache.default' => 'database']);
-        $cache = app(PublicContentCache::class);
+        $cache = app(PublicContentCacheInterface::class);
         $value = 0;
 
         for ($change = 1; $change <= 3; $change++) {
@@ -216,7 +216,7 @@ class PublicContentCacheTest extends TestCase
     public function test_only_exact_slug_is_cached(): void
     {
         config(['cache.default' => 'database']);
-        $cache = app(PublicContentCache::class);
+        $cache = app(PublicContentCacheInterface::class);
         $cache->flush();
         $loads = 0;
         // MySQL знаходить запис і за іншим регістром слага
@@ -244,7 +244,7 @@ class PublicContentCacheTest extends TestCase
     {
         config(['cache.default' => 'database']);
 
-        app(PublicContentCache::class)->remember('news:'.str_repeat('я', 255), fn (): array => ['x']);
+        app(PublicContentCacheInterface::class)->remember('news:'.str_repeat('я', 255), fn (): array => ['x']);
 
         $this->assertLessThanOrEqual(255, DB::table('cache')->pluck('key')->map(fn (string $key): int => mb_strlen($key))->max());
     }

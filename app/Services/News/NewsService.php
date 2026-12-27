@@ -8,7 +8,7 @@ use App\Data\NewsData;
 use App\Models\News;
 use App\Repositories\NewsRepository;
 use App\Services\BaseService;
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\GeneratesSlugFromTitle;
 use App\Services\Concerns\PublishesRecords;
@@ -38,7 +38,7 @@ class NewsService extends BaseService implements NewsServiceInterface
     public function __construct(
         private readonly NewsRepository $newsRepository,
         private readonly ImageServiceInterface $imageService,
-        private readonly PublicContentCache $contentCache,
+        private readonly PublicContentCacheInterface $contentCache,
     ) {
         parent::__construct($newsRepository);
     }
@@ -173,7 +173,7 @@ class NewsService extends BaseService implements NewsServiceInterface
         return $this->newsRepository->slugExists($slug, $exceptId);
     }
 
-    protected function contentCache(): PublicContentCache
+    protected function contentCache(): PublicContentCacheInterface
     {
         return $this->contentCache;
     }

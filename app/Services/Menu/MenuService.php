@@ -9,7 +9,7 @@ use App\Data\OptionData;
 use App\Models\Menu;
 use App\Repositories\MenuRepository;
 use App\Services\BaseService;
-use App\Services\Cache\PublicContentCache;
+use App\Services\Cache\PublicContentCacheInterface;
 use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\GeneratesSlugFromTitle;
 use App\Services\Concerns\KeepsUnavailableOption;
@@ -25,7 +25,7 @@ class MenuService extends BaseService implements MenuServiceInterface
 
     public function __construct(
         private readonly MenuRepository $menuRepository,
-        private readonly PublicContentCache $contentCache,
+        private readonly PublicContentCacheInterface $contentCache,
     ) {
         parent::__construct($menuRepository);
     }
@@ -105,7 +105,7 @@ class MenuService extends BaseService implements MenuServiceInterface
         return $this->menuRepository->slugExists($slug, $exceptId);
     }
 
-    protected function contentCache(): PublicContentCache
+    protected function contentCache(): PublicContentCacheInterface
     {
         return $this->contentCache;
     }

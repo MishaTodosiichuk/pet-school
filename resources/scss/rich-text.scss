@@ -64,6 +64,11 @@
         height: auto;
         margin: $space-2 0;
 
+        // Після зміни розміру мишею Summernote записує висоту в style: на вузькому екрані фото було б витягнутим
+        &[style*='height'] {
+            height: auto !important;
+        }
+
         // Фото, вирівняне в редакторі вбік: текст обтікає його з відступом
         &[style*='float: left'] {
             margin-right: $space-4;

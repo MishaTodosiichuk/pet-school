@@ -24,7 +24,7 @@ class RenderAllPagesTest extends TestCase
             $this->get($path)
                 ->assertOk()
                 ->assertViewIs('welcome')
-                ->assertSee('<body id="app">', false);
+                ->assertSee('<div id="app"></div>', false);
         }
     }
 
@@ -38,7 +38,7 @@ class RenderAllPagesTest extends TestCase
             $this->get($path)
                 ->assertNotFound()
                 ->assertViewIs('welcome')
-                ->assertSee('<body id="app">', false);
+                ->assertSee('<div id="app"></div>', false);
         }
     }
 
@@ -49,5 +49,13 @@ class RenderAllPagesTest extends TestCase
         $this->get("/news/{$news->slug}")->assertOk()->assertViewIs('welcome');
 
         $this->getJson(route('get.show.news', ['slug' => $news->slug]))->assertOk()->assertJsonPath('data.slug', 'some-news');
+    }
+
+    public function test_unknown_api_address_gets_json_404_instead_of_spa_shell(): void
+    {
+        // Навіть без заголовка Accept: application/json
+        $this->get('/api/no-such-endpoint')
+            ->assertNotFound()
+            ->assertJsonPath('message', 'Not Found.');
     }
 }

@@ -34,11 +34,12 @@ onBeforeUnmount(() => {
         <div
             v-show="isVisible"
             class="back-to-top-wrapper"
-            @click="scrollToTop"
         >
             <button
+                type="button"
                 class="back-to-top-button"
                 aria-label="Повернутися вгору"
+                @click="scrollToTop"
             >
                 <el-icon>
                     <ArrowUp/>
@@ -56,7 +57,7 @@ onBeforeUnmount(() => {
     right: 80px;
     cursor: pointer;
 
-    @media (max-width: 1024px) {
+    @media (max-width: $breakpoint-lg) {
         bottom: 80px;
         right: 8px;
     }

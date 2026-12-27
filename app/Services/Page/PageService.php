@@ -9,6 +9,9 @@ use App\Data\PageData;
 use App\Models\Page;
 use App\Repositories\PageRepository;
 use App\Services\BaseService;
+use App\Services\Concerns\KeepsUnavailableOption;
+use App\Services\Concerns\RestoresRecords;
+use App\Support\HtmlText;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -17,11 +20,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use RuntimeException;
 use Spatie\LaravelData\Data;
-use Throwable;
 
 class PageService extends BaseService implements PageServiceInterface
 {
+    use KeepsUnavailableOption, RestoresRecords;
+
     /**
      * Каталог файлів блоків на диску public.
      */
@@ -53,21 +58,29 @@ class PageService extends BaseService implements PageServiceInterface
         return PageData::from($page);
     }
 
-    public function update(Model $model, Data $data, array $blocks = []): PageData
+    public function update(Model $model, Data $data, array $blocks = [], array $loadedBlockIds = []): PageData
     {
         $page = $this->saveWithBlocks(
             fn (): Page => $this->pageRepository->update($model, $this->attributes($data)),
             $blocks,
+            $loadedBlockIds,
         );
 
         return PageData::from($page);
     }
 
-    public function getOptions(): Collection
+    public function getOptions(?int $currentPageId = null): Collection
     {
-        return $this->pageRepository->all(['id', 'title'])
+        $options = $this->pageRepository->all(['id', 'title'])
             ->map(fn (Page $page) => new OptionData(id: $page->id, display_name: "{$page->id} | {$page->title}"))
             ->toBase();
+
+        return $this->withUnavailableCurrent($options, $currentPageId, 'видалена, оберіть іншу сторінку');
+    }
+
+    public function getBlockTexts(Page $page): array
+    {
+        return $this->pageRepository->blocksOf($page)->pluck('text', 'id')->all();
     }
 
     public function findExistingId(?int $pageId): ?int
@@ -80,51 +93,67 @@ class PageService extends BaseService implements PageServiceInterface
     }
 
     /**
-     * Зберігає сторінку й її блоки разом: або все, або нічого. Нові файли кладуться на диск до транзакції; якщо
-     * вона впала, вони прибираються. Файли прибраних і замінених блоків видаляються лише після успішного
-     * збереження, тож блок у базі ніколи не посилається на вже видалений файл.
+     * Зберігає сторінку й її блоки разом: або все, або нічого. Нові файли прибираються, якщо транзакція відкотилась
+     * (зокрема транзакція викликача), а файли прибраних і замінених блоків видаляються лише після коміту, тож блок у
+     * базі ніколи не посилається на вже видалений файл.
      *
      * @param  Closure(): Page  $savePage
      * @param  list<array<string, mixed>>  $blocks
+     * @param  list<int>  $loadedBlockIds
      */
-    private function saveWithBlocks(Closure $savePage, array $blocks): Page
+    private function saveWithBlocks(Closure $savePage, array $blocks, array $loadedBlockIds = []): Page
     {
-        $storedFiles = [];
+        // Номери від 0: індекс стає sort_order, а ключ із підробленого запиту може бути не числом
+        $blocks = array_values(array_filter($blocks, fn (array $block): bool => ! $this->isBlankNewBlock($block)));
 
-        try {
+        return DB::transaction(function () use ($savePage, $blocks, $loadedBlockIds): Page {
+            $storedFiles = [];
+
+            DB::afterRollBack(function () use (&$storedFiles): void {
+                $this->deleteBlockFiles($storedFiles);
+            });
+
             foreach ($blocks as $index => $block) {
                 if (($block['file'] ?? null) instanceof UploadedFile) {
                     $storedFiles[$index] = $this->storeBlockFile($block['file']);
                 }
             }
 
-            [$page, $obsoleteFiles] = DB::transaction(function () use ($savePage, $blocks, $storedFiles): array {
-                $page = $savePage();
+            $page = $savePage();
+            $obsoleteFiles = $this->syncBlocks($page, $blocks, $storedFiles, $loadedBlockIds);
 
-                return [$page, $this->syncBlocks($page, $blocks, $storedFiles)];
-            });
-        } catch (Throwable $exception) {
-            array_map($this->deleteBlockFile(...), $storedFiles);
+            DB::afterCommit(fn () => $this->deleteBlockFiles($obsoleteFiles));
 
-            throw $exception;
-        }
+            return $page;
+        });
+    }
 
-        array_map($this->deleteBlockFile(...), $obsoleteFiles);
-
-        return $page;
+    /**
+     * Новий блок без назви, тексту й файлу: форма завжди показує хоча б один блок, і незаповнений не зберігається.
+     * Порожній редактор надсилає розмітку на кшталт <p><br></p>, а відео — це <iframe> чи <video> (посилання на файл) без тексту.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function isBlankNewBlock(array $block): bool
+    {
+        return empty($block['id'])
+            && blank($block['title'] ?? null)
+            && HtmlText::toPlain($block['text'] ?? null, '<iframe><video>') === ''
+            && ! (($block['file'] ?? null) instanceof UploadedFile);
     }
 
     /**
      * Синхронізує блоки сторінки з надісланими: блок з id цієї сторінки оновлюється на місці (зберігає created_at
-     * і uuid, тож дата на сайті — це дата створення блоку), блок без id або з чужим id створюється, а блоки, яких
-     * немає серед надісланих, видаляються. Файл наявного блоку береться з бази; новий upload (уже збережений,
-     * $storedFiles за індексом блоку) замінює його.
+     * і uuid, тож дата на сайті — це дата створення блоку), блок без id або з чужим id створюється, а блоки, з
+     * якими форму відкрили ($loadedBlockIds), але яких немає серед надісланих, видаляються. Файл наявного блоку
+     * береться з бази; новий upload (уже збережений, $storedFiles за індексом блоку) замінює його.
      *
      * @param  list<array<string, mixed>>  $blocks
      * @param  array<int, string>  $storedFiles
+     * @param  list<int>  $loadedBlockIds
      * @return list<string> файли, які треба видалити з диска після збереження
      */
-    private function syncBlocks(Page $page, array $blocks, array $storedFiles): array
+    private function syncBlocks(Page $page, array $blocks, array $storedFiles, array $loadedBlockIds): array
     {
         $obsoleteFiles = [];
 
@@ -137,7 +166,7 @@ class PageService extends BaseService implements PageServiceInterface
             ->all();
 
         foreach ($existingBlocks as $id => $existingBlock) {
-            if (! in_array($id, $submittedIds, true)) {
+            if (in_array($id, $loadedBlockIds, true) && ! in_array($id, $submittedIds, true)) {
                 $obsoleteFiles[] = $existingBlock->file;
                 $this->pageRepository->deleteBlock($existingBlock);
             }
@@ -186,13 +215,21 @@ class PageService extends BaseService implements PageServiceInterface
             throw new InvalidArgumentException("Недопустиме розширення документа блоку: {$extension}");
         }
 
-        return $file->storeAs(self::BLOCK_FILES_DIRECTORY, Str::random(40).'.'.$extension, 'public');
+        $path = $file->storeAs(self::BLOCK_FILES_DIRECTORY, Str::random(40).'.'.$extension, 'public');
+
+        // Диск не кидає винятків (throw => false), а блок не має посилатися на файл, якого немає
+        if ($path === false) {
+            throw new RuntimeException('Не вдалося зберегти документ блоку');
+        }
+
+        return $path;
     }
 
-    private function deleteBlockFile(?string $path): void
+    /**
+     * @param  array<int, string>  $paths
+     */
+    private function deleteBlockFiles(array $paths): void
     {
-        if ($path && Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
-        }
+        Storage::disk('public')->delete($paths);
     }
 }

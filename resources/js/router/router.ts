@@ -4,8 +4,16 @@ import {newsRoutes} from "@/modules/news/routes";
 import {galleryRoutes} from "@/modules/gallery/routes";
 import {contactRoutes} from "@/modules/contact/routes";
 import {infoPageRoutes} from "@/modules/infoPage/routes";
+import {setPageTitle} from "@/modules/app/utils";
 import {motionDuration, PAGE_LEAVE_DURATION} from "@/modules/app/composables/useGsap";
 import {scrollToTop} from "@/modules/app/composables/useScrollTo";
+
+declare module 'vue-router' {
+    interface RouteMeta {
+        // Назва сторінки для вкладки браузера; немає — сторінка задає її сама
+        title?: string
+    }
+}
 
 const routes: RouteRecordRaw[] = [
     ...appRoutes,
@@ -39,5 +47,13 @@ const router = createRouter({
         return false;
     }
 });
+
+// Після деплою файлів старої збірки вже немає, і в давно відкритій вкладці чанк сторінки не завантажується: відкриваємо
+// адресу звичайним переходом, з новою збіркою. Перше відкриття не повторюємо, щоб не зациклитись
+router.onError((error, to, from) => {
+    if (from !== START_LOCATION) window.location.assign(to.fullPath);
+});
+
+router.afterEach((to) => setPageTitle(to.meta.title));
 
 export default router;

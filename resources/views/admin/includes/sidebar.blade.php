@@ -16,6 +16,7 @@
                         </a>
                     </li>
                 @endforeach
+                <li class="nav-item">
                     <form class="nav-item logout-form" method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="nav-link logout-button">
@@ -23,6 +24,7 @@
                             <p>Вийти</p>
                         </button>
                     </form>
+                </li>
             </ul>
         </nav>
     </div>

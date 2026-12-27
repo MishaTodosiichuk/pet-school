@@ -6,8 +6,10 @@ import {useNewsStore} from "@/modules/news/stores/";
 import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
-import {BaseSection, BaseLine, FaIcon} from "@/modules/app/components";
+import {BaseSection, BaseLine, EmptyState, FaIcon} from "@/modules/app/components";
 import {gsap, isReducedMotion, sanitizeHtml} from "@/modules/app/composables";
+import {setPageTitle, showNotFound} from "@/modules/app/utils";
+import {imageSrcset} from "@/modules/image/composables";
 
 const route = useRoute()
 const router = useRouter()
@@ -15,7 +17,7 @@ const router = useRouter()
 const newsStore = useNewsStore()
 const {share} = useShare()
 
-const {singleNews} = storeToRefs(newsStore)
+const {singleNews, singleNewsError} = storeToRefs(newsStore)
 
 // Мерехтіння скелетона, поки новина вантажиться; зникає разом зі скелетоном
 const skeletonRef = ref<HTMLElement | null>(null)
@@ -37,19 +39,26 @@ onBeforeUnmount(() => {
     shimmerTween?.kill()
 })
 
+// watch, а не код після запиту: зупиняється разом з компонентом, тож запізніла відповідь не змінить заголовок іншої сторінки
+watch(singleNews, (news) => {
+    if (news) setPageTitle(news.title)
+})
+
 const slug = route.params.slug as string
+const path = route.path
 
 onMounted(async () => {
     await newsStore.getNewsBySlug(slug)
 
+    // Поки новина вантажилась, відкрили іншу сторінку: 404 замінила б уже її, а перегляд зарахувався б іншій новині
+    if (route.path !== path) return
+
     if (!singleNews.value) {
-        // Новини немає (або її зняли з публікації): сторінка 404 замість безкінечного скелетона, адреса лишається
-        await router.replace({
-            name: 'not-found',
-            params: {pathMatch: route.path.substring(1).split('/')},
-            query: route.query,
-            hash: route.hash,
-        })
+        // Новини немає (або її зняли з публікації): сторінка 404. Збій сервера чи мережі — не 404: замість
+        // скелетона сторінка показує повідомлення про помилку завантаження
+        if (singleNewsError.value === 'not-found') {
+            await showNotFound(router, route)
+        }
 
         return
     }
@@ -90,10 +99,15 @@ onMounted(async () => {
 
             <BaseLine />
 
-            <BaseSection>
+            <BaseSection v-if="singleNews.image">
                 <div class="news-page__image">
+                    <!-- WebP-копія замість оригіналу (до 2 МБ): блок не ширший за 600px. Свідомий компроміс ваги й
+                         різкості: широке фото при висоті 450px і object-fit: cover займає понад 600px, і на екрані 2x
+                         копії 1024px трохи бракує (план Task-4, «Відхилення») -->
                     <img
-                        :src="singleNews?.image?.url"
+                        :src="singleNews?.image?.thumbUrl ?? singleNews?.image?.url"
+                        :srcset="imageSrcset(singleNews?.image)"
+                        sizes="(max-width: 600px) 100vw, 600px"
                         :alt="singleNews?.image?.alt ?? undefined"
                         :width="singleNews?.image?.width ?? undefined"
                         :height="singleNews?.image?.height ?? undefined"
@@ -101,21 +115,32 @@ onMounted(async () => {
                 </div>
             </BaseSection>
 
-            <BaseLine />
+            <BaseLine v-if="singleNews.image"/>
 
             <BaseSection>
-                <div class="news-page__description" v-html="sanitizeHtml(singleNews?.description)"></div>
+                <div class="news-page__description rich-text" v-html="sanitizeHtml(singleNews?.description)"></div>
             </BaseSection>
 
-            <BaseLine />
+            <template v-if="singleNews.images.length">
+                <BaseLine />
 
-            <BaseSection>
-                <h2 class="heading-line">Всі фотографії</h2>
-            </BaseSection>
-            <BaseSection>
-                <GridImages :images="singleNews?.images"/>
-            </BaseSection>
+                <BaseSection>
+                    <h2 class="heading-line">Всі фотографії</h2>
+                </BaseSection>
+                <BaseSection>
+                    <GridImages :images="singleNews.images"/>
+                </BaseSection>
+            </template>
         </div>
+
+        <!-- Після збою сторінка має заголовок, а не лише повідомлення. Для 404 — скелетон, поки вантажиться сторінка
+             «не знайдено», а не повідомлення про збій -->
+        <EmptyState
+            v-else-if="singleNewsError === 'failed'"
+            title-tag="h1"
+            title="Не вдалося завантажити новину"
+            text="Спробуйте оновити сторінку"
+        />
 
         <div v-else ref="skeletonRef" class="news-page skeleton">
             <div class="skeleton__title"></div>

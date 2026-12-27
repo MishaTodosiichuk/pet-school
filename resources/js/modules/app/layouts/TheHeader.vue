@@ -25,12 +25,12 @@ onUnmounted(() => mm.revert());
         <div class="container-site">
             <div class="header-content">
                 <img class="header-content__logo" :src="logoSrc" width="107" height="115"
-                     alt="Logo">
+                     alt="Герб села Васловівці">
                 <div class="header-content__text">
                     Васловівський ЗЗСО І-ІІІ ступенів
                 </div>
                 <img class="header-content__other-logo" :src="otherLogoSrc" width="124"
-                     height="124" alt="Other logo">
+                     height="124" alt="Емблема Васловівського ЗЗСО І-ІІІ ступенів">
             </div>
         </div>
     </header>

@@ -5,6 +5,7 @@ import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
 import type {PageBlockType} from '@/modules/infoPage/types'
 import {gsap, motionDuration, MOTION_INOUT_EASE, sanitizeHtml} from '@/modules/app/composables'
+import BlockDocument from './BlockDocument.vue'
 
 const props = defineProps<{
     block: PageBlockType
@@ -62,6 +63,12 @@ watch(
             duration: motionDuration(),
             ease: MOTION_INOUT_EASE,
             overwrite: true,
+            onComplete: () => {
+                // Блок розгорнуло посилання, що отримало фокус: після зміни висоти воно могло опинитися за екраном
+                if (opened && textRef.value?.contains(document.activeElement)) {
+                    document.activeElement?.scrollIntoView({block: 'nearest'})
+                }
+            },
         })
     }
 )
@@ -69,6 +76,22 @@ watch(
 const handleItemClick = () => {
     if (!isExpandable.value) return
     emit('toggle')
+}
+
+// Посилання в тексті блоку (v-html) відкриваються, а не згортають і розгортають картку. Виділення тексту мишею теж
+// завершується кліком: блок лишається відкритим, щоб текст можна було скопіювати
+const handleCardClick = (event: MouseEvent) => {
+    if (event.target instanceof Element && event.target.closest('a')) return
+    if (window.getSelection()?.toString()) return
+
+    handleItemClick()
+}
+
+// Tab доходить і до посилань у схованій частині згорнутого тексту: блок розгортається, щоб їх було видно
+const handleTextFocus = (event: FocusEvent) => {
+    if (props.isOpened || !(event.target instanceof Element) || !event.target.matches(':focus-visible')) return
+
+    handleItemClick()
 }
 
 watch(
@@ -95,7 +118,7 @@ onBeforeUnmount(() => {
             'is-opened': isOpened,
             'is-disabled': !isExpandable
         }"
-        @click="handleItemClick"
+        @click="handleCardClick"
     >
         <div class="page-block-card__header">
             <h3>{{ block.title }}</h3>
@@ -119,22 +142,21 @@ onBeforeUnmount(() => {
             <div
                 v-if="block.text"
                 ref="textRef"
-                class="page-block-card__text"
+                class="page-block-card__text rich-text"
                 :class="{
                     'is-expandable': isExpandable,
                     'is-collapsed': !isOpened && isExpandable
                 }"
                 v-html="sanitizeHtml(block.text)"
+                @focusin="handleTextFocus"
             />
 
-            <div v-if="block.filePath && isOpened" class="pdf-container">
-                <iframe
-                    :src="`${block.filePath}#toolbar=0`"
-                    :title="block.title ?? 'Документ'"
-                    width="100%"
-                    height="500"
-                />
-            </div>
+            <BlockDocument
+                v-if="block.filePath && isOpened"
+                :file-path="block.filePath"
+                :title="block.title"
+                :height="500"
+            />
         </div>
 
         <div v-if="block.published" class="page-block-card__footer">
@@ -157,9 +179,10 @@ onBeforeUnmount(() => {
     &:hover:not(.is-disabled) {
         background-color: $color-gray-100;
 
+        // $color-accent на світлому фоні має контраст 2:1
         h3,
         .accordion-arrow {
-            color: $color-accent;
+            color: $color-accent-on-light;
         }
     }
 
@@ -193,19 +216,8 @@ onBeforeUnmount(() => {
     &__text {
         position: relative;
         font-size: $font-size-md;
-        line-height: 1.6;
         color: $color-gray-700;
         overflow: hidden;
-        overflow-wrap: break-word;
-        word-break: break-word;
-
-        :deep(p) {
-            margin-bottom: $space-2;
-
-            &:last-child {
-                margin-bottom: 0;
-            }
-        }
 
         &.is-collapsed::after {
             content: '';
@@ -230,17 +242,19 @@ onBeforeUnmount(() => {
     }
 }
 
-.page-block-card:hover .page-block-card__text.is-collapsed::after,
-.page-block-card.is-opened .page-block-card__text.is-collapsed::after {
+.page-block-card:hover .page-block-card__text.is-collapsed::after {
     background: linear-gradient(to bottom, transparent, $color-gray-100);
 }
 
-.pdf-container {
-    width: 100%;
-    margin-top: $space-3;
-    border-radius: 8px;
-    overflow: hidden;
-    background: $color-gray-200;
+// Друк: текст блоків повністю, навіть згорнутих. max-height ставить GSAP у style, тому !important
+@media print {
+    .page-block-card__text {
+        max-height: none !important;
+
+        &.is-collapsed::after {
+            display: none;
+        }
+    }
 }
 
 .accordion-arrow {
@@ -256,7 +270,7 @@ onBeforeUnmount(() => {
 
     &.is-rotated {
         transform: rotate(180deg);
-        color: $color-accent;
+        color: $color-accent-on-light;
     }
 }
 </style>

@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import {useContactStore} from "@/modules/contact/stores/contactStore";
 import {storeToRefs} from "pinia";
-import {onMounted} from "vue";
+import {onMounted, ref} from "vue";
+import {EmptyState} from "@/modules/app/components";
 
 const contactStore = useContactStore()
 const {contact} = storeToRefs(contactStore)
 
+const isLoaded = ref(false)
+
 onMounted(async () => {
     await contactStore.getContact()
+    isLoaded.value = true
 })
 </script>
 
 <template>
-    <ul class="contacts-block">
+    <EmptyState
+        v-if="isLoaded && !contact"
+        title="Контакти зараз недоступні"
+        text="Спробуйте оновити сторінку пізніше"
+    />
+    <ul v-else class="contacts-block">
         <li><span>Код ЄДРПОУ:</span> <strong>{{ contact?.code_edrpou }}</strong></li>
         <li><span>Поштовий індекс:</span> <strong>{{ contact?.zip_code }}</strong></li>
         <li><span>Адреса:</span> <strong>{{ contact?.address }}</strong></li>

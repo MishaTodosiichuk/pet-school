@@ -7,12 +7,12 @@ export interface LinksType {
 
 export interface MetaType {
     current_page: number,
-    from: number,
+    from: number | null,
     last_page: number,
     links: MetaLink[],
     path: string,
     per_page: number,
-    to: number,
+    to: number | null,
     total: number,
 }
 

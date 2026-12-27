@@ -22,6 +22,15 @@ abstract class BaseService
     abstract protected function dataClass(): string;
 
     /**
+     * Репозиторій модуля для трейтів сервісів (наприклад, SavesWithImages): властивість не можна оголосити в трейті
+     * абстрактною, а метод — можна.
+     */
+    protected function repository(): BaseRepository
+    {
+        return $this->repository;
+    }
+
+    /**
      * Сторінка списку з DTO замість моделей.
      */
     public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator
@@ -45,14 +54,6 @@ abstract class BaseService
     }
 
     /**
-     * Публікує або знімає з публікації запис модуля з колонкою publish.
-     */
-    public function setPublished(Model $model, bool $publish): void
-    {
-        $this->repository->update($model, ['publish' => $publish]);
-    }
-
-    /**
      * Атрибути для збереження з вхідного DTO; модуль перевизначає, коли має бізнес-правила (наприклад, slug із назви).
      * $model — запис, що оновлюється (null при створенні).
      */
@@ -64,13 +65,5 @@ abstract class BaseService
     public function delete(Model $model): void
     {
         $this->repository->delete($model);
-    }
-
-    /**
-     * Відновлює видалений (soft delete) запис модуля.
-     */
-    public function restore(Model $model): void
-    {
-        $this->repository->restore($model);
     }
 }

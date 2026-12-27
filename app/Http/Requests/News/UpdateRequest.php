@@ -1,20 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\News;
 
+use App\Http\Requests\Concerns\DetectsChangedText;
+use App\Http\Requests\Concerns\ReadsLoadedIds;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
-class UpdateRequest extends FormRequest
+/**
+ * Правила як у створенні; slug унікальний серед інших новин, обмеження опису — лише для зміненого.
+ */
+class UpdateRequest extends StoreRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
+    use DetectsChangedText, ReadsLoadedIds;
 
     /**
      * Get the validation rules that apply to the request.
@@ -23,24 +22,15 @@ class UpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        $newsId = $this->route('news')->id ?? $this->route('news');
-
         return [
-            'title' => ['required', 'string', 'max:150', 'min:3'],
-            'slug' => [
-                'nullable',
-                'string',
-                'max:100',
-                'min:3',
-                Rule::unique('news', 'slug')->ignore($newsId)],
-            'description' => ['required', 'string', 'max:10000'],
-            'publish' => ['nullable', 'boolean'],
-
-            'images' => ['nullable', 'array'],
-            'images.*' => ['integer', 'exists:images,id'],
-
-            'images_uploads' => ['nullable', 'array'],
-            'images_uploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            ...parent::rules(),
+            'slug' => $this->slugRules('news', $this->route('news')),
+            'loaded_images' => $this->loadedIdsRules(),
         ];
+    }
+
+    protected function descriptionChanged(mixed $description): bool
+    {
+        return $this->textChanged($description, $this->route('news')->description);
     }
 }

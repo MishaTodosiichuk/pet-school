@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Http\Resources\NewsResource;
 use App\Models\Contact;
 use App\Models\Feedback;
 use App\Models\Image;
@@ -11,6 +12,7 @@ use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -55,6 +57,23 @@ class PublicApiControllerTest extends TestCase
         ]]]);
     }
 
+    public function test_get_menu_keeps_tree_order_of_items(): void
+    {
+        $first = Menu::factory()->create(['title' => 'Перший', 'slug' => 'pershyi', 'publish' => true]);
+        $second = Menu::factory()->create(['title' => 'Другий', 'slug' => 'druhyi', 'publish' => true]);
+        Menu::factory()->create(['title' => 'А', 'slug' => 'a-item', 'publish' => true, 'parent_id' => $first->id]);
+        $childB = Menu::factory()->create(['title' => 'Б', 'slug' => 'b-item', 'publish' => true, 'parent_id' => $first->id]);
+
+        // Переставляємо пункти в дереві (nestedset): порядок на сайті має йти за деревом, а не за id
+        $second->up();
+        $childB->refresh()->up();
+
+        $data = $this->getJson(route('get-menu'))->assertOk()->json('data');
+
+        $this->assertSame(['Другий', 'Перший'], array_column($data, 'title'));
+        $this->assertSame(['Б', 'А'], array_column($data[1]['children'], 'title'));
+    }
+
     public function test_get_news_returns_published_news(): void
     {
         $this->createNewsWithRelations(['title' => 'Новина 1', 'publish' => true]);
@@ -85,13 +104,29 @@ class PublicApiControllerTest extends TestCase
 
         $filterData = [
             'start-date' => now()->subDays(2)->format('Y-m-d'),
-            'end-date' => now()->format('Y-m-d'),
+            'end-date' => now('Europe/Kyiv')->format('Y-m-d'),
         ];
 
         $responseWithFilter = $this->getJson(route('get.index.news', $filterData));
         $responseWithFilter->assertStatus(200);
         $responseWithFilter->assertJsonFragment(['title' => 'Сьогоднішня новина']);
         $responseWithFilter->assertJsonMissing(['title' => 'Стара новина']);
+    }
+
+    public function test_news_list_returns_plain_text_excerpt_and_single_news_full_html(): void
+    {
+        $html = '<p>Перший&nbsp;абзац &amp; ще</p><p>Другий <strong>абзац</strong></p>'.str_repeat('<p>слово</p>', 200);
+        $news = $this->createNewsWithRelations(['slug' => 'z-opysom', 'description' => $html]);
+
+        $excerpt = $this->getJson(route('get.index.news'))->assertOk()->json('data.0.excerpt');
+
+        $this->assertStringStartsWith('Перший абзац & ще Другий абзац слово', $excerpt);
+        $this->assertStringNotContainsString('<', $excerpt);
+        $this->assertSame(NewsResource::EXCERPT_LENGTH + mb_strlen('...'), mb_strlen($excerpt));
+
+        $this->getJson(route('get.show.news', ['slug' => $news->slug]))
+            ->assertOk()
+            ->assertJsonPath('data.description', $html);
     }
 
     public function test_get_news_show_single_by_slug(): void
@@ -118,6 +153,8 @@ class PublicApiControllerTest extends TestCase
 
         $response = $this->getJson(route('get.show.news', ['slug' => $unpublishedNews->slug]));
         $response->assertStatus(404);
+
+        $this->getJson(route('get.show.news', ['slug' => 'no-such-news']))->assertNotFound();
     }
 
     public function test_repeated_view_from_same_ip_is_counted_again_only_after_a_day(): void
@@ -220,17 +257,17 @@ class PublicApiControllerTest extends TestCase
 
     public function test_get_random_images_returns_ten_distinct_images(): void
     {
-        Image::factory()->count(12)->create();
+        PhotoGallery::factory()->create(['publish' => true])->images()->attach(Image::factory()->count(12)->create());
 
         $response = $this->getJson(route('get-random-images'));
 
         $response->assertOk();
         $response->assertJsonCount(10, 'data');
-        $response->assertJsonStructure(['data' => ['*' => ['url', 'thumbUrl', 'thumbSmallUrl', 'alt', 'width', 'height']]]);
+        $response->assertJsonStructure(['data' => ['*' => ['url', 'thumbUrl', 'thumbSmallUrl', 'thumbWidth', 'thumbSmallWidth', 'alt', 'width', 'height']]]);
         $this->assertCount(10, array_unique(array_column($response->json('data'), 'url')));
     }
 
-    public function test_store_contact_feedback_saves_data_and_validates(): void
+    public function test_store_contact_feedback_saves_data(): void
     {
         Http::fake([
             'www.google.com/recaptcha/*' => Http::response(['success' => true, 'score' => 0.9, 'action' => 'feedback_submit']),
@@ -252,6 +289,15 @@ class PublicApiControllerTest extends TestCase
             'email' => 'test@example.com',
             'name' => 'Test',
         ]);
+    }
+
+    public function test_store_contact_feedback_requires_all_fields_except_phone(): void
+    {
+        $this->postJson(route('contact-feedback'), [])
+            ->assertStatus(422)
+            ->assertOnlyJsonValidationErrors(['name', 'email', 'message', 'captcha']);
+
+        $this->assertDatabaseCount('feedback', 0);
     }
 
     public function test_store_contact_feedback_without_phone_keeps_timestamps(): void
@@ -333,8 +379,8 @@ class PublicApiControllerTest extends TestCase
             'page' => [
                 'title' => 'Статут',
                 'blocks' => [
-                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::url('page-blocks/statut.pdf'), 'published' => $first->created_at->format('d.m.Y H:i')],
-                    ['uuid' => $second->uuid, 'title' => 'Другий', 'text' => $second->text, 'filePath' => null, 'published' => $second->created_at->format('d.m.Y H:i')],
+                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::disk('public')->url('page-blocks/statut.pdf'), 'published' => $first->created_at->timezone('Europe/Kyiv')->format('d.m.Y H:i')],
+                    ['uuid' => $second->uuid, 'title' => 'Другий', 'text' => $second->text, 'filePath' => null, 'published' => $second->created_at->timezone('Europe/Kyiv')->format('d.m.Y H:i')],
                 ],
             ],
         ]);
@@ -379,6 +425,17 @@ class PublicApiControllerTest extends TestCase
         }
 
         $this->postJson("/api/news/{$news->slug}/views")->assertStatus(429);
+    }
+
+    public function test_news_views_do_not_use_up_feedback_limit(): void
+    {
+        $news = $this->createNewsWithRelations();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
+        }
+
+        $this->postJson(route('contact-feedback'), [])->assertStatus(422);
     }
 
     public function test_get_contact_info_without_contacts_returns_empty_data(): void
@@ -449,5 +506,76 @@ class PublicApiControllerTest extends TestCase
         } finally {
             unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
         }
+    }
+
+    public function test_random_images_skip_photos_of_unpublished_and_deleted_records(): void
+    {
+        $published = Image::factory()->create();
+        $hidden = Image::factory()->count(4)->create();
+
+        News::factory()->create(['publish' => true])->images()->attach($published);
+        News::factory()->create(['publish' => false])->images()->attach($hidden[0]);
+        $deleted = News::factory()->create(['publish' => true]);
+        $deleted->images()->attach($hidden[1]);
+        $deleted->delete();
+        PhotoGallery::factory()->create(['publish' => false])->images()->attach($hidden[2]);
+        // $hidden[3] не прив'язане ні до чого
+
+        $this->getJson(route('get-random-images'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.url', $published->url);
+    }
+
+    public function test_news_dates_and_period_filter_use_school_time(): void
+    {
+        // 22:30 UTC 4 травня — це 01:30 5 травня в Києві
+        $this->createNewsWithRelations(['title' => 'Нічна', 'slug' => 'nichna', 'created_at' => '2026-05-04 22:30:00']);
+
+        $this->getJson(route('get.index.news', ['start-date' => '2026-05-05', 'end-date' => '2026-05-05']))
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.published', '05.05.2026 01:30');
+
+        $this->getJson(route('get.index.news', ['start-date' => '2026-05-04', 'end-date' => '2026-05-04']))
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_news_excerpt_does_not_add_spaces_inside_words_and_before_punctuation(): void
+    {
+        $this->createNewsWithRelations(['description' => '<p><b>Завтра</b>, 5 травня, <a href="#">збори</a>.</p><p>П<b>р</b>ивіт<br>усім</p>']);
+
+        $this->getJson(route('get.index.news'))
+            ->assertJsonPath('data.0.excerpt', 'Завтра, 5 травня, збори. Привіт усім');
+    }
+
+    public function test_news_created_at_the_same_time_do_not_repeat_or_disappear_between_pages(): void
+    {
+        $this->freezeTime();
+        $ids = News::factory()->count(12)->create(['publish' => true])->pluck('slug')->reverse()->values()->all();
+
+        $slugs = collect([1, 2])
+            ->flatMap(fn (int $page) => $this->getJson(route('get.index.news', ['page' => $page]))->json('data.*.slug'))
+            ->all();
+
+        $this->assertSame($ids, $slugs);
+    }
+
+    public function test_visitor_ip_is_not_stored_in_cache_and_expired_rows_are_pruned(): void
+    {
+        config(['cache.default' => 'database']);
+        $news = $this->createNewsWithRelations(['slug' => 'private-views', 'views_count' => 0]);
+
+        $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
+
+        $viewRows = fn () => DB::table('cache')->where('key', 'like', '%viewed_news%');
+        $this->assertSame(1, $viewRows()->count());
+        $this->assertStringNotContainsString('127.0.0.1', $viewRows()->value('key'));
+
+        $this->artisan('cache:prune-expired')->assertSuccessful();
+        $this->assertSame(1, $viewRows()->count());
+
+        $this->travel(25)->hours();
+        $this->artisan('cache:prune-expired')->assertSuccessful();
+        $this->assertSame(0, $viewRows()->count());
     }
 }

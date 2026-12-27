@@ -1,6 +1,9 @@
 @include('admin.includes.action-notification')
 
-<form action="{{ $formConfig['action'] }}" method="post" enctype="multipart/form-data">
+<form action="{{ $formConfig['action'] }}" method="post" enctype="multipart/form-data"
+      data-max-bytes="{{ $formConfig['maxRequestBytes'] }}"
+      data-max-files="{{ $formConfig['maxRequestFiles'] }}"
+      data-max-fields="{{ $formConfig['maxRequestFields'] }}">
     @csrf
 
     @if($formConfig['method'] === 'patch')
@@ -8,17 +11,6 @@
     @endif
 
     <div class="row">
-        @php
-            $fullFields = collect($formConfig['fields'] ?? [])
-                ->filter(fn($f) => ($f['column'] ?? 'full') === 'full');
-
-            $mainFields = collect($formConfig['fields'] ?? [])
-                ->filter(fn($f) => ($f['column'] ?? 'main') === 'main');
-
-            $sideFields = collect($formConfig['fields'] ?? [])
-                ->filter(fn($f) => ($f['column'] ?? 'side') === 'side');
-        @endphp
-
         <div class="col-md-12 form-group">
             <div class="card card-outline">
                 <div class="card-body">
@@ -27,17 +19,7 @@
             </div>
         </div>
 
-        @include('admin.includes.form.sections.full', [
-            'fullFields' => $fullFields,
-        ])
-
-        @include('admin.includes.form.sections.main', [
-            'mainFields' => $mainFields,
-        ])
-
-        @include('admin.includes.form.sections.side', [
-            'sideFields' => $sideFields,
-        ])
+        @include('admin.includes.form.sections.columns', ['fields' => $formConfig['fields'] ?? []])
 
         @if(!empty($formConfig['dynamicFields']))
             <section class="col-12">
@@ -49,40 +31,22 @@
                             type="button"
                             class="btn btn-sm btn-success d-flex align-items-center justify-content-center btn-square-sm"
                             id="add-page-block"
+                            aria-label="Додати блок"
                         >
                             <i class="fas fa-plus"></i>
                         </button>
                     </div>
 
                     <div class="card-body">
-                        @php
-                            $dynamicName = $formConfig['dynamicName'] ?? 'blocks';
-                            $dynamicRelation = $formConfig['dynamicRelation'] ?? null;
-
-                            $oldDynamicItems = old($dynamicName);
-
-                            if (!empty($oldDynamicItems)) {
-                                $dynamicItems = collect($oldDynamicItems);
-                            } elseif ($dynamicRelation && isset($model)) {
-                                // DTO запису: колекція блоків уже впорядкована за sort_order
-                                $dynamicItems = collect(data_get($model, $dynamicRelation));
-                            } else {
-                                $dynamicItems = collect();
-                            }
-
-                            if ($dynamicItems->isEmpty()) {
-                                $dynamicItems = collect([null]);
-                            }
-                        @endphp
-
+                        <input type="hidden" name="loaded_{{ $formConfig['dynamicName'] }}" value="{{ $formConfig['dynamicLoadedIds'] }}">
 
                         <div id="page-blocks-wrapper" class="row">
-                            @foreach($dynamicItems as $index => $block)
+                            @foreach($formConfig['dynamicItems'] as $index => $block)
                                 @include('admin.includes.form.page-block-item', [
                                     'index' => $index,
-                                    'prefix' => "{$dynamicName}[$index]",
-                                    'oldPrefix' => "{$dynamicName}.$index",
-                                    'block' => $block,
+                                    'prefix' => "{$formConfig['dynamicName']}[{$index}]",
+                                    'id' => $block['id'],
+                                    'fields' => $block['fields'],
                                 ])
                             @endforeach
                         </div>
@@ -90,9 +54,9 @@
                         <template id="page-block-template">
                             @include('admin.includes.form.page-block-item', [
                                 'index' => '__INDEX__',
-                                'prefix' => $dynamicName . '[__INDEX__]',
-                                'oldPrefix' => $dynamicName . '.__INDEX__',
-                                'block' => null,
+                                'prefix' => $formConfig['dynamicName'] . '[__INDEX__]',
+                                'id' => null,
+                                'fields' => $formConfig['dynamicFields'],
                             ])
                         </template>
                     </div>

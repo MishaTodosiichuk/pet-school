@@ -22,7 +22,8 @@ class MenuFactory extends Factory
 
         return [
             'title' => $title,
-            'slug' => Str::slug($title),
+            // Суфікс тримає slug унікальним (unique-індекс), навіть якщо faker повторить заголовок
+            'slug' => Str::slug($title).'-'.$this->faker->unique()->numberBetween(1, 999999),
             'parent_id' => null,
         ];
     }

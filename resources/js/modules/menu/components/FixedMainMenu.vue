@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
     &__right {
         width: fit-content;
 
-        @media (max-width: 510px) {
+        @media (max-width: $breakpoint-xs) {
             max-width: 80vw;
             overflow-x: auto;
         }

@@ -27,7 +27,7 @@ import SocialNetworks from "@/modules/app/components/SocialNetworks.vue";
     min-height: 100vh;
     padding-bottom: $space-10;
 
-    @media (min-width: 1025px) {
+    @media (min-width: $breakpoint-lg + 1) {
         display: block;
     }
 

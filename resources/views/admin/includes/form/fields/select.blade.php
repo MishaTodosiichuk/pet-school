@@ -1,6 +1,6 @@
 @php
     $id = $name . '_' . Str::random(4);
-    $currentValue = old($name, $field['value'] ?? '');
+    $currentValue = $field['value'] ?? '';
     $isMultiple = !empty($field['multiple']) || str_ends_with($name, '[]');
 @endphp
 
@@ -11,7 +11,7 @@
     <select
         name="{{ $name }}"
         id="{{ $id }}"
-        class="form-control select2-init w-100 @error($name) is-invalid @enderror"
+        class="form-control select2-init w-100 @error($errorName ?? $name) is-invalid @enderror"
         {{ $isMultiple ? 'multiple' : '' }}
     >
         @if(!$isMultiple)
@@ -34,7 +34,7 @@
         @endforeach
     </select>
 
-    @error($name)
+    @error($errorName ?? $name)
     <span class="invalid-feedback">{{ $message }}</span>
     @enderror
 </div>

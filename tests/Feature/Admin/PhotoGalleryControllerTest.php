@@ -7,11 +7,13 @@ use App\Http\Controllers\Admin\CrudActions;
 use App\Models\Image;
 use App\Models\PhotoGallery;
 use App\Models\User;
+use App\Services\Image\ImageServiceInterface;
 use App\Services\PhotoGallery\PhotoGalleryService;
 use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class PhotoGalleryControllerTest extends TestCase
@@ -224,6 +226,7 @@ class PhotoGalleryControllerTest extends TestCase
         $response = $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery->id), [
             'title' => 'Updated Gallery',
             'key' => $gallery->key,
+            'loaded_images' => "{$image1->id},{$image2->id}",
             'images' => [$image2->id],
             'images_uploads' => [$newFile],
             'redirect_after' => CrudActions::SAVE_AND_CLOSE,
@@ -280,6 +283,30 @@ class PhotoGalleryControllerTest extends TestCase
         $foundByKey = PhotoGallery::byKey('second_key')->first();
         $this->assertNotNull($foundByKey);
         $this->assertEquals($draft->id, $foundByKey->id);
+    }
+
+    public function test_gallery_is_not_changed_when_its_images_fail_to_process(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['title' => 'Old Gallery']);
+
+        $this->mock(ImageServiceInterface::class)
+            ->shouldReceive('syncImages')
+            ->andThrow(new RuntimeException('GD failed'));
+
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery->id), [
+                'title' => 'New Gallery',
+                'key' => $gallery->key,
+                'redirect_after' => 'save',
+            ]);
+            $this->fail('Очікувався виняток обробки зображення');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('GD failed', $exception->getMessage());
+        }
+
+        $this->assertSame('Old Gallery', $gallery->fresh()->title);
     }
 
     public function test_gallery_store_validation_fails_without_required_fields(): void
@@ -348,5 +375,127 @@ class PhotoGalleryControllerTest extends TestCase
         $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery), [
             'title' => 'Слайдер', 'key' => 'page_gallery', 'redirect_after' => CrudActions::SAVE,
         ])->assertSessionHasErrors('key');
+    }
+
+    public function test_deleted_gallery_with_reserved_key_can_be_restored(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['key' => 'main_slider']);
+
+        $this->actingAs($this->admin)->delete(route('admin.gallery.destroy', $gallery));
+
+        $trashed = $this->actingAs($this->admin)->get(route('admin.gallery.index', ['trashed' => 1]));
+        $this->assertSame([$gallery->id], collect($trashed->viewData('gallery')->items())->pluck('id')->all());
+        $trashed->assertSee(route('admin.gallery.restore', $gallery->id), false);
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.restore', $gallery))
+            ->assertRedirect(route('admin.gallery.index'));
+
+        $this->assertNotSoftDeleted($gallery);
+    }
+
+    public function test_guest_cannot_restore_gallery(): void
+    {
+        $gallery = PhotoGallery::factory()->create();
+        $gallery->delete();
+
+        $this->patch(route('admin.gallery.restore', $gallery))->assertRedirect(route('login'));
+
+        $this->assertSoftDeleted($gallery);
+    }
+
+    public function test_publish_can_be_updated(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['publish' => false]);
+
+        $this->actingAs($this->admin)->post(route('admin.gallery.publish', $gallery), ['publish' => true])->assertNoContent();
+
+        $this->assertTrue($gallery->fresh()->publish);
+    }
+
+    public function test_key_taken_by_concurrent_save_gives_form_error_instead_of_server_error(): void
+    {
+        // Інший запит займає ключ між перевіркою й записом
+        PhotoGallery::saving(function (PhotoGallery $gallery): void {
+            if ($gallery->title === 'Слайдер') {
+                PhotoGallery::factory()->create(['title' => 'Суперник', 'key' => $gallery->key]);
+            }
+        });
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.gallery.store'), ['title' => 'Слайдер', 'key' => 'main_slider'])
+            ->assertSessionHasErrors(['key' => 'Цей ключ щойно зайняла інша галерея. Вкажіть інший ключ.']);
+
+        $gallery = PhotoGallery::factory()->create(['title' => 'Стара', 'key' => 'old_key']);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.gallery.update', $gallery), ['title' => 'Слайдер', 'key' => 'page_gallery'])
+            ->assertSessionHasErrors('key');
+
+        $this->assertSame(['Стара'], PhotoGallery::query()->pluck('title')->all());
+    }
+
+    public function test_empty_image_lists_are_rejected_instead_of_server_error(): void
+    {
+        $record = PhotoGallery::factory()->create();
+        $data = ['title' => 'Галерея', 'key' => 'new_key'];
+
+        foreach (['images', 'images_uploads'] as $field) {
+            $this->actingAs($this->admin)->post(route('admin.gallery.store'), [...$data, $field => ''])->assertSessionHasErrors($field);
+            $this->actingAs($this->admin)->patch(route('admin.gallery.update', $record), [...$data, $field => ''])->assertSessionHasErrors($field);
+        }
+
+        $this->assertDatabaseCount('photo_galleries', 1);
+    }
+
+    public function test_empty_publish_is_rejected_instead_of_server_error(): void
+    {
+        $record = PhotoGallery::factory()->create(['publish' => true]);
+        $admin = $this->actingAs($this->admin);
+
+        $admin->post(route('admin.gallery.store'), ['title' => 'Галерея', 'key' => 'new_key', 'publish' => ''])->assertSessionHasErrors('publish');
+        $admin->post(route('admin.gallery.publish', $record), ['publish' => ''])->assertSessionHasErrors('publish');
+        $admin->post(route('admin.gallery.publish', $record))->assertSessionHasErrors('publish');
+
+        $this->assertDatabaseCount('photo_galleries', 1);
+        $this->assertTrue($record->fresh()->publish);
+    }
+
+    public function test_outdated_form_keeps_photo_added_after_it_was_opened_at_the_end(): void
+    {
+        $gallery = PhotoGallery::factory()->create();
+        [$a, $b, $added] = Image::factory()->count(3)->create()->all();
+        $gallery->images()->attach([$a->id, $b->id, $added->id]);
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery), [
+            'title' => $gallery->title,
+            'key' => $gallery->key,
+            'loaded_images' => "{$a->id},{$b->id}",
+            'images' => [$b->id, $a->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame([$b->id, $a->id, $added->id], $gallery->fresh()->images->pluck('id')->all());
+    }
+
+    public function test_renamed_gallery_gets_new_description_of_its_photos(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['title' => 'Стара назва']);
+        $image = Image::factory()->create(['alt' => 'Стара назва']);
+        $gallery->images()->attach($image->id);
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery), [
+            'title' => 'Нова назва', 'key' => $gallery->key, 'images' => [$image->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Нова назва', $image->fresh()->alt);
+    }
+
+    public function test_array_instead_of_key_gives_form_error_instead_of_server_error(): void
+    {
+        $this->actingAs($this->admin)
+            ->from(route('admin.gallery.create'))
+            ->followingRedirects()
+            ->post(route('admin.gallery.store'), ['title' => 'Галерея', 'key' => ['x']])
+            ->assertOk()
+            ->assertViewHas('errors', fn ($errors) => $errors->has('key'));
     }
 }

@@ -6,6 +6,7 @@ namespace App\Repositories;
 
 use App\Models\Menu;
 use App\Repositories\Concerns\ChecksSlugUniqueness;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class MenuRepository extends BaseRepository
@@ -23,7 +24,15 @@ class MenuRepository extends BaseRepository
     }
 
     /**
-     * Опубліковані пункти верхнього рівня з опублікованими дочірніми.
+     * Список меню в адмінці — деревом (nestedset): дочірні пункти одразу під батьківським.
+     */
+    protected function applyListOrder(Builder $query): void
+    {
+        $query->defaultOrder();
+    }
+
+    /**
+     * Опубліковані пункти верхнього рівня з опублікованими дочірніми, у порядку дерева (nestedset), як в адмінці.
      *
      * @return Collection<int, Menu>
      */
@@ -32,7 +41,8 @@ class MenuRepository extends BaseRepository
         return $this->query()
             ->published()
             ->whereNull('parent_id')
-            ->with(['children' => fn ($query) => $query->published()])
+            ->with(['children' => fn ($query) => $query->published()->defaultOrder()])
+            ->defaultOrder()
             ->get();
     }
 
@@ -55,24 +65,32 @@ class MenuRepository extends BaseRepository
     }
 
     /**
-     * Пункти меню, крім переданого й усіх його нащадків (null — усі пункти).
+     * Пункти верхнього рівня, крім переданого (null — усі), у порядку дерева.
      *
      * @return Collection<int, Menu>
      */
-    public function allExceptSubtree(?int $id): Collection
+    public function rootsExcept(?int $id): Collection
     {
         return $this->query()
-            ->when($id !== null, fn ($query) => $query->whereDescendantOrSelf($id, 'and', true))
-            ->get(['id', 'title', 'parent_id']);
+            ->whereNull('parent_id')
+            ->when($id !== null, fn ($query) => $query->whereKeyNot($id))
+            ->defaultOrder()
+            ->get(['id', 'title']);
     }
 
     /**
-     * Id пункту меню та всіх його нащадків.
-     *
-     * @return list<int>
+     * Лише не видалені дочірні: рівень видаленого перевіряється під час його відновлення ({@see isRoot()}).
      */
-    public function subtreeIds(int $id): array
+    public function hasChildren(int $id): bool
     {
-        return $this->query()->whereDescendantOrSelf($id)->pluck('id')->all();
+        return $this->query()->where('parent_id', $id)->exists();
+    }
+
+    /**
+     * Чи є невидалений пункт верхнього рівня з таким id.
+     */
+    public function isRoot(int $id): bool
+    {
+        return $this->query()->whereKey($id)->whereNull('parent_id')->exists();
     }
 }

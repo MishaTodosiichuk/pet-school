@@ -9,6 +9,9 @@ use App\Models\News;
 use App\Repositories\NewsRepository;
 use App\Services\BaseService;
 use App\Services\Concerns\GeneratesSlugFromTitle;
+use App\Services\Concerns\PublishesRecords;
+use App\Services\Concerns\RestoresRecords;
+use App\Services\Concerns\SavesWithImages;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +22,10 @@ use Spatie\LaravelData\Data;
 
 class NewsService extends BaseService implements NewsServiceInterface
 {
-    use GeneratesSlugFromTitle;
+    use GeneratesSlugFromTitle, PublishesRecords, RestoresRecords;
+
+    /** @use SavesWithImages<NewsData> */
+    use SavesWithImages;
 
     /**
      * Скільки годин повторний перегляд з того самого IP не зараховується.
@@ -50,20 +56,14 @@ class NewsService extends BaseService implements NewsServiceInterface
 
     public function create(Data $data, array $keptImageIds = [], array $uploads = []): NewsData
     {
-        $news = $this->newsRepository->create($this->attributes($data));
-
-        $this->imageService->syncImages($news, $keptImageIds, $uploads);
-
-        return NewsData::from($news);
+        return $this->savingUniqueSlug(fn (): NewsData => $this->createWithImages($data, $keptImageIds, $uploads));
     }
 
-    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): NewsData
+    public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = [], array $loadedImageIds = []): NewsData
     {
-        $news = $this->newsRepository->update($model, $this->attributes($data, $model));
-
-        $this->imageService->syncImages($news, $keptImageIds, $uploads);
-
-        return NewsData::from($news);
+        return $this->savingUniqueSlug(
+            fn (): NewsData => $this->updateWithImages($model, $data, $keptImageIds, $uploads, $loadedImageIds),
+        );
     }
 
     public function getPublishedPage(?string $startDate, ?string $endDate, int $perPage = 10): LengthAwarePaginator
@@ -71,10 +71,18 @@ class NewsService extends BaseService implements NewsServiceInterface
         $hasPeriod = ! empty($startDate) && ! empty($endDate);
 
         return NewsData::collect($this->newsRepository->paginatePublished(
-            $hasPeriod ? Carbon::parse($startDate)->startOfDay() : null,
-            $hasPeriod ? Carbon::parse($endDate)->endOfDay() : null,
+            $hasPeriod ? $this->siteDate($startDate)->startOfDay()->utc() : null,
+            $hasPeriod ? $this->siteDate($endDate)->endOfDay()->utc() : null,
             $perPage,
         ));
+    }
+
+    /**
+     * Дата з фільтра — за часом школи: межі доби рахуються в ньому, а в базі час зберігається в UTC.
+     */
+    private function siteDate(string $date): Carbon
+    {
+        return Carbon::parse($date, config('app.display_timezone'));
     }
 
     public function getPublishedBySlug(string $slug): NewsData
@@ -93,12 +101,23 @@ class NewsService extends BaseService implements NewsServiceInterface
             throw (new ModelNotFoundException)->setModel(News::class, [$news->id]);
         }
 
-        $key = "viewed_news_{$news->id}_{$ip}";
+        // IP — персональні дані: у кеш потрапляє лише його HMAC (звичайний хеш IPv4 легко підібрати)
+        $key = "viewed_news_{$news->id}_".hash_hmac('sha256', $ip, (string) config('app.key'));
 
         // add() кладе ключ, лише якщо його ще немає, і робить це атомарно: два одночасні запити з однієї IP
         // не зарахують два перегляди
         if (Cache::add($key, true, now()->addHours(self::VIEW_COOLDOWN_HOURS))) {
             $this->newsRepository->incrementViews($news);
         }
+    }
+
+    protected function imageService(): ImageServiceInterface
+    {
+        return $this->imageService;
+    }
+
+    protected function slugExists(string $slug, ?int $exceptId): bool
+    {
+        return $this->newsRepository->slugExists($slug, $exceptId);
     }
 }

@@ -5,16 +5,23 @@ declare(strict_types=1);
 namespace App\Services\Image;
 
 use App\Data\ImageData;
+use App\Models\Image;
 use App\Models\News;
 use App\Models\PhotoGallery;
 use App\Repositories\ImageRepository;
 use App\Services\BaseService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Exceptions\ImageDecoderException;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
+use RuntimeException;
+use Throwable;
 
 class ImageService extends BaseService implements ImageServiceInterface
 {
@@ -31,6 +38,16 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     private const THUMB_QUALITY = 78;
 
+    /**
+     * Якість оригіналу, який перезаписується без метаданих.
+     */
+    private const ORIGINAL_QUALITY = 90;
+
+    /**
+     * Ознаки метаданих (EXIF, XMP, IPTC) у вмісті JPEG, PNG і WebP: серед них бувають координати зйомки.
+     */
+    private const METADATA_MARKERS = ["Exif\0\0", 'eXIf', 'EXIF', 'Raw profile type', 'x:xmpmeta', 'XML:com.adobe.xmp', 'Photoshop 3.0'];
+
     public function __construct(private readonly ImageRepository $imageRepository)
     {
         parent::__construct($imageRepository);
@@ -43,64 +60,144 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     public function getRandomImages(int $limit = 10): Collection
     {
-        return ImageData::collect($this->imageRepository->random($limit), Collection::class);
+        return ImageData::collect($this->imageRepository->randomPublished($limit), Collection::class);
     }
 
-    public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads): void
+    public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads, array $loadedImageIds = []): void
     {
+        $keptImageIds = array_map(intval(...), $keptImageIds);
         $previousIds = $this->imageRepository->idsOfOwner($owner);
-        $uploadedIds = [];
+        // Додані після відкриття форми: у ній їх не було, тож прибрати їх адмін не міг
+        $addedMeanwhile = array_diff($previousIds, $loadedImageIds, $keptImageIds);
 
         // Тека за uuid власника: публічний URL зображення не розкриває його id.
         $directory = "uploads/{$owner->getTable()}/{$owner->uuid}";
 
-        foreach ($uploads as $file) {
-            // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем x.html
-            // інакше ліг би як .html і відкривався б на домені сайту.
-            $filename = Str::uuid().'.'.$file->extension();
+        // Власна транзакція (у транзакції викликача — savepoint): записи зображень відкочуються разом з файлами,
+        // навіть якщо викликач транзакцію не відкрив
+        DB::transaction(function () use ($owner, $keptImageIds, $uploads, $previousIds, $addedMeanwhile, $directory): void {
+            $storedPaths = [];
+            $uploadedIds = [];
 
-            Storage::disk('public')->putFileAs($directory, $file, $filename);
+            // Файли не мають лишитися на диску без запису: прибираються і після збою тут, і коли згодом відкочується
+            // транзакція викликача
+            DB::afterRollBack(function () use (&$storedPaths): void {
+                Storage::disk('public')->delete($storedPaths);
+            });
 
-            $uploadedIds[] = $this->imageRepository->create([
-                'url' => Storage::url("{$directory}/{$filename}"),
-                'alt' => $owner->title ?? $filename,
-                'disk' => 'public',
-                'size' => $file->getSize(),
-                'mime_type' => $file->getMimeType(),
-                ...$this->storeThumb("{$directory}/{$filename}"),
-            ])->id;
-        }
+            foreach ($uploads as $file) {
+                $this->restartTimeLimit();
 
-        $imageIds = array_map(intval(...), array_merge($keptImageIds, $uploadedIds));
+                // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
+                // x.html інакше ліг би як .html і відкривався б на домені сайту.
+                $path = "{$directory}/".Str::uuid().'.'.$file->extension();
 
-        $this->imageRepository->syncToOwner($owner, $imageIds);
+                // Шляхи реєструються до запису: файл, записаний перед збоєм, теж буде прибрано
+                array_push($storedPaths, $path, ...$this->thumbPaths($path));
 
-        $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+                Storage::disk('public')->putFileAs($directory, $file, basename($path));
+
+                // Правила image і mimes перевіряють лише тип: анімований WebP чи обрізаний PNG GD не розпаковує
+                try {
+                    $thumb = $this->storeThumb($path);
+                } catch (ImageDecoderException) {
+                    throw ValidationException::withMessages([
+                        'images_uploads' => "Фото «{$file->getClientOriginalName()}» пошкоджене або анімоване. Збережіть його як звичайний JPG чи PNG.",
+                    ]);
+                }
+
+                $uploadedIds[] = $this->imageRepository->create([
+                    'url' => Storage::disk('public')->url($path),
+                    'alt' => $owner->title ?? basename($path),
+                    'disk' => 'public',
+                    'mime_type' => $file->getMimeType(),
+                    ...$thumb,
+                ])->id;
+            }
+
+            $imageIds = array_merge($keptImageIds, $addedMeanwhile, $uploadedIds);
+
+            $this->imageRepository->syncToOwner($owner, $imageIds);
+
+            $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+        });
     }
 
-    public function optimizeStoredImages(): int
+    public function updateAltAfterRename(News|PhotoGallery $owner, string $previousTitle): void
+    {
+        if ($owner->title !== $previousTitle) {
+            $this->imageRepository->replaceAltOfOwner($owner, $previousTitle, $owner->title);
+        }
+    }
+
+    public function optimizeStoredImages(bool $retryFailed = false): int
     {
         $optimized = 0;
 
-        foreach ($this->imageRepository->uploadedWithoutThumbs() as $image) {
+        foreach ($this->imageRepository->uploadedWithoutThumbs($retryFailed) as $image) {
             $path = $this->publicDiskPath($image->url);
 
             if ($path === null || ! Storage::disk('public')->exists($path)) {
                 continue;
             }
 
-            $this->imageRepository->update($image, $this->storeThumb($path));
-            $optimized++;
+            // Пошкоджений оригінал чи збій GD не зупиняє обробку решти: помилка йде в лог, зображення лишається без
+            // копій (сайт показує його без srcset) і позначається, щоб наступні запуски його пропускали
+            try {
+                $attributes = $this->existingThumbWidths($image, $path) ?? $this->storeThumb($path);
+                $this->imageRepository->update($image, [...$attributes, 'thumbs_failed_at' => null]);
+                $optimized++;
+            } catch (Throwable $exception) {
+                report($exception);
+                $this->imageRepository->update($image, ['thumbs_failed_at' => now()]);
+            }
         }
 
         return $optimized;
     }
 
+    public function stripStoredMetadata(): int
+    {
+        $stripped = 0;
+
+        foreach ($this->imageRepository->uploaded() as $image) {
+            $path = $this->publicDiskPath($image->url);
+
+            if ($path === null || ! Storage::disk('public')->exists($path) || ! $this->hasMetadata($path)) {
+                continue;
+            }
+
+            try {
+                $this->imageRepository->update($image, $this->storeThumb($path));
+                $stripped++;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $stripped;
+    }
+
     /**
-     * Створює поряд з оригіналом зменшені WebP-копії ({ім'я}-thumb.webp і {ім'я}-thumb-small.webp) і повертає
-     * атрибути для запису зображення: розміри оригіналу (з урахуванням EXIF-орієнтації) і URL копій.
+     * Дає кожному фото повний ліміт часу PHP: два десятки великих фото разом могли б його вичерпати, а фатальна зупинка
+     * не виконує afterRollBack, і файли лишилися б без записів. У консолі ліміту немає (0), його не вмикаємо.
+     */
+    private function restartTimeLimit(): void
+    {
+        $limit = (int) ini_get('max_execution_time');
+
+        // Хостинг може вимкнути функцію (disable_functions): тоді діє звичайний ліміт на весь запит
+        if ($limit > 0 && function_exists('set_time_limit')) {
+            set_time_limit($limit);
+        }
+    }
+
+    /**
+     * Прибирає з оригіналу метадані (сайт віддає сам файл, а в них бувають координати зйомки), створює поряд з ним
+     * зменшені WebP-копії ({ім'я}-thumb.webp і {ім'я}-thumb-small.webp) і повертає атрибути для запису зображення: вагу
+     * й розміри оригіналу (з урахуванням EXIF-орієнтації), URL і фактичні ширини копій (для srcset на сайті).
      *
-     * @return array{width: int, height: int, thumb_url: string, thumb_small_url: string}
+     * @return array{size: int, width: int, height: int, thumb_url: string, thumb_small_url: string, thumb_width: int, thumb_small_width: int}
      */
     private function storeThumb(string $path): array
     {
@@ -110,31 +207,129 @@ class ImageService extends BaseService implements ImageServiceInterface
         $width = $image->width();
         $height = $image->height();
 
-        $basePath = preg_replace('/\.[^.\/]+$/', '', $path);
-        $thumbPath = $basePath.'-thumb.webp';
-        $thumbSmallPath = $basePath.'-thumb-small.webp';
+        [$thumbPath, $thumbSmallPath] = $this->thumbPaths($path);
+
+        // До перезапису оригіналу: у новому файлі профілю вже не було б
+        $colorProfile = ColorProfile::extract((string) $disk->get($path));
+
+        if ($this->hasMetadata($path)) {
+            $this->replaceOriginal($path, $image, $colorProfile);
+        }
 
         // scaleDown змінює зображення на місці, тож мала копія робиться з уже зменшеної, а не з оригіналу
-        $disk->put(
-            $thumbPath,
-            $image->scaleDown(self::THUMB_MAX_SIDE, self::THUMB_MAX_SIDE)
-                ->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)
-                ->toString()
-        );
+        $image->scaleDown(self::THUMB_MAX_SIDE, self::THUMB_MAX_SIDE);
+        $thumbWidth = $image->width();
+        $this->writeFile($thumbPath, $this->encode($image, Format::WEBP, self::THUMB_QUALITY, $colorProfile));
 
-        $disk->put(
-            $thumbSmallPath,
-            $image->scaleDown(width: self::THUMB_SMALL_MAX_WIDTH)
-                ->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)
-                ->toString()
-        );
+        $image->scaleDown(width: self::THUMB_SMALL_MAX_WIDTH);
+        $thumbSmallWidth = $image->width();
+        $this->writeFile($thumbSmallPath, $this->encode($image, Format::WEBP, self::THUMB_QUALITY, $colorProfile));
 
         return [
+            'size' => $disk->size($path),
             'width' => $width,
             'height' => $height,
-            'thumb_url' => Storage::url($thumbPath),
-            'thumb_small_url' => Storage::url($thumbSmallPath),
+            'thumb_url' => $disk->url($thumbPath),
+            'thumb_small_url' => $disk->url($thumbSmallPath),
+            'thumb_width' => $thumbWidth,
+            'thumb_small_width' => $thumbSmallWidth,
         ];
+    }
+
+    private function hasMetadata(string $path): bool
+    {
+        return Str::contains((string) Storage::disk('public')->get($path), self::METADATA_MARKERS);
+    }
+
+    /**
+     * Перезаписує оригінал уже розпакованим зображенням: GD не переносить метаданих, а поворот за EXIF застосовано під
+     * час декодування. Спершу пишеться тимчасовий файл, тож збій запису не зіпсує єдиний оригінал.
+     */
+    private function replaceOriginal(string $path, ImageInterface $image, ?string $colorProfile): void
+    {
+        // Поворот фото з телефона лежить у метаданих. Без exif він лишився б незастосованим, а після перезапису —
+        // втраченим назавжди. Composer перевіряє розширення лише в консолі, а сайт може мати інші налаштування PHP
+        if (! function_exists('exif_read_data')) {
+            throw new RuntimeException('Потрібне розширення PHP exif: без нього фото з телефона втратять поворот');
+        }
+
+        $disk = Storage::disk('public');
+        $temporaryPath = "{$path}.tmp";
+        $format = Format::create(pathinfo($path, PATHINFO_EXTENSION));
+
+        try {
+            $this->writeFile($temporaryPath, $this->encode($image, $format, self::ORIGINAL_QUALITY, $colorProfile));
+
+            if (! $disk->move($temporaryPath, $path)) {
+                throw new RuntimeException("Не вдалося замінити файл {$path}");
+            }
+        } catch (Throwable $exception) {
+            $disk->delete($temporaryPath);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Вміст файлу в заданому форматі з колірним профілем оригіналу, якщо він був.
+     */
+    private function encode(ImageInterface $image, Format $format, int $quality, ?string $colorProfile): string
+    {
+        // PNG стискається без втрат і якості не має
+        $options = $format === Format::PNG ? [] : ['quality' => $quality];
+        $contents = $image->encodeUsingFormat($format, ...$options)->toString();
+
+        return $colorProfile === null ? $contents : ColorProfile::embed($contents, $colorProfile);
+    }
+
+    /**
+     * Диск не кидає винятків (throw => false), а запис зображення не має посилатися на файл, якого немає.
+     */
+    private function writeFile(string $path, string $contents): void
+    {
+        if (! Storage::disk('public')->put($path, $contents)) {
+            throw new RuntimeException("Не вдалося записати файл {$path}");
+        }
+    }
+
+    /**
+     * Ширини копій, які вже лежать на диску, а в записі бракує лише їх (зображення оброблено до того, як ширини почали
+     * зберігатися): читаються із заголовка файлу без декодування й нового кодування. null — копій чи розмірів
+     * оригіналу немає, тож потрібна повна обробка.
+     *
+     * @return array{thumb_width: int, thumb_small_width: int}|null
+     */
+    private function existingThumbWidths(Image $image, string $path): ?array
+    {
+        [$thumbPath, $thumbSmallPath] = $this->thumbPaths($path);
+        $disk = Storage::disk('public');
+
+        if ($image->width === null || $image->height === null
+            || $image->thumb_url !== $disk->url($thumbPath) || $image->thumb_small_url !== $disk->url($thumbSmallPath)
+            || ! $disk->exists($thumbPath) || ! $disk->exists($thumbSmallPath)) {
+            return null;
+        }
+
+        $thumbSize = @getimagesize($disk->path($thumbPath));
+        $thumbSmallSize = @getimagesize($disk->path($thumbSmallPath));
+
+        if ($thumbSize === false || $thumbSmallSize === false) {
+            return null;
+        }
+
+        return ['thumb_width' => $thumbSize[0], 'thumb_small_width' => $thumbSmallSize[0]];
+    }
+
+    /**
+     * Шляхи копій поряд з оригіналом: {ім'я}-thumb.webp і {ім'я}-thumb-small.webp.
+     *
+     * @return array{string, string}
+     */
+    private function thumbPaths(string $path): array
+    {
+        $basePath = preg_replace('/\.[^.\/]+$/', '', $path);
+
+        return [$basePath.'-thumb.webp', $basePath.'-thumb-small.webp'];
     }
 
     /**
@@ -147,7 +342,8 @@ class ImageService extends BaseService implements ImageServiceInterface
 
     /**
      * Відв'язані зображення, які більше ніде не використовуються, видаляються з бази й диска: бібліотеки зображень
-     * в адмінці немає, тож інакше вони лишалися б на диску й серед випадкових зображень на сайті.
+     * в адмінці немає, тож інакше вони лишалися б на диску й серед випадкових зображень на сайті. Файли видаляються
+     * лише після коміту транзакції викликача: якщо збереження відкотиться, запис повернеться разом із файлом.
      *
      * @param  list<int>  $detachedIds
      */
@@ -168,7 +364,7 @@ class ImageService extends BaseService implements ImageServiceInterface
                     $this->publicDiskPath($image->thumb_small_url),
                 ]);
 
-                Storage::disk('public')->delete($paths);
+                DB::afterCommit(fn () => Storage::disk('public')->delete($paths));
             }
         }
     }

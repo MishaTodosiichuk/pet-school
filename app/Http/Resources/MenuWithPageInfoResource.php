@@ -1,13 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use App\Data\MenuData;
 use App\Data\PageBlockData;
 use App\Data\PageData;
+use App\Http\Resources\Concerns\FormatsPublishedDate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class MenuWithPageInfoResource extends JsonResource
 {
+    use FormatsPublishedDate;
+
     public function toArray(Request $request): array
     {
         return [
@@ -25,8 +29,8 @@ class MenuWithPageInfoResource extends JsonResource
                     'uuid' => $block->uuid,
                     'title' => $block->title,
                     'text' => $block->text,
-                    'filePath' => $block->file ? Storage::url($block->file) : null,
-                    'published' => $block->created_at instanceof Carbon ? $block->created_at->format('d.m.Y H:i') : null,
+                    'filePath' => $block->file ? Storage::disk('public')->url($block->file) : null,
+                    'published' => $this->publishedDate($block->created_at),
                 ])->all(),
             ] : null,
         ];

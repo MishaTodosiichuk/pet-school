@@ -20,7 +20,8 @@ const route = useRoute()
 const activeParentSlug = inject<Ref<string | null>>('activeParentSlug')
 const toggleParent = inject<(slug: string) => void>('toggleParent')
 
-const activeSlug = computed(() => route.params.slug as string | undefined)
+// Параметр slug має й сторінка новини: без перевірки маршруту новина з таким самим slug підсвітила б пункт меню
+const activeSlug = computed(() => route.name === 'page' ? route.params.slug as string : undefined)
 const hasChildren = computed(() => !!props.menu?.children?.length)
 
 const hasActiveChild = (item: MenuType | null): boolean => {
@@ -73,6 +74,7 @@ const collapseTransition = useGsapTransition('collapse')
             <button
                 type="button"
                 class="sidebar-menu__button"
+                :aria-expanded="show"
                 :style="{ paddingLeft: `${level * 16}px` }"
                 @click="handleToggle"
             >
@@ -101,7 +103,7 @@ const collapseTransition = useGsapTransition('collapse')
         <!-- ДИТИНА (ПОСИЛАННЯ) -->
         <template v-else>
             <RouterLink
-                :to="`/page/${menu.slug}`"
+                :to="{ name: 'page', params: { slug: menu.slug } }"
                 :style="{ paddingLeft: `${level * 16}px` }"
             >
                 {{ menu.title }}
@@ -111,8 +113,8 @@ const collapseTransition = useGsapTransition('collapse')
 </template>
 
 <style scoped lang="scss">
-// Виділення пункту без зміни font-weight: шрифт підключено окремими вагами, тож 400→600 стрибає
-// і розширює текст. Тінь кольору тексту плавно анімується наявним transition і ширину не змінює
+// Виділення пункту без зміни font-weight: більша вага розширює текст, і рядок
+// стрибає. Тінь кольору тексту плавно анімується наявним transition і ширину не змінює
 $menu-fake-bold: 0 0 0.6px currentColor, 0 0 0.6px currentColor;
 
 .sidebar-menu {

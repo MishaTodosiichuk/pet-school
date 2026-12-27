@@ -1,7 +1,7 @@
 @extends('admin.layouts.default')
 
 @section('header')
-    @include('admin.includes.header', ['h1' => 'Зворотній звʼязок', 'breadcrumbs' => $breadcrumbs])
+    @include('admin.includes.header', ['h1' => 'Зворотний звʼязок', 'breadcrumbs' => $breadcrumbs])
 @endsection
 
 @section('content')

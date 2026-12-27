@@ -14,6 +14,7 @@ use App\Http\Requests\UpdatePublishRequest;
 use App\Managers\IntegrateManagerNews;
 use App\Models\News;
 use App\Services\News\NewsServiceInterface;
+use Illuminate\Http\Response;
 
 class NewsController extends Controller
 {
@@ -84,9 +85,10 @@ class NewsController extends Controller
     {
         $news = $this->newsService->update(
             $news,
-            NewsData::from($request->safe()->except(['images', 'images_uploads'])),
+            NewsData::from($request->safe()->except(['images', 'images_uploads', 'loaded_images'])),
             $request->validated('images', []),
             $request->validated('images_uploads', []),
+            $request->loadedIds('loaded_images'),
         );
 
         return $this->redirectAfterSave($request->input('redirect_after'), 'admin.news', $news->id)
@@ -104,12 +106,14 @@ class NewsController extends Controller
             ->with('success', 'Новину успішно видалено!');
     }
 
-    public function updatePublish(UpdatePublishRequest $request, News $news)
+    /**
+     * Перемикач публікації в таблиці: AJAX-запит (public/js/admin.js), сторінка не перезавантажується.
+     */
+    public function updatePublish(UpdatePublishRequest $request, News $news): Response
     {
         $this->newsService->setPublished($news, $request->boolean('publish'));
 
-        return redirect()->route('admin.news.index')
-            ->with('success', 'Новину успішно оновлено!');
+        return response()->noContent();
     }
 
     public function restore(News $news)

@@ -2,20 +2,35 @@
     $uploadsName = str_ends_with($name, '[]')
         ? substr($name, 0, -2) . '_uploads'
         : $name . '_uploads';
+
+    // Помилки валідатор кладе під dot-ключами наявних (images, images.0) і нових (images_uploads.0) зображень
+    $errorBase = preg_replace('/\[\]$/', '', $errorName ?? $name);
+    $imageErrors = collect([$errorBase, "{$errorBase}.*", "{$errorBase}_uploads", "{$errorBase}_uploads.*"])
+        ->flatMap(fn (string $key) => collect($errors->get($key))->flatten())
+        ->unique();
 @endphp
 
 <div class="form-group">
-    <label>{{ $field['label'] ?? 'Зображення' }}</label>
+    <label for="{{ $uploadsName }}">{{ $field['label'] ?? 'Зображення' }}</label>
 
-    <div class="custom-file mb-3">
+    <input type="hidden" name="loaded_{{ $errorBase }}" value="{{ $field['loadedIds'] }}">
+
+    <div class="custom-file mb-1">
         <input type="file"
                name="{{ $uploadsName }}[]"
+               id="{{ $uploadsName }}"
                class="custom-file-input preview-trigger"
                multiple
-               accept="image/*"
+               data-max-files="{{ $field['maxUploads'] }}"
+               accept="image/jpeg,image/png,image/webp"
                data-preview-container="#preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}">
-        <label class="custom-file-label">Оберіть нові файли</label>
+        <label class="custom-file-label" for="{{ $uploadsName }}">Оберіть нові файли</label>
     </div>
+
+    <small class="text-muted d-block mb-3">
+        JPG, PNG або WebP, кожен до 2 МБ, за один раз не більше ніж {{ $field['maxUploads'] }}. @if($formConfig['maxRequestBytes'])Разом — до {{ intdiv($formConfig['maxRequestBytes'], 1024 * 1024) }} МБ. @endif
+        Решту додайте наступним збереженням.
+    </small>
 
     <div id="preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}" class="row">
         @if(isset($field['images']))
@@ -40,4 +55,8 @@
             @endforeach
         @endif
     </div>
+
+    @foreach($imageErrors as $message)
+        <span class="text-danger small d-block">{{ $message }}</span>
+    @endforeach
 </div>

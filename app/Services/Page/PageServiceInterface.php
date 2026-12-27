@@ -19,6 +19,11 @@ interface PageServiceInterface
     public const BLOCK_FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
 
     /**
+     * Найбільший розмір одного документа блоку, КБ.
+     */
+    public const BLOCK_FILE_MAX_KILOBYTES = 10240;
+
+    /**
      * Фактичні MIME-типи цих документів за вмістом (finfo): pdf, doc/xls (зокрема контейнер CDFV2), docx/xlsx
      * (application/zip — так часто розпізнаються справжні docx/xlsx). HTML, SVG і PHP сюди не входять.
      */
@@ -53,10 +58,13 @@ interface PageServiceInterface
     /**
      * Оновлює сторінку та її блоки: блок з id цієї сторінки оновлюється на місці (created_at і uuid не змінюються),
      * блок без id створюється, а прибрані блоки видаляються; файли прибраних або замінених блоків видаляються з диска.
+     * Прибраний — той, що є в $loadedBlockIds (з ним форму відкрили), але не серед надісланих: блок, доданий тим часом
+     * в іншій вкладці чи іншим адміном, лишається.
      *
      * @param  list<array<string, mixed>>  $blocks
+     * @param  list<int>  $loadedBlockIds
      */
-    public function update(Page $page, PageData $data, array $blocks = []): PageData;
+    public function update(Page $page, PageData $data, array $blocks = [], array $loadedBlockIds = []): PageData;
 
     public function delete(Page $page): void;
 
@@ -66,11 +74,19 @@ interface PageServiceInterface
     public function restore(Page $page): void;
 
     /**
-     * Сторінки, які можна прив'язати до пункту меню.
+     * Сторінки, які можна прив'язати до пункту меню. Поточна сторінка пункту ($currentPageId), якщо вона в кошику,
+     * додається першою з позначкою «видалена»: форма не втрачає значення, а валідація його відхиляє.
      *
      * @return Collection<int, OptionData>
      */
-    public function getOptions(): Collection;
+    public function getOptions(?int $currentPageId = null): Collection;
+
+    /**
+     * Збережені тексти блоків сторінки за id блоку.
+     *
+     * @return array<int, string|null>
+     */
+    public function getBlockTexts(Page $page): array;
 
     /**
      * Id сторінки, якщо вона існує (не видалена), інакше null.

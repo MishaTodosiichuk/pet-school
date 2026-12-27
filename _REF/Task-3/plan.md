@@ -135,6 +135,18 @@ Hover-переходи (`transition: 0.3s ease` у TopNavbar, news `Card`, `Grid
 10. Брейкпоінти, захардкоджені поза `_variables.scss`: `1024px` у `BackToTop`, `1025px` у `TheSidebar`, `510px` у
     `FixedMainMenu`. Пропозиція: перейти на `$breakpoint-*`.
 
+**Рішення щодо п. 5–8 і 10 (2026-12-26, після рев'ю гілки `fix/review-task-4`, D15):**
+- п. 5: заголовки на Instrument Sans (`$font-heading`), Poppins не підключаємо; додано насиченість 700 з
+  `@fontsource`. `Figtree` у `tailwind.config.js` лишається: його вантажить `layouts/guest.blade.php` для
+  auth-сторінок Breeze.
+- п. 6: гілку `@else` з CSS Tailwind v4 у `welcome.blade.php` видалено.
+- п. 7: два `@media (max-width: $breakpoint-xl)` у `.container-site` злито в один (`width: auto` з першого
+  лишився), `h3` — фіксований `1.25rem`, глобальний `transition` прибрано (картки новин і акордеону мають свій).
+- п. 8: `AccessibilityPanel`, `accessibilityStore`, тип `AccessibilityState` і стилі `.accessibility-contrast`
+  видалено як мертвий код.
+- п. 10: `$breakpoint-lg` у `BackToTop`, `$breakpoint-lg + 1` у `TheSidebar`, нова змінна `$breakpoint-xs: 510px`
+  у `FixedMainMenu`.
+
 ### 6. Перегляд сторінок: десктоп, планшет, мобільний
 Сторінки: `/`, `/news`, `/news/{slug}` (зі скелетоном), `/gallery`, `/contacts`, `/page/{slug}` (один блок і
 акордеон), 404. Стани: бічне меню, sticky-панель, лайтбокс, «вгору», лоадер, «Показати ще».

@@ -10,7 +10,6 @@ import Loader from "@/modules/app/components/Loader.vue";
 </script>
 
 <template>
-    <!--    <AccessibilityPanel />-->
     <TheHeader/>
     <main class="bg-image">
         <div class="container-site">
@@ -45,36 +44,6 @@ body {
     background: $color-gray-100;
 }
 
-body.accessibility-contrast {
-    filter: grayscale(100%) !important;
-    background-color: white !important;
-    color: black !important;
-
-    *, *::before, *::after {
-        background-color: white !important;
-        color: black !important;
-        border-color: black !important;
-        background-image: none !important;
-        box-shadow: none !important;
-    }
-
-    a, button {
-        text-decoration: underline !important;
-        border: 2px solid black !important;
-        padding: 2px 5px;
-    }
-
-    .sidebar-menu__head, .sticky-menu {
-        background-color: black !important;
-        color: white !important;
-
-        i, svg, .icon-path {
-            fill: white !important;
-            color: white !important;
-        }
-    }
-}
-
 h1 {
     position: relative;
     font-family: $font-heading;
@@ -94,10 +63,9 @@ h2 {
 h3 {
     position: relative;
     font-family: $font-heading;
-    font-size: clamp(1.255rem, 0vw + 1.3rem, 1.25rem);
+    font-size: 1.25rem;
     color: $color-black;
     font-weight: bold;
-    transition: 0.3s ease;
 }
 
 p {
@@ -138,12 +106,6 @@ p {
     }
 }
 
-.layout {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
 .content {
     padding: $space-8 0;
     display: flex;
@@ -162,10 +124,6 @@ p {
 
     @media (max-width: $breakpoint-xl) {
         width: auto;
-        margin: 0 60px;
-    }
-
-    @media (max-width: $breakpoint-xl) {
         margin: 0 $space-5;
     }
 
@@ -229,9 +187,13 @@ p {
     &--error {
         color: $color-error;
     }
+}
 
-    &--info {
-        color: $color-primary;
+// Друк: елементи, до яких ще не догортали, приховані лише для анімації появи (useReveal)
+@media print {
+    [data-revealed] {
+        opacity: 1 !important;
+        transform: none !important;
     }
 }
 

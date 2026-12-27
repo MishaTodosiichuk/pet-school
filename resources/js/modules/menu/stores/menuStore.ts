@@ -1,9 +1,7 @@
 import { defineStore } from 'pinia'
-import { useLoading } from '@/modules/app/composables/useLoading'
+import {useRequest} from '@/modules/app/composables'
 import {MenuType, StaticMenuType} from "@/modules/menu/types";
 import {apiMenus} from "@/modules/menu/api";
-
-const {showLoading, hideLoading} = useLoading()
 
 export const useMenuStore = defineStore('menus', {
     state: () => ({
@@ -18,8 +16,6 @@ export const useMenuStore = defineStore('menus', {
         isLoading: false
     }),
 
-    getters: {},
-
     actions: {
         openSideMenu() {
             this.isSideMenuOpen = true
@@ -29,18 +25,17 @@ export const useMenuStore = defineStore('menus', {
             this.isSideMenuOpen = false
         },
 
+        // Меню показують і бічна панель, і модальне бічне меню: завантажуємо один раз на сеанс, а не з кожним
+        // їх монтуванням
         async getMenus() {
+            if (this.menus.length || this.isLoading) return
+
             this.isLoading = true
-            await showLoading()
-            try {
-                const res = await apiMenus.getMenus();
-                this.menus = res.data.data
-            } catch (error) {
-                console.error('Помилка завантаження меню:', error);
-            } finally {
-                hideLoading()
-                this.isLoading = false
-            }
+
+            const res = await useRequest(apiMenus.getMenus(), 'Помилка завантаження меню:')
+
+            this.menus = res?.data ?? []
+            this.isLoading = false
         }
     },
 })

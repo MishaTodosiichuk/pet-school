@@ -39,6 +39,15 @@ class PageControllerTest extends TestCase
         $this->assertInstanceOf(PageData::class, $pages->first());
     }
 
+    public function test_create_page_is_displayed(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.page.create'));
+
+        $response->assertOk();
+        $response->assertViewIs('admin.pages.page.create');
+        $response->assertSee('name="blocks[0][title]"', false);
+    }
+
     public function test_page_service_is_bound_as_singleton(): void
     {
         $service = app(PageServiceInterface::class);
@@ -56,14 +65,51 @@ class PageControllerTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.page.edit', $page));
 
         $response->assertOk();
-        $this->assertSame(['Перший блок', 'Другий блок'], $response->viewData('model')->blocks->pluck('title')->all());
-        $this->assertContainsOnlyInstancesOf(PageBlockData::class, $response->viewData('model')->blocks);
+        $this->assertSame(['Перший блок', 'Другий блок'], $response->viewData('page')->blocks->pluck('title')->all());
+        $this->assertContainsOnlyInstancesOf(PageBlockData::class, $response->viewData('page')->blocks);
         $response->assertSeeInOrder(['value="Перший блок"', 'value="Другий блок"'], false);
-        $response->assertSee('href="'.Storage::url('page-blocks/b.pdf').'"', false);
+        $response->assertSee('href="'.Storage::disk('public')->url('page-blocks/b.pdf').'"', false);
         $response->assertDontSee('[old_file]', false);
         $response->assertSee('name="blocks[0][id]" value="'.$first->id.'"', false);
         $response->assertSee('name="blocks[1][id]" value="'.$second->id.'"', false);
         $response->assertDontSee('name="blocks[__INDEX__][id]"', false);
+    }
+
+    public function test_document_links_do_not_depend_on_default_disk(): void
+    {
+        config(['filesystems.default' => 's3']);
+
+        $page = Page::factory()->create();
+        PageBlock::factory()->create(['page_id' => $page->id, 'publish' => true, 'file' => 'page-blocks/statut.pdf']);
+        Menu::factory()->create(['slug' => 'statut', 'page_id' => $page->id, 'publish' => true]);
+
+        $this->actingAs($this->admin)->get(route('admin.page.edit', $page))
+            ->assertOk()
+            ->assertSee('href="/storage/page-blocks/statut.pdf"', false);
+        $this->getJson(route('get-page-info-by-slug', ['slug' => 'statut']))
+            ->assertJsonPath('page.blocks.0.filePath', '/storage/page-blocks/statut.pdf');
+    }
+
+    public function test_block_order_outside_database_range_is_rejected_instead_of_server_error(): void
+    {
+        foreach (['-1', '2147483648'] as $order) {
+            $this->actingAs($this->admin)->post(route('admin.page.store'), [
+                'title' => 'Документи',
+                'blocks' => [['title' => 'Статут', 'sort_order' => $order]],
+            ])->assertSessionHasErrors('blocks.0.sort_order');
+        }
+
+        $this->assertDatabaseCount('pages', 0);
+    }
+
+    public function test_block_with_non_numeric_key_gets_numeric_order(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => ['abc' => ['title' => 'Перший'], 'x' => ['title' => 'Другий']],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(['Перший' => 0, 'Другий' => 1], PageBlock::query()->orderBy('id')->pluck('sort_order', 'title')->all());
     }
 
     public function test_edit_form_of_page_without_blocks_renders_one_empty_block(): void
@@ -109,6 +155,7 @@ class PageControllerTest extends TestCase
 
         $response = $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
             'title' => 'Нова назва',
+            'loaded_blocks' => "{$kept->id},{$removed->id}",
             'blocks' => [
                 ['id' => $kept->id, 'title' => 'Наявний блок, оновлений', 'publish' => true, 'sort_order' => 0],
                 ['title' => 'Новий блок', 'text' => '<p>Оновлений текст</p>', 'publish' => true, 'sort_order' => 1],
@@ -128,10 +175,11 @@ class PageControllerTest extends TestCase
     public function test_page_update_without_blocks_removes_them(): void
     {
         $page = Page::factory()->create();
-        $page->blocks()->create(['title' => 'Блок для видалення', 'publish' => true, 'sort_order' => 0]);
+        $block = $page->blocks()->create(['title' => 'Блок для видалення', 'publish' => true, 'sort_order' => 0]);
 
         $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
             'title' => 'Сторінка без блоків',
+            'loaded_blocks' => (string) $block->id,
             'redirect_after' => CrudActions::SAVE_AND_CLOSE,
         ])->assertSessionHasNoErrors();
 
@@ -250,6 +298,142 @@ class PageControllerTest extends TestCase
         $response->assertDontSee('name="blocks[1][id]"', false);
     }
 
+    public function test_edit_form_does_not_bring_back_removed_blocks_after_validation_error(): void
+    {
+        $page = Page::factory()->create();
+        PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Прибраний блок', 'sort_order' => 0]);
+
+        // Усі блоки прибрано у формі: ключа blocks у запиті немає
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), [
+                'title' => 'ab',
+                'redirect_after' => 'save',
+            ]);
+
+        $response->assertOk();
+        $response->assertDontSee('Прибраний блок');
+        $response->assertDontSee('name="blocks[0][id]"', false);
+        // Лишається один порожній блок, як у формі сторінки без блоків
+        $response->assertSee('name="blocks[0][title]"', false);
+    }
+
+    public function test_edit_form_keeps_gapped_block_indexes_and_current_file_after_validation_error(): void
+    {
+        $page = Page::factory()->create();
+        $first = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Перший', 'sort_order' => 0]);
+        $last = PageBlock::factory()->create([
+            'page_id' => $page->id,
+            'title' => 'Останній',
+            'file' => 'page-blocks/statut.pdf',
+            'sort_order' => 2,
+        ]);
+
+        // Середній блок прибрано у формі: індекси 0 і 2. admin.js рахує наступний індекс від найбільшого data-index,
+        // тож новий блок отримає 3 і не перезапише поля блоку з індексом 2.
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), [
+                'title' => 'ab',
+                'blocks' => [
+                    0 => ['id' => $first->id, 'title' => 'Перший', 'sort_order' => '0'],
+                    2 => ['id' => $last->id, 'title' => 'Останній', 'sort_order' => '1'],
+                ],
+                'redirect_after' => 'save',
+            ]);
+
+        $response->assertOk();
+        $response->assertSee('data-index="2"', false);
+        $response->assertSee('name="blocks[2][id]" value="'.$last->id.'"', false);
+        // Файли не потрапляють в old(): поточний файл наявного блоку береться зі збереженої сторінки
+        $response->assertSee(Storage::disk('public')->url('page-blocks/statut.pdf'), false);
+    }
+
+    public function test_block_text_with_image_is_rejected(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => [['title' => 'Статут', 'text' => '<p>Текст</p><IMG src="data:image/png;base64,iVBORw0KGgo=">']],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['blocks.0.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.']);
+
+        $this->assertDatabaseCount('pages', 0);
+    }
+
+    public function test_block_text_longer_than_limit_is_rejected(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => [['title' => 'Статут', 'text' => str_repeat('а', 20001)]],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['blocks.0.text' => 'Текст блоку не може бути довшим за 20000 символів.']);
+
+        $this->assertDatabaseCount('pages', 0);
+    }
+
+    public function test_page_with_legacy_block_text_over_limits_can_be_saved_while_that_text_is_unchanged(): void
+    {
+        // Блоки, збережені до обмежень: з base64-зображенням (переноси рядків \n) і довший за ліміт
+        $imageText = "<p>Текст</p>\n<img src=\"data:image/png;base64,iVBORw0KGgo=\">";
+        $longText = str_repeat('а', 20001);
+        $page = Page::factory()->create(['title' => 'Стара назва']);
+        $withImage = $page->blocks()->create(['title' => 'З картинкою', 'text' => $imageText, 'publish' => true, 'sort_order' => 0]);
+        $long = $page->blocks()->create(['title' => 'Довгий', 'text' => $longText, 'publish' => true, 'sort_order' => 1]);
+
+        // Браузер надсилає переноси рядків textarea як \r\n: текст той самий
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
+            'title' => 'Нова назва',
+            'blocks' => [
+                ['id' => $withImage->id, 'title' => 'З картинкою', 'text' => str_replace("\n", "\r\n", $imageText), 'publish' => true, 'sort_order' => 0],
+                ['id' => $long->id, 'title' => 'Довгий, нова назва', 'text' => $longText, 'publish' => true, 'sort_order' => 1],
+            ],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.page.index'));
+
+        $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
+        $this->assertDatabaseHas('page_blocks', ['id' => $long->id, 'title' => 'Довгий, нова назва']);
+
+        // Змінений старий текст і новий блок перевіряються вже з обмеженнями
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), [
+            'title' => 'Ще новіша назва',
+            'blocks' => [
+                ['id' => $withImage->id, 'title' => 'З картинкою', 'text' => $imageText.'<p>Ще</p>', 'publish' => true, 'sort_order' => 0],
+                ['id' => $long->id, 'title' => 'Довгий', 'text' => $longText.'а', 'publish' => true, 'sort_order' => 1],
+                ['title' => 'Новий', 'text' => $imageText, 'publish' => true, 'sort_order' => 2],
+            ],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors([
+            'blocks.0.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.',
+            'blocks.1.text' => 'Текст блоку не може бути довшим за 20000 символів.',
+            'blocks.2.text' => 'Текст блоку не може містити зображень: лише текст і посилання на відео.',
+        ]);
+
+        $this->assertDatabaseHas('pages', ['id' => $page->id, 'title' => 'Нова назва']);
+    }
+
+    public function test_block_field_errors_are_shown_under_their_fields(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.create'))
+            ->followingRedirects()
+            ->post(route('admin.page.store'), [
+                'title' => 'Документи',
+                'blocks' => [['title' => str_repeat('а', 256), 'text' => '<p><img src="x.png"></p>', 'sort_order' => '0']],
+                'redirect_after' => 'save',
+            ]);
+
+        $response->assertOk();
+        $response->assertSee('Текст блоку не може містити зображень: лише текст і посилання на відео.');
+        $response->assertSee('name="blocks[0][title]"', false);
+        $this->assertMatchesRegularExpression(
+            '/class="form-control\s+is-invalid\s*"\s+placeholder="[^"]*"\s+value="а{256}"/u',
+            $response->getContent(),
+        );
+        $this->assertDatabaseCount('pages', 0);
+    }
+
     public function test_block_file_with_html_or_svg_content_named_as_document_is_rejected(): void
     {
         Storage::fake('public');
@@ -334,5 +518,145 @@ class PageControllerTest extends TestCase
         $this->getJson(route('get-page-info-by-slug', ['slug' => 'statut']))
             ->assertJsonPath('page.title', 'Статут')
             ->assertJsonCount(1, 'page.blocks');
+    }
+
+    public function test_empty_blocks_value_is_rejected_instead_of_server_error(): void
+    {
+        $page = Page::factory()->create();
+        $data = ['title' => 'Документи', 'blocks' => ''];
+
+        $this->actingAs($this->admin)->post(route('admin.page.store'), $data)->assertSessionHasErrors('blocks');
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), $data)->assertSessionHasErrors('blocks');
+
+        $this->assertDatabaseCount('pages', 1);
+    }
+
+    public function test_block_that_is_not_an_array_is_rejected_instead_of_server_error(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => ['x'],
+            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+        ])->assertSessionHasErrors(['blocks.0' => 'Поле «Динамічний блок» має бути списком.']);
+
+        $this->assertDatabaseCount('pages', 0);
+    }
+
+    public function test_block_video_from_unsupported_site_is_rejected(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Сторінка',
+            'blocks' => [['title' => 'Відео', 'text' => '<iframe src="//www.dailymotion.com/embed/video/x"></iframe>']],
+        ])->assertSessionHasErrors('blocks.0.text');
+    }
+
+    public function test_edit_form_keeps_entered_block_values_after_validation_error(): void
+    {
+        $page = Page::factory()->create();
+        $block = PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Збережена', 'publish' => true]);
+
+        $response = $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), [
+                'title' => 'ab',
+                'blocks' => [
+                    ['id' => $block->id, 'title' => '', 'text' => 'Введений текст', 'publish' => '0'],
+                    ['title' => 'Новий блок', 'publish' => '1'],
+                ],
+            ]);
+
+        $items = $response->assertOk()->viewData('formConfig')['dynamicItems'];
+
+        // Очищена назва й знята публікація лишаються такими, як їх лишив адмін, а не беруться зі збереженого блоку
+        $this->assertEmpty($items[0]['fields']['title']['value']);
+        $this->assertSame('0', $items[0]['fields']['publish']['value']);
+        $this->assertSame('Введений текст', $items[0]['fields']['text']['value']);
+        $this->assertNull($items[1]['id']);
+        $this->assertSame('Новий блок', $items[1]['fields']['title']['value']);
+    }
+
+    public function test_form_knows_how_many_files_and_fields_php_accepts(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.page.create'))
+            ->assertSee('data-max-files="'.ini_get('max_file_uploads').'"', false)
+            ->assertSee('data-max-fields="'.ini_get('max_input_vars').'"', false);
+    }
+
+    public function test_document_field_shows_the_same_formats_and_size_limit_as_validation(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.page.create'))
+            ->assertSee('accept=".pdf,.doc,.docx,.xls,.xlsx"', false)
+            ->assertSee('PDF, Word або Excel, до 10 МБ');
+
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => [['title' => 'Статут', 'file' => UploadedFile::fake()->create('statut.pdf', 10241, 'application/pdf')]],
+        ])->assertSessionHasErrors('blocks.0.file');
+    }
+
+    public function test_outdated_form_does_not_delete_block_added_after_it_was_opened(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('page-blocks/new.pdf', 'pdf');
+
+        $page = Page::factory()->create(['title' => 'Документи']);
+        $known = PageBlock::factory()->create(['page_id' => $page->id, 'sort_order' => 0]);
+        $edit = fn () => $this->actingAs($this->admin)->get(route('admin.page.edit', $page));
+        $edit()->assertSee('name="loaded_blocks" value="'.$known->id.'"', false);
+
+        // Тим часом блок із документом додали в іншій вкладці
+        $added = PageBlock::factory()->create(['page_id' => $page->id, 'file' => 'page-blocks/new.pdf', 'sort_order' => 1]);
+
+        // Помилка валідації не робить доданий блок «відомим» застарілій формі
+        $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), ['title' => 'ab', 'loaded_blocks' => (string) $known->id])
+            ->assertSee('name="loaded_blocks" value="'.$known->id.'"', false);
+
+        // Свій блок форма прибирає, чужий лишається разом із файлом
+        $this->actingAs($this->admin)
+            ->patch(route('admin.page.update', $page), ['title' => 'Документи', 'loaded_blocks' => (string) $known->id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame([$added->id], $page->blocks()->pluck('id')->all());
+        Storage::disk('public')->assertExists('page-blocks/new.pdf');
+        $edit()->assertSee('name="loaded_blocks" value="'.$added->id.'"', false);
+    }
+
+    public function test_form_without_list_of_loaded_blocks_deletes_nothing(): void
+    {
+        $page = Page::factory()->create(['title' => 'Документи']);
+        PageBlock::factory()->create(['page_id' => $page->id]);
+
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), ['title' => 'Документи'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->patch(route('admin.page.update', $page), ['title' => 'Документи', 'loaded_blocks' => '1,x'])
+            ->assertSessionHasErrors('loaded_blocks');
+
+        $this->assertSame(1, $page->blocks()->count());
+    }
+
+    public function test_array_instead_of_block_value_gives_form_error_instead_of_server_error(): void
+    {
+        $page = Page::factory()->create();
+
+        foreach (['id', 'title', 'text', 'publish'] as $field) {
+            $this->actingAs($this->admin)
+                ->from(route('admin.page.edit', $page))
+                ->followingRedirects()
+                ->patch(route('admin.page.update', $page), ['title' => 'Документи', 'blocks' => [[$field => ['x']]]])
+                ->assertOk()
+                ->assertViewIs('admin.pages.page.edit')
+                ->assertViewHas('errors', fn ($errors) => $errors->has("blocks.0.{$field}"));
+        }
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), ['title' => 'Документи', 'loaded_blocks' => ['1']])
+            ->assertOk()
+            ->assertViewHas('errors', fn ($errors) => $errors->has('loaded_blocks'));
     }
 }

@@ -10,5 +10,6 @@ export const appRoutes: RouteRecordRaw[] = [
         path: '/:pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/pages/NotFound.vue'),
+        meta: {title: 'Сторінку не знайдено'},
     }
 ]

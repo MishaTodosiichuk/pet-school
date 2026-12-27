@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {NewsType} from "@/modules/news/types/news";
-import {sanitizeHtml} from "@/modules/app/composables";
 import {imageSrcset} from "@/modules/image/composables/useImageSrcset";
 
 withDefaults(defineProps<{
@@ -15,23 +14,23 @@ withDefaults(defineProps<{
 
 <template>
     <RouterLink v-if="news" class="news-item" :to="{ name: 'news-show', params: { slug: news.slug } }">
-        <div class="news-item__image">
+        <div v-if="news.image" class="news-item__image">
             <img
                 loading="lazy"
-                :src="news?.image?.thumbUrl ?? news?.image?.url"
-                :srcset="imageSrcset(news?.image)"
+                :src="news.image.thumbUrl ?? news.image.url"
+                :srcset="imageSrcset(news.image)"
                 sizes="(max-width: 640px) 100vw, 281px"
-                :alt="news?.image?.alt ?? undefined"
-                :width="news?.image?.width ?? undefined"
-                :height="news?.image?.height ?? undefined">
+                :alt="news.image.alt ?? undefined"
+                :width="news.image.width ?? undefined"
+                :height="news.image.height ?? undefined">
         </div>
 
         <div class="news-item__info">
             <component :is="headingTag" class="news-item__title">
                 {{ news?.title }}
             </component>
-            <div class="news-item__info-description" v-html="sanitizeHtml(news?.description)">
-            </div>
+            <!-- Список новин віддає опис коротким текстовим анонсом, без HTML -->
+            <div class="news-item__info-description">{{ news?.excerpt }}</div>
             <span>
                 {{ news?.published }}
             </span>
@@ -57,13 +56,14 @@ withDefaults(defineProps<{
         box-shadow: $shadow-lg;
         background: $color-gray-100;
 
+        // $color-accent на світлому фоні має контраст 2:1
         .news-item__title {
-            color: $color-accent;
+            color: $color-accent-on-light;
             text-decoration: underline;
         }
 
         span {
-            color: $color-accent;
+            color: $color-accent-on-light;
         }
     }
 
@@ -106,7 +106,7 @@ withDefaults(defineProps<{
 
         // Розмір глобального h3 і для h2-варіанта
         .news-item__title {
-            font-size: clamp(1.255rem, 0vw + 1.3rem, 1.25rem);
+            font-size: 1.25rem;
             transition: 0.3s ease;
             display: -webkit-box;
             -webkit-line-clamp: 1;

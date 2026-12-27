@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Managers;
 
 use App\Http\Controllers\Admin\CrudActions;
+use App\Services\Image\ImageServiceInterface;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Data;
@@ -47,7 +49,13 @@ abstract class BaseIntegrateManager
 
     abstract public function getFields(?Data $model = null): array;
 
-    abstract public function getDynamicFields(?Data $model = null): array;
+    /**
+     * Поля динамічного блоку форми. Модуль без динамічних блоків метод не перевизначає.
+     */
+    public function getDynamicFields(?Data $model = null): array
+    {
+        return [];
+    }
 
     /**
      * Поле галереї (admin/includes/form/fields/images.blade.php): уже прив'язані зображення з DTO запису
@@ -63,21 +71,125 @@ abstract class BaseIntegrateManager
             'name' => 'images[]',
             'multiple' => true,
             'column' => 'main',
+            // Файли понад max_file_uploads PHP відкидає мовчки, тож поле не дозволяє вибрати більше
+            'maxUploads' => min(ImageServiceInterface::MAX_UPLOADS, (int) ini_get('max_file_uploads')),
             'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
+            'loadedIds' => $this->loadedIds('loaded_images', $images),
         ];
 
         if ($images instanceof Collection) {
+            // Після помилки валідації показуємо лише ті зображення, які адмін лишив у формі: прибрані не повертаються.
+            // Якщо прибрано всі, ключа images у запиті немає, тож old('images') дає порожній список.
+            if (session()->hasOldInput()) {
+                $keptIds = array_map('intval', (array) old('images', []));
+                $images = $images->filter(fn ($image) => in_array($image->id, $keptIds, true))->values();
+            }
+
             $field['images'] = $images
-                ->map(fn ($image) => ['id' => $image->id, 'url' => $image->url, 'alt' => $image->alt])
+                ->map(fn ($image) => ['id' => $image->id, 'url' => $image->thumb_small_url ?? $image->url, 'alt' => $image->alt])
                 ->all();
         }
 
         return $field;
     }
 
+    /**
+     * Id записів, з якими форму відкрито, для прихованого поля (App\Http\Requests\Concerns\ReadsLoadedIds). Після
+     * помилки валідації — початкові, з old(): додане тим часом форма не показує, тож воно не має стати «прибраним».
+     */
+    private function loadedIds(string $name, mixed $saved): ?string
+    {
+        return $this->scalarOrNull(old($name, session()->hasOldInput() ? null : collect($saved)->pluck('id')->implode(',')));
+    }
+
+    /**
+     * Значення для поля форми. Масив замість рядка (підроблений запит) валідація відхиляє, але після повернення на форму
+     * його віддає old(), а вивести масив Blade не може.
+     */
+    private function scalarOrNull(mixed $value): mixed
+    {
+        return is_array($value) ? null : $value;
+    }
+
     public function getDynamicRelation(): ?string
     {
         return null;
+    }
+
+    /**
+     * Ім'я масиву динамічних блоків у запиті форми.
+     */
+    public function getDynamicName(): string
+    {
+        return 'blocks';
+    }
+
+    /**
+     * Блоки, які форма показує (admin/includes/form/form.blade.php), з уже заповненими полями. Після помилки валідації —
+     * лише з old(), навіть порожні: якщо адмін прибрав усі блоки, ключа в запиті немає, і без цієї перевірки блоки
+     * поверталися б із запису. Ключі зберігаються: індекси з «дірками» мають збігатися з ключами помилок. Інакше —
+     * блоки з DTO запису (колекція вже впорядкована за sort_order).
+     *
+     * @return Collection<int|string, array{id: mixed, fields: array<string, array<string, mixed>>}>
+     */
+    protected function getDynamicItems(?Data $model): Collection
+    {
+        $fields = $this->getDynamicFields($model);
+
+        if ($fields === []) {
+            return collect();
+        }
+
+        $relation = $this->getDynamicRelation();
+        $saved = $relation !== null && $model !== null ? collect(data_get($model, $relation)) : collect();
+
+        $items = session()->hasOldInput()
+            ? collect(old($this->getDynamicName(), []))->map(fn (mixed $input) => $this->oldDynamicItem($fields, $input, $saved))
+            : $saved->map(fn (Data $block) => $this->dynamicItem($fields, $block));
+
+        // Порожня форма показує один порожній блок; незаповненим сервіс його не зберігає
+        return $items->isEmpty() ? collect([$this->dynamicItem($fields)]) : $items;
+    }
+
+    /**
+     * Блок із запису або новий порожній ($block — null) зі значеннями полів за замовчуванням.
+     *
+     * @param  array<string, array<string, mixed>>  $fields
+     * @return array{id: mixed, fields: array<string, array<string, mixed>>}
+     */
+    private function dynamicItem(array $fields, ?Data $block = null): array
+    {
+        return [
+            // З id сервіс оновлює блок на місці, а не створює новий
+            'id' => data_get($block, 'id'),
+            'fields' => Arr::map($fields, fn (array $field, string $name) => [
+                ...$field,
+                'value' => data_get($block, $name) ?? $field['value'] ?? null,
+            ]),
+        ];
+    }
+
+    /**
+     * Блок, введений у форму до помилки валідації. Файли не потрапляють в old(), тож поточний файл наявного блоку
+     * береться зі збереженого: інакше посилання «Поточний файл» зникало б.
+     *
+     * @param  array<string, array<string, mixed>>  $fields
+     * @param  Collection<int, Data>  $saved
+     * @return array{id: mixed, fields: array<string, array<string, mixed>>}
+     */
+    private function oldDynamicItem(array $fields, mixed $input, Collection $saved): array
+    {
+        $input = is_array($input) ? $input : [];
+        $id = $this->scalarOrNull($input['id'] ?? null);
+        $item = $this->dynamicItem($fields, $id === null ? null : $saved->firstWhere('id', (int) $id));
+
+        return [
+            'id' => $id,
+            'fields' => Arr::map($item['fields'], fn (array $field, string $name) => [
+                ...$field,
+                'value' => array_key_exists($name, $input) ? $this->scalarOrNull($input[$name]) : $field['value'],
+            ]),
+        ];
     }
 
     public function getBreadcrumbs(string $action = 'index', ?Data $model = null): array
@@ -174,28 +286,58 @@ abstract class BaseIntegrateManager
         return [
             'action' => $action,
             'method' => $method,
+            'maxRequestBytes' => $this->maxRequestBytes(),
+            'maxRequestFiles' => (int) ini_get('max_file_uploads'),
+            'maxRequestFields' => (int) ini_get('max_input_vars'),
             'actions' => $this->getFormActions(),
-            'fields' => $this->getFields($model),
+            // Список id — законне значення лише для поля зображень
+            'fields' => Arr::map($this->getFields($model), fn (array $field) => $field['type'] === 'images'
+                ? $field
+                : [...$field, 'value' => $this->scalarOrNull($field['value'] ?? null)]),
             'dynamicFields' => $this->getDynamicFields($model),
-            'dynamicRelation' => $this->getDynamicRelation(),
+            'dynamicName' => $this->getDynamicName(),
+            'dynamicItems' => $this->getDynamicItems($model),
+            'dynamicLoadedIds' => $this->loadedIds('loaded_'.$this->getDynamicName(), data_get($model, $this->getDynamicRelation() ?? '')),
         ];
     }
 
     /**
+     * Найбільший розмір запиту, який прийме PHP (0 — без обмеження). Більший він відкидає цілком, ще до валідації, і
+     * введене у форму втрачається, тож форма перевіряє розмір до відправки (public/js/admin.js).
+     */
+    private function maxRequestBytes(): int
+    {
+        return ini_parse_quantity((string) ini_get('post_max_size'));
+    }
+
+    /**
+     * Список видалених записів дає лише відновлення, звичайний — решту дій.
+     *
      * @param  bool  $trashed  список видалених записів (для модулів із маршрутом restore)
      */
     public function getTableConfig(bool $trashed = false): array
     {
         $module = $this->getModuleName();
+        $routes = $this->getRoutes($module);
 
         return [
             'columns' => $this->getTableColumns(),
-            'routes' => $this->getRoutes($module),
+            'routes' => $trashed ? Arr::only($routes, ['restore']) : Arr::except($routes, ['restore']),
             'search' => [
                 'action' => route("admin.{$module}.index"),
             ],
             'trashed' => $trashed,
+            'canRestore' => isset($routes['restore']),
+            'deleteConfirmation' => $this->getDeleteConfirmation(),
         ];
+    }
+
+    /**
+     * Запитання перед видаленням запису зі списку.
+     */
+    protected function getDeleteConfirmation(): string
+    {
+        return 'Ви впевнені?';
     }
 
     public function getNavigationConfig(): array

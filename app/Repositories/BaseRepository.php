@@ -67,9 +67,8 @@ abstract class BaseRepository
             });
         }
 
-        // Дерево меню (nestedset) — у своєму порядку; решта списків — новіші зверху, за id, щоб пагінація була стабільною
-        if (empty($search) && method_exists($query->getModel(), 'defaultOrder')) {
-            $query->defaultOrder();
+        if (empty($search)) {
+            $this->applyListOrder($query);
         } else {
             $query->orderByDesc('id');
         }
@@ -77,9 +76,26 @@ abstract class BaseRepository
         return $query->paginate($perPage)->withQueryString();
     }
 
+    /**
+     * Порядок адмінського списку без пошуку: новіші зверху, за id, щоб пагінація була стабільною. Модуль зі своїм
+     * порядком (дерево меню) перевизначає метод.
+     */
+    protected function applyListOrder(Builder $query): void
+    {
+        $query->orderByDesc('id');
+    }
+
     public function find(int $id): ?Model
     {
         return $this->query()->find($id);
+    }
+
+    /**
+     * Запис за id разом із видаленими (для моделей з SoftDeletes); null — такого немає.
+     */
+    public function findWithTrashed(int $id): ?Model
+    {
+        return $this->query()->withTrashed()->find($id);
     }
 
     /**

@@ -24,7 +24,7 @@ interface PhotoGalleryServiceInterface
     /**
      * @return LengthAwarePaginator<int, PhotoGalleryData>
      */
-    public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator;
+    public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator;
 
     /**
      * Галерея з її зображеннями (для форми редагування).
@@ -42,10 +42,16 @@ interface PhotoGalleryServiceInterface
     /**
      * @param  list<int>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
+     * @param  list<int>  $loadedImageIds  зображення, з якими форму відкрили: відв'язуються лише вони
      */
-    public function update(PhotoGallery $gallery, PhotoGalleryData $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData;
+    public function update(PhotoGallery $gallery, PhotoGalleryData $data, array $keptImageIds = [], array $uploads = [], array $loadedImageIds = []): PhotoGalleryData;
 
     public function delete(PhotoGallery $gallery): void;
+
+    /**
+     * Повертає видалену галерею зі списку «Видалені» в адмінці.
+     */
+    public function restore(PhotoGallery $gallery): void;
 
     public function setPublished(PhotoGallery $gallery, bool $publish): void;
 

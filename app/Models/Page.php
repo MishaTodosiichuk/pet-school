@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +20,9 @@ class Page extends Model
     public function blocks(): HasMany
     {
         return $this->hasMany(PageBlock::class, 'page_id', 'id')
-            ->orderBy('sort_order');
+            ->orderBy('sort_order')
+            // Блоки, додані в різних вкладках, можуть мати однаковий sort_order
+            ->orderBy('id');
     }
 
     public function menus(): HasMany

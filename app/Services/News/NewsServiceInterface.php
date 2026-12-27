@@ -32,8 +32,9 @@ interface NewsServiceInterface
     /**
      * @param  list<int>  $keptImageIds
      * @param  list<UploadedFile>  $uploads
+     * @param  list<int>  $loadedImageIds  зображення, з якими форму відкрили: відв'язуються лише вони
      */
-    public function update(News $news, NewsData $data, array $keptImageIds = [], array $uploads = []): NewsData;
+    public function update(News $news, NewsData $data, array $keptImageIds = [], array $uploads = [], array $loadedImageIds = []): NewsData;
 
     public function delete(News $news): void;
 

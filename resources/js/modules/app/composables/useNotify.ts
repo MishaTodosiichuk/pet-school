@@ -23,18 +23,8 @@ export function useNotify() {
         })
     }
 
-    const infoNotify = (message: string, title: string = 'Інформація') => {
-        ElNotification({
-            title,
-            message: h('span', {class: 'notify-message notify-message--info'}, message),
-            type: 'info',
-            position: 'bottom-right'
-        })
-    }
-
     return {
         successNotify,
-        errorNotify,
-        infoNotify
+        errorNotify
     }
 }

@@ -1,40 +1,45 @@
 import { defineStore } from 'pinia'
-import { useLoading } from '@/modules/app/composables/useLoading'
+import {useRequest} from '@/modules/app/composables'
 import {GalleryType} from "@/modules/gallery/types";
 import {apiGallery} from "@/modules/gallery/api";
-
-const {showLoading, hideLoading} = useLoading()
+import type {LoadErrorType} from "@/modules/app/types";
 
 export const useGalleryStore = defineStore('gallery', {
     state: () => ({
         mainGallery: null as GalleryType | null,
         pageGallery: null as GalleryType | null,
+        pageGalleryError: null as LoadErrorType | null,
+        // Лише для слайдера на головній: відповідь сторінки «Фотогалерея» не має прибирати його заглушку
         isLoading: false
     }),
 
-    getters: {},
-
     actions: {
-        async fetchGallery(endpoint: 'main-gallery' | 'page-gallery', target: 'mainGallery' | 'pageGallery') {
-            this.isLoading = true
-            await showLoading()
-            try {
-                const res = await apiGallery.fetchGallery(endpoint)
-                this[target] = res.data.data
-            } catch (error) {
-                console.error(`Помилка завантаження ${endpoint}:`, error)
-            } finally {
-                hideLoading()
-                this.isLoading = false
+        async fetchGallery(
+            endpoint: 'main-gallery' | 'page-gallery',
+            target: 'mainGallery' | 'pageGallery',
+            onError?: (error: LoadErrorType) => void,
+        ) {
+            const res = await useRequest(apiGallery.fetchGallery(endpoint), `Помилка завантаження ${endpoint}:`, onError)
+
+            if (res) {
+                this[target] = res.data
             }
         },
 
         async getMainGallery() {
+            this.isLoading = true
+
             await this.fetchGallery('main-gallery', 'mainGallery')
+
+            this.isLoading = false
         },
 
         async getPageGallery() {
-            await this.fetchGallery('page-gallery', 'pageGallery')
+            this.pageGalleryError = null
+
+            await this.fetchGallery('page-gallery', 'pageGallery', (error) => {
+                this.pageGalleryError = error
+            })
         }
     }
 });

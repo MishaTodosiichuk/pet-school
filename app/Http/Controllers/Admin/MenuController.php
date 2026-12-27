@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Data\MenuData;
 use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Menu\RestoreRequest;
 use App\Http\Requests\Menu\StoreRequest;
 use App\Http\Requests\Menu\UpdateRequest;
 use App\Http\Requests\SearchRequest;
@@ -15,6 +16,7 @@ use App\Managers\IntegrateManagerMenu;
 use App\Models\Menu;
 use App\Services\Menu\MenuServiceInterface;
 use App\Services\Page\PageServiceInterface;
+use Illuminate\Http\Response;
 
 class MenuController extends Controller
 {
@@ -32,8 +34,9 @@ class MenuController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs('index');
-        $menus = $this->menuService->index($request->validated('query'));
-        $tableConfig = $this->integrateManagerMenu->getTableConfig();
+        $trashed = $request->boolean('trashed');
+        $menus = $this->menuService->index($request->validated('query'), onlyTrashed: $trashed);
+        $tableConfig = $this->integrateManagerMenu->getTableConfig($trashed);
 
         return view('admin.pages.menu.index', compact('menus', 'tableConfig', 'breadcrumbs'));
     }
@@ -102,11 +105,21 @@ class MenuController extends Controller
             ->with('success', 'Пункт меню успішно видалено!');
     }
 
-    public function updatePublish(UpdatePublishRequest $request, Menu $menu)
+    /**
+     * Перемикач публікації в таблиці: AJAX-запит (public/js/admin.js), сторінка не перезавантажується.
+     */
+    public function updatePublish(UpdatePublishRequest $request, Menu $menu): Response
     {
         $this->menuService->setPublished($menu, $request->boolean('publish'));
 
+        return response()->noContent();
+    }
+
+    public function restore(RestoreRequest $request, Menu $menu)
+    {
+        $this->menuService->restore($menu);
+
         return redirect()->route('admin.menus.index')
-            ->with('success', 'Пункт меню успішно оновлено!');
+            ->with('success', 'Пункт меню успішно відновлено!');
     }
 }

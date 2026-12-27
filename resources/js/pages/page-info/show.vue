@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import {storeToRefs} from "pinia";
-import {computed, onMounted, ref, watch} from "vue";
+import {computed, ref, watch} from "vue";
 import {usePageStore} from "@/modules/infoPage/stores/pageStore";
 import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
-import {BaseLine, BaseSection} from "@/modules/app/components";
+import {BaseLine, BaseSection, EmptyState} from "@/modules/app/components";
 import {useReveal} from "@/modules/app/composables";
+import {setPageTitle, showNotFound} from "@/modules/app/utils";
 
 const pageStore = usePageStore();
 const route = useRoute();
 const router = useRouter();
-const {pageInfo} = storeToRefs(pageStore);
+const {pageInfo, pageError} = storeToRefs(pageStore);
 
 const openedBlockId = ref<string | null>(null);
 const blocksRef = ref<HTMLElement | null>(null);
@@ -20,23 +21,36 @@ const blocks = computed(() => {
     return pageInfo.value?.page?.blocks || [];
 });
 
+// Після збою заголовок каже, що не вдалося завантажити, а не лишається порожнім
+const heading = computed(() => {
+    return pageInfo.value?.title ?? (pageError.value === 'failed' ? 'Не вдалося завантажити сторінку' : '');
+});
+
 const fetchPageData = async (currentSlug: string) => {
     if (!currentSlug) {
         return;
     }
 
+    const path = route.path;
+
     await pageStore.getPageData(currentSlug);
 
-    if (!pageInfo.value) {
-        // Пункту меню немає (або його зняли з публікації): сторінка 404, адреса лишається
-        await router.replace({
-            name: 'not-found',
-            params: {pathMatch: route.path.substring(1).split('/')},
-            query: route.query,
-            hash: route.hash,
-        });
+    // Поки дані вантажились, відкрили іншу сторінку: 404 замінила б уже її
+    if (route.path !== path) {
+        return;
+    }
+
+    // Пункту меню немає (або його зняли з публікації): сторінка 404. Збій сервера чи мережі — не 404: сторінка
+    // показує повідомлення про помилку завантаження
+    if (!pageInfo.value && pageError.value === 'not-found') {
+        await showNotFound(router, route);
     }
 };
+
+// watch зупиняється разом з компонентом: запізніла відповідь не змінить заголовок іншої сторінки
+watch(pageInfo, (info) => {
+    if (info) setPageTitle(info.title);
+});
 
 useReveal(blocksRef, '.page-block-card', () => blocks.value);
 
@@ -44,28 +58,27 @@ const toggleBlock = (uuid: string) => {
     openedBlockId.value = openedBlockId.value === uuid ? null : uuid;
 };
 
-onMounted(async () => {
-    await fetchPageData(route.params.slug as string);
-});
-
-watch(
-    () => route.params.slug,
-    async (newSlug) => {
-        await fetchPageData(newSlug as string);
-        openedBlockId.value = null;
-    }
-);
+// Запит стартує ще в setup: стор синхронно скидає pageInfo до першого рендеру, тож сторінка не покаже на мить блоки
+// попередньої інфосторінки. Поки pageInfo порожній, дані ще вантажаться (після помилки — 404 чи повідомлення), а
+// блоки з'являються разом з даними, в одному оновленні. Зміни slug окремо не відстежуємо: TheMainContent ключує
+// сторінку за route.path (out-in), тож інша сторінка меню — новий екземпляр компонента, створений після зникнення
+// старої
+fetchPageData(route.params.slug as string);
 </script>
 
 <template>
     <BaseSection>
-        <h1 class="heading-line">{{ pageInfo?.title }}</h1>
+        <!-- Поки дані вантажаться, порожній заголовок тримає місце (без зсуву розкладки), але схований від екранних
+             читалок -->
+        <h1 class="heading-line" :aria-hidden="heading ? undefined : 'true'">{{ heading }}</h1>
     </BaseSection>
 
     <BaseSection>
-        <PageBlockSingle v-if="blocks.length <= 1" :blocks="blocks"/>
+        <EmptyState v-if="pageError === 'failed'" text="Спробуйте оновити сторінку"/>
 
-        <div v-else ref="blocksRef" class="page-blocks">
+        <PageBlockSingle v-else-if="pageInfo && blocks.length <= 1" :blocks="blocks"/>
+
+        <div v-else-if="pageInfo" ref="blocksRef" class="page-blocks">
             <template v-for="block in blocks" :key="block.uuid">
                 <PageBlockAccordionItem
                     :block="block"

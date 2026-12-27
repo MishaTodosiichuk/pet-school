@@ -64,14 +64,14 @@ class IntegrateManagerMenu extends BaseIntegrateManager
                 'parent_id',
                 'Батьківський елемент',
                 data_get($model, 'parent_id'),
-                $this->menuService->getParentOptions(data_get($model, 'id')),
+                $this->menuService->getParentOptions(data_get($model, 'id'), data_get($model, 'parent_id')),
             ),
 
             'page_id' => $this->selectField(
                 'page_id',
                 'Сторінка',
                 data_get($model, 'page_id'),
-                $this->pageService->getOptions(),
+                $this->pageService->getOptions(data_get($model, 'page_id')),
             ),
 
             'publish' => [
@@ -83,9 +83,9 @@ class IntegrateManagerMenu extends BaseIntegrateManager
         ];
     }
 
-    public function getDynamicFields(?Data $model = null): array
+    protected function getDeleteConfirmation(): string
     {
-        return [];
+        return 'Видалити пункт меню? Разом із ним видаляться його дочірні пункти.';
     }
 
     /**

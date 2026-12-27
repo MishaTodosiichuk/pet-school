@@ -23,8 +23,9 @@ class FeedbackController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerFeedback->getBreadcrumbs('index');
-        $feedbacks = $this->feedbackService->index($request->validated('query'));
-        $tableConfig = $this->integrateManagerFeedback->getTableConfig();
+        $trashed = $request->boolean('trashed');
+        $feedbacks = $this->feedbackService->index($request->validated('query'), onlyTrashed: $trashed);
+        $tableConfig = $this->integrateManagerFeedback->getTableConfig($trashed);
 
         return view('admin.pages.feedback.index', compact('feedbacks', 'tableConfig', 'breadcrumbs'));
     }
@@ -48,5 +49,13 @@ class FeedbackController extends Controller
 
         return redirect()->route('admin.feedback.index')
             ->with('success', 'Повідомлення успішно видалено!');
+    }
+
+    public function restore(Feedback $feedback)
+    {
+        $this->feedbackService->restore($feedback);
+
+        return redirect()->route('admin.feedback.index')
+            ->with('success', 'Повідомлення успішно відновлено!');
     }
 }

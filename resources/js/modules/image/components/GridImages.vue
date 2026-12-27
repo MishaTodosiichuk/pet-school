@@ -19,13 +19,17 @@ useReveal(gridRef, '.image-item', () => props.images);
 
 <template>
     <div ref="gridRef" class="images-block">
-        <div
+        <!-- Кнопка, а не div: лайтбокс відкривається й з клавіатури -->
+        <button
             v-for="(image, index) in images"
-            :key="index"
+            :key="image.url"
+            type="button"
             class="image-item"
+            :aria-label="`Відкрити фото ${index + 1}${image.alt ? `: ${image.alt}` : ''}`"
             @click="activeIndex = index"
         >
             <img
+                loading="lazy"
                 :src="image.thumbUrl ?? image.url"
                 :srcset="imageSrcset(image)"
                 sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 220px"
@@ -33,7 +37,7 @@ useReveal(gridRef, '.image-item', () => props.images);
                 width="150"
                 height="150"
             >
-        </div>
+        </button>
     </div>
     <ImagesLightbox
         v-if="images?.length"
@@ -54,6 +58,20 @@ useReveal(gridRef, '.image-item', () => props.images);
 
     @media (max-width: $breakpoint-md) {
         grid-template-columns: repeat(2, 1fr);
+    }
+
+    .image-item {
+        display: block;
+        // Квадрат ще до завантаження фото: інакше висота йшла б за фото й сторінка зсувалася
+        aspect-ratio: 1;
+        padding: 0;
+        border: 0;
+        background: none;
+
+        &:focus-visible {
+            outline: 2px solid $color-accent-on-light;
+            outline-offset: 2px;
+        }
     }
 
     img {

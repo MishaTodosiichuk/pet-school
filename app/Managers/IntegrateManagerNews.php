@@ -28,7 +28,7 @@ class IntegrateManagerNews extends BaseIntegrateManager
         return [
             'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
             'title' => ['label' => 'Назва', 'class' => ''],
-            'description' => ['label' => 'Опис', 'class' => ''],
+            'description' => ['label' => 'Опис', 'class' => '', 'type' => 'html'],
             'publish' => ['label' => 'Опублікований', 'class' => 'text-center', 'type' => 'switch'],
         ];
     }
@@ -65,10 +65,5 @@ class IntegrateManagerNews extends BaseIntegrateManager
             ],
             'images' => $this->imagesField('Галерея', $model),
         ];
-    }
-
-    public function getDynamicFields(?Data $model = null): array
-    {
-        return [];
     }
 }

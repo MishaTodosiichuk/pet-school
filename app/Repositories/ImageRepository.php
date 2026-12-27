@@ -18,11 +18,20 @@ class ImageRepository extends BaseRepository
     }
 
     /**
+     * Випадкові зображення опублікованих новин і галерей. Фото чернеток і видалених (soft delete) записів на сайт не
+     * потрапляють, хоч самі зображення й лишаються в базі до відновлення запису.
+     *
      * @return Collection<int, Image>
      */
-    public function random(int $limit): Collection
+    public function randomPublished(int $limit): Collection
     {
-        return $this->query()->inRandomOrder()->limit($limit)->get();
+        return $this->query()
+            ->where(fn ($query) => $query
+                ->whereHas('news', fn ($news) => $news->published())
+                ->orWhereHas('photoGalleries', fn ($galleries) => $galleries->published()))
+            ->inRandomOrder()
+            ->limit($limit)
+            ->get();
     }
 
     /**
@@ -31,6 +40,14 @@ class ImageRepository extends BaseRepository
     public function idsOfOwner(News|PhotoGallery $owner): array
     {
         return $owner->images()->pluck('images.id')->all();
+    }
+
+    /**
+     * Змінює опис (alt) зображень власника, у яких він дорівнює $from.
+     */
+    public function replaceAltOfOwner(News|PhotoGallery $owner, string $from, string $to): void
+    {
+        $this->query()->whereKey($this->idsOfOwner($owner))->where('alt', $from)->update(['alt' => $to]);
     }
 
     /**
@@ -50,17 +67,32 @@ class ImageRepository extends BaseRepository
     }
 
     /**
-     * Зображення на диску public (завантажені через адмінку), яким бракує хоча б однієї зменшеної копії. Перебір за
-     * id, тож оновлювати копії під час обходу безпечно.
+     * Зображення на диску public (завантажені через адмінку), яким бракує хоча б однієї зменшеної копії чи її ширини. Перебір за
+     * id, тож оновлювати копії під час обходу безпечно. Ті, обробка яких уже впала, — лише з $includeFailed.
      *
      * @return LazyCollection<int, Image>
      */
-    public function uploadedWithoutThumbs(): LazyCollection
+    public function uploadedWithoutThumbs(bool $includeFailed = false): LazyCollection
     {
         return $this->query()
             ->where('disk', 'public')
-            ->where(fn ($query) => $query->whereNull('thumb_url')->orWhereNull('thumb_small_url'))
+            ->when(! $includeFailed, fn ($query) => $query->whereNull('thumbs_failed_at'))
+            ->where(fn ($query) => $query
+                ->whereNull('thumb_url')
+                ->orWhereNull('thumb_small_url')
+                ->orWhereNull('thumb_width')
+                ->orWhereNull('thumb_small_width'))
             ->lazyById();
+    }
+
+    /**
+     * Усі зображення на диску public (завантажені через адмінку).
+     *
+     * @return LazyCollection<int, Image>
+     */
+    public function uploaded(): LazyCollection
+    {
+        return $this->query()->where('disk', 'public')->lazyById();
     }
 
     /**

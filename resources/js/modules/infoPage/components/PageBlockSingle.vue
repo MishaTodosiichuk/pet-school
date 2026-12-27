@@ -2,27 +2,23 @@
 import {computed} from 'vue'
 import {PageBlockType} from "@/modules/infoPage/types";
 import {sanitizeHtml} from "@/modules/app/composables";
+import {EmptyState} from "@/modules/app/components";
+import BlockDocument from "./BlockDocument.vue";
 
 const props = defineProps<{
     blocks: PageBlockType[]
 }>()
-
-const hasBlocks = computed(() => props.blocks.length > 0)
 
 const singleBlock = computed(() => {
     return props.blocks.length === 1
         ? props.blocks[0]
         : null
 })
-
-const isPdf = computed(() => {
-    return singleBlock.value?.filePath?.toLowerCase()?.endsWith('.pdf')
-})
 </script>
 
 <template>
     <div class="page-blocks-single">
-        <template v-if="hasBlocks && singleBlock">
+        <template v-if="singleBlock">
             <div class="page-blocks__single-item">
                 <div class="header-block">
                     <h2 v-if="singleBlock.title">
@@ -39,56 +35,28 @@ const isPdf = computed(() => {
 
                 <div
                     v-if="singleBlock.text"
-                    class="description"
+                    class="description rich-text"
                     v-html="sanitizeHtml(singleBlock.text)"
                 />
 
-                <div
+                <BlockDocument
                     v-if="singleBlock.filePath"
-                    class="pdf-container"
-                >
-                    <template v-if="isPdf">
-                        <iframe
-                            :src="`${singleBlock.filePath}#toolbar=0`"
-                            width="100%"
-                            height="800"
-                        />
-                    </template>
-
-                    <template v-else>
-                        <a
-                            :href="singleBlock.filePath"
-                            target="_blank"
-                            class="download-file"
-                        >
-                            Відкрити документ
-                        </a>
-                    </template>
-                </div>
+                    :file-path="singleBlock.filePath"
+                    :title="singleBlock.title"
+                    :height="800"
+                />
             </div>
         </template>
 
         <template v-else>
-            <div class="unfounded-block">
-                <div class="unfounded-content">
-                    <p>
-                        Нам шкода, даних для даної сторінки не знайдено :(
-                    </p>
-
-                    <span>
-                        Спробуйте звʼязатися з адміністрацією
-                    </span>
-
-                    <RouterLink to="/contacts">
-                        <button
-                            type="button"
-                            class="el-button el-button--warning button-contacts"
-                        >
-                            Перейти на сторінку контактів
-                        </button>
-                    </RouterLink>
-                </div>
-            </div>
+            <EmptyState
+                title="Нам шкода, даних для даної сторінки не знайдено :("
+                text="Спробуйте звʼязатися з адміністрацією"
+            >
+                <RouterLink to="/contacts" class="el-button el-button--warning !h-12 w-full max-w-[363px]">
+                    Перейти на сторінку контактів
+                </RouterLink>
+            </EmptyState>
         </template>
     </div>
 </template>
@@ -121,131 +89,6 @@ const isPdf = computed(() => {
         margin-bottom: $space-6;
         font-size: $font-size-md;
         color: $color-gray-700;
-        line-height: 1.6;
-
-        overflow-wrap: break-word;
-        word-break: break-word;
-
-        :deep(span) {
-            overflow-wrap: break-word;
-            word-break: break-word;
-        }
-
-        :deep(p) {
-            margin-bottom: $space-3;
-
-            &:last-child {
-                margin-bottom: 0;
-            }
-        }
-
-        :deep(br) {
-            display: block;
-            content: "";
-            margin-top: $space-1;
-        }
-
-        :deep(ul) {
-            list-style-type: disc;
-            margin-left: $space-5;
-            margin-bottom: $space-4;
-            padding-left: $space-2;
-
-            li {
-                margin-bottom: $space-2;
-            }
-        }
-
-        :deep(ol) {
-            list-style-type: decimal;
-            margin-left: $space-5;
-            margin-bottom: $space-4;
-            padding-left: $space-2;
-
-            li {
-                margin-bottom: $space-2;
-            }
-        }
-
-        :deep(table) {
-            width: 100%;
-            border-collapse: collapse;
-            margin: $space-4 0;
-            font-size: $font-size-sm;
-            background: $color-white;
-            border-radius: 4px;
-            overflow: hidden;
-
-            th, td {
-                border: 1px solid $color-gray-300;
-                padding: $space-3 $space-4;
-                text-align: left;
-                vertical-align: middle;
-            }
-
-            th {
-                background-color: $color-gray-100;
-                font-weight: 600;
-                color: $color-gray-700;
-            }
-
-            tr:nth-child(even) {
-                background-color: #fcfcfd;
-            }
-
-            tr:hover {
-                background-color: #f8fafc;
-            }
-        }
-    }
-}
-
-.pdf-container {
-    width: 100%;
-    margin-top: $space-3;
-    border-radius: 6px;
-    overflow: hidden;
-    background: #e4e4e7;
-}
-
-.download-file {
-    display: inline-block;
-    padding: $space-3;
-    text-decoration: none;
-}
-
-.unfounded-block {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 300px;
-    text-align: center;
-
-    .unfounded-content {
-        display: flex;
-        flex-direction: column;
-        gap: $space-4;
-    }
-
-    p {
-        font-size: $font-size-xl;
-        font-weight: 600;
-        color: $color-gray-500;
-    }
-
-    span {
-        font-size: $font-size-md;
-        color: $color-gray-400;
-    }
-
-    .button-contacts {
-        width: 363px;
-        height: 48px;
-
-        // Темний текст на жовтій кнопці, як у глобальному .el-button--warning (контраст AA)
-        span {
-            color: $color-black !important;
-        }
     }
 }
 </style>

@@ -4,17 +4,7 @@
     $routes = $config['routes'];
     $columns = $config['columns'];
     $search = $config['search'];
-    // Список видалених записів: замість змін і видалення — лише відновлення
-    $trashed = $config['trashed'] ?? false;
-    if ($trashed) {
-        unset($routes['edit'], $routes['show'], $routes['destroy'], $routes['create']);
-    } else {
-        $restoreRoute = $routes['restore'] ?? null;
-        unset($routes['restore']);
-    }
-
-    $serviceWidth = '80px';
-    $actionsWidth = '100px';
+    $trashed = $config['trashed'];
 @endphp
 
 @include('admin.includes.action-notification')
@@ -28,7 +18,7 @@
             <a href="{{ $search['action'] }}" class="btn btn-default">
                 <i class="fas fa-arrow-left"></i> Усі записи
             </a>
-        @elseif($restoreRoute)
+        @elseif($config['canRestore'])
             <a href="{{ $search['action'] }}?trashed=1" class="btn btn-default">
                 <i class="fas fa-trash-restore"></i> Видалені
             </a>
@@ -44,9 +34,10 @@
                            name="query"
                            class="form-control float-right"
                            placeholder="Пошук..."
+                           aria-label="Пошук"
                            value="{{ request('query') }}">
                     <div class="input-group-append">
-                        <button type="submit" class="btn btn-default">
+                        <button type="submit" class="btn btn-default" aria-label="Шукати">
                             <i class="fas fa-search"></i>
                         </button>
                     </div>
@@ -60,27 +51,21 @@
             <thead>
             <tr>
                 @foreach($columns as $key => $column)
-                    @php
-                        $width = 'auto';
-                        if ($key === 'id' || $key === 'publish') {
-                            $width = $serviceWidth;
-                        }
-                    @endphp
-                    <th class="{{ $column['class'] ?? '' }}" style="width: {{ $width }};">
+                    <th class="{{ $column['class'] ?? '' }} {{ in_array($key, ['id', 'publish'], true) ? 'table-col-service' : '' }}">
                         {{ $column['label'] }}
                     </th>
                 @endforeach
                 @if(isset($routes['edit']))
-                    <th class="text-center" style="width: {{ $actionsWidth }};">Змінити</th>
+                    <th class="text-center table-col-action">Змінити</th>
                 @endif
                 @if(isset($routes['show']))
-                    <th class="text-center" style="width: {{ $actionsWidth }};">Переглянути</th>
+                    <th class="text-center table-col-action">Переглянути</th>
                 @endif
                 @if(isset($routes['destroy']))
-                    <th class="text-center" style="width: {{ $actionsWidth }};">Видалити</th>
+                    <th class="text-center table-col-action">Видалити</th>
                 @endif
                 @if(isset($routes['restore']))
-                    <th class="text-center" style="width: {{ $actionsWidth }};">Відновити</th>
+                    <th class="text-center table-col-action">Відновити</th>
                 @endif
             </tr>
             </thead>
@@ -95,6 +80,8 @@
                                 @include('admin.includes.buttons.actions.publish')
                             @elseif(isset($column['type']) && $column['type'] === 'id')
                                 {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
+                            @elseif(isset($column['type']) && $column['type'] === 'html')
+                                {{ \App\Support\HtmlText::toPlain(data_get($action, $key)) }}
                             @else
                                 {{ data_get($action, $key) }}
                             @endif

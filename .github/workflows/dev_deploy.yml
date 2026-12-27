@@ -3,6 +3,12 @@ on:
   push:
     branches:
       - main
+
+# Два швидкі push не деплоять на один сервер водночас: наступний чекає, поки завершиться поточний
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
 jobs:
   # Перевірки перед деплоєм: якщо хоч одна впаде, deploy не запуститься і сервер лишиться на попередній версії
   test:
@@ -15,7 +21,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pgsql, gd, bcmath, intl
+          extensions: pgsql, gd, exif, bcmath, intl
           coverage: none
 
       - name: Setup Node.js
@@ -32,7 +38,7 @@ jobs:
         run: cp .env.example .env && php artisan key:generate
 
       - name: Install node_modules
-        run: npm ci && npm install --save-dev @rollup/rollup-linux-x64-gnu
+        run: npm ci
 
       - name: Typecheck (vue-tsc)
         run: npm run typecheck
@@ -52,13 +58,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pgsql, gd, bcmath, intl
+          extensions: pgsql, gd, exif, bcmath, intl
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -66,44 +72,64 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      # Значення передаються змінними середовища, а не текстом скрипта, і екрануються для dotenv: інакше $, лапки, # чи
+      # пробіл у паролі змінили б його в .env
       - name: Create .env file
+        env:
+          APP_NAME: ${{ vars.DEV__APP_NAME }}
+          APP_ENV: ${{ vars.DEV__APP_ENV }}
+          APP_KEY: ${{ secrets.DEV__APP_KEY }}
+          APP_LOCALE: 'uk'
+          APP_URL: ${{ vars.DEV__APP_URL }}
+          APP_DEBUG: ${{ vars.DEV__APP_DEBUG }}
+          DB_CONNECTION: 'mysql'
+          DB_HOST: ${{ secrets.DEV__DB_HOST }}
+          DB_PORT: '3306'
+          DB_DATABASE: ${{ secrets.DEV__DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DEV__DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DEV__DB_PASSWORD }}
+          RECAPTCHA_SITE_KEY: ${{ secrets.DEV__RECAPTCHA_SITE_KEY }}
+          RECAPTCHA_SECRET_KEY: ${{ secrets.DEV__RECAPTCHA_SECRET_KEY }}
+          MAPS_API_KEY: ${{ secrets.DEV__MAPS_API_KEY }}
+          TRUSTED_PROXIES: ${{ vars.DEV__TRUSTED_PROXIES }}
         run: |
-          echo "APP_NAME='${{ vars.DEV__APP_NAME }}'" >> .env
-          echo "APP_ENV=${{ vars.DEV__APP_ENV }}" >> .env
-          echo "APP_KEY=${{ secrets.DEV__APP_KEY }}" >> .env
-          echo "APP_URL=${{ vars.DEV__APP_URL }}" >> .env
-          echo "APP_DEBUG=${{ vars.DEV__APP_DEBUG }}" >> .env
-          echo "DB_CONNECTION=mysql" >> .env
-          echo "DB_HOST=${{ secrets.DEV__DB_HOST }}" >> .env
-          echo "DB_PORT=3306" >> .env
-          echo "DB_DATABASE=${{ secrets.DEV__DB_DATABASE }}" >> .env
-          echo "DB_USERNAME=${{ secrets.DEV__DB_USERNAME }}" >> .env
-          echo "DB_PASSWORD=${{ secrets.DEV__DB_PASSWORD }}" >> .env
-          echo "VITE_APP_NAME=\"${{ vars.DEV__APP_NAME }}\"" >> .env
-          echo "RECAPTCHA_SITE_KEY=\"${{ secrets.DEV__RECAPTCHA_SITE_KEY }}\"" >> .env
-          echo "RECAPTCHA_SECRET_KEY=\"${{ secrets.DEV__RECAPTCHA_SECRET_KEY }}\"" >> .env
-          echo "MAPS_API_KEY=\"${{ secrets.DEV__MAPS_API_KEY }}\"" >> .env
-          echo "TRUSTED_PROXIES=\"${{ vars.DEV__TRUSTED_PROXIES }}\"" >> .env
+          for NAME in APP_NAME APP_ENV APP_KEY APP_LOCALE APP_URL APP_DEBUG DB_CONNECTION \
+            DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD \
+            RECAPTCHA_SITE_KEY RECAPTCHA_SECRET_KEY MAPS_API_KEY TRUSTED_PROXIES; do
+            VALUE=$(printf '%s' "${!NAME}" | sed 's/[\\"$]/\\&/g')
+            printf '%s="%s"\n' "$NAME" "$VALUE" >> .env
+          done
 
       - name: Install node_modules
-        run: npm ci && npm install --save-dev @rollup/rollup-linux-x64-gnu
+        run: npm ci
 
       - name: Build assets (Vite)
         run: npm run build
 
       - name: Set maintenance mode
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5: закріплено комітом, дія отримує SSH-ключ і пароль БД
         with:
           host: ${{ secrets.DEV__REMOTE_HOST }}
           username: ${{ secrets.DEV__REMOTE_USER }}
           port: 22
           key: ${{ secrets.DEV__SSH_PRIVATE_KEY }}
-          script: "cd ${{ vars.DEV__REMOTE_PATH }} && (/usr/bin/php8.4 artisan down) || true"
+          # Розширення PHP перевіряються до режиму обслуговування: без них composer install упав би вже після нього, і
+          # сайт лишився б недоступним. exif потрібен для повороту фото, gd — для зменшених копій
+          script: |
+            for EXTENSION in exif gd; do
+              if ! /usr/bin/php8.4 -r "exit(extension_loaded('$EXTENSION') ? 0 : 1);"; then
+                echo "PHP extension is missing on the server: $EXTENSION"
+                exit 1
+              fi
+            done
+            cd ${{ vars.DEV__REMOTE_PATH }} && (/usr/bin/php8.4 artisan down) || true
 
       - name: rsync deploy
-        uses: burnett01/rsync-deployments@5.2
+        uses: burnett01/rsync-deployments@0dc935cdecc5f5e571865e60d2a6cdc673704823 # 5.2: закріплено комітом, дія отримує SSH-ключ
+        # vendor/ не передається й не видаляється: у цій джобі його немає, тож --delete стирав би залежності сервера
+        # до composer install (довший простій, а при збої composer сайт без vendor). node_modules/ на сервері не потрібен.
         with:
-          switches: -avzr --delete --exclude 'storage/' --exclude .git
+          switches: -avzr --delete --exclude 'storage/' --exclude .git --exclude 'vendor/' --exclude 'node_modules/'
           path: .
           remote_host: ${{ secrets.DEV__REMOTE_HOST }}
           remote_user: ${{ secrets.DEV__REMOTE_USER }}
@@ -111,7 +137,7 @@ jobs:
           remote_path: ${{ vars.DEV__REMOTE_PATH }}
 
       - name: storage rsync deploy
-        uses: burnett01/rsync-deployments@5.2
+        uses: burnett01/rsync-deployments@0dc935cdecc5f5e571865e60d2a6cdc673704823 # 5.2: закріплено комітом, дія отримує SSH-ключ
         with:
           switches: -avzr
           path: ./storage/.
@@ -121,7 +147,7 @@ jobs:
           remote_path: "${{ vars.DEV__REMOTE_PATH }}/storage"
 
       - name: Deploy to server (PHP actions)
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5: закріплено комітом, дія отримує SSH-ключ і пароль БД
         # Доступ до бази для бекапу передається змінними середовища (envs), а не текстом скрипта
         env:
           DB_HOST: ${{ secrets.DEV__DB_HOST }}
@@ -161,10 +187,16 @@ jobs:
             echo "Database backup: $BACKUP.gz"
 
             /usr/bin/php8.4 artisan migrate --force
-            # Прев'ю й розміри для зображень, завантажених до появи thumb_url; нові отримують їх під час
-            # завантаження. Обробляє лише зображення без прев'ю, тож на звичайному деплої нічого не робить
-            /usr/bin/php8.4 artisan images:optimize
-            /usr/bin/php8.4 artisan cache:clear
+            # cache:clear не викликаємо: у кеші лише ключі «новину переглянуто за 24 год», і їх скидання на кожному
+            # деплої дає повторний підрахунок переглядів
             /usr/bin/php8.4 artisan view:cache
             /usr/bin/php8.4 artisan config:cache
+            /usr/bin/php8.4 artisan route:cache
             /usr/bin/php8.4 artisan up
+            # Планувальника на сервері немає, тож прострочені дані прибираються з кожним деплоєм
+            /usr/bin/php8.4 artisan cache:prune-expired
+            /usr/bin/php8.4 artisan feedback:prune
+            # Прев'ю й ширини копій для зображень, яким їх бракує; нові отримують їх під час завантаження. Запуск
+            # після up: сайт працює й без копій (зображення без srcset), тож обробка не подовжує простій і її збій
+            # не лишає сайт у режимі обслуговування
+            /usr/bin/php8.4 artisan images:optimize

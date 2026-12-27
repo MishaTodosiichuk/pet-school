@@ -23,7 +23,8 @@ class NewsFactory extends Factory
         return [
             'title' => $title,
             'description' => $this->faker->realText(500),
-            'slug' => Str::slug($title),
+            // realText бере уривки з малого корпусу, і заголовки повторюються: суфікс тримає slug унікальним (unique-індекс)
+            'slug' => Str::slug($title).'-'.$this->faker->unique()->numberBetween(1, 999999),
             'views_count' => rand(0, 100),
             'publish' => $this->faker->boolean(80),
             'created_at' => now(),

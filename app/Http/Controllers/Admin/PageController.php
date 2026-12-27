@@ -72,12 +72,7 @@ class PageController extends Controller
 
         $formConfig = $this->integrateManagerPage->getFormConfig('patch', $page);
 
-        return view('admin.pages.page.edit', [
-            'model' => $page,
-            'page' => $page,
-            'breadcrumbs' => $breadcrumbs,
-            'formConfig' => $formConfig,
-        ]);
+        return view('admin.pages.page.edit', compact('page', 'breadcrumbs', 'formConfig'));
     }
 
     /**
@@ -87,8 +82,9 @@ class PageController extends Controller
     {
         $page = $this->pageService->update(
             $page,
-            PageData::from($request->safe()->except('blocks')),
+            PageData::from($request->safe()->except(['blocks', 'loaded_blocks'])),
             $request->validated('blocks', []),
+            $request->loadedIds('loaded_blocks'),
         );
 
         return $this->redirectAfterSave($request->input('redirect_after'), 'admin.page', $page->id)

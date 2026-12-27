@@ -2,11 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Data\MenuData;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Services\Menu\MenuServiceInterface;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -20,13 +22,13 @@ class MenuAndPageSeeder extends Seeder
     /**
      * Run the database seeds.
      */
-    public function run(): void
+    public function run(MenuServiceInterface $menuService): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        PageBlock::truncate();
-        Menu::truncate();
-        Page::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        Schema::withoutForeignKeyConstraints(function (): void {
+            PageBlock::truncate();
+            Menu::truncate();
+            Page::truncate();
+        });
 
         Storage::disk('public')->put(self::SAMPLE_DOCUMENT, $this->samplePdf());
 
@@ -37,7 +39,7 @@ class MenuAndPageSeeder extends Seeder
                 'Педагогічний колектив',
             ],
             'Прозорість та інформаційна відкритість закладу освіти' => [
-                'Cтатут закладу освіти',
+                'Статут закладу освіти',
                 'Ліцензії на провадження освітньої діяльності',
                 'Структура та органи управління закладу освіти',
                 'Кадровий склад закладу освіти згідно з ліцензійними умовами',
@@ -143,23 +145,23 @@ class MenuAndPageSeeder extends Seeder
                 $parentPageId = $this->generatePageWithBlocks($parentTitle);
             }
 
-            $parent = Menu::query()->create([
+            // Слаг будує сервіс: назви повторюються в різних розділах, а слаг унікальний
+            $parent = $menuService->create(MenuData::from([
                 'title' => $parentTitle,
-                'slug' => Str::slug($parentTitle),
                 'publish' => true,
                 'page_id' => $parentPageId,
-            ]);
+            ]));
 
             if (! empty($children)) {
                 foreach ($children as $childTitle) {
                     $childPageId = $this->generatePageWithBlocks($childTitle);
 
-                    $parent->children()->create([
+                    $menuService->create(MenuData::from([
                         'title' => $childTitle,
-                        'slug' => Str::slug($childTitle),
+                        'parent_id' => $parent->id,
                         'publish' => true,
                         'page_id' => $childPageId,
-                    ]);
+                    ]));
                 }
             }
         }

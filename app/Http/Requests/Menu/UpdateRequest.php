@@ -1,22 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Menu;
 
 use App\Services\Menu\MenuServiceInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateRequest extends FormRequest
+/**
+ * Правила як у створенні; slug унікальний серед інших пунктів, а батько не може бути самим пунктом, і пункт із
+ * дочірніми батька не має.
+ */
+class UpdateRequest extends StoreRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Get the validation rules that apply to the request.
      *
@@ -24,25 +21,28 @@ class UpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        $menuId = $this->route('menu')->id ?? $this->route('menu');
+        $menu = $this->route('menu');
+        $rules = parent::rules();
 
         return [
-            'title' => ['required', 'string', 'max:150', 'min:3'],
-            'slug' => [
-                'nullable',
-                'string',
-                'max:100',
-                'min:3',
-                Rule::unique('menus', 'slug')->ignore($menuId)],
-            'publish' => ['nullable', 'boolean'],
-            // Пункт не може стати дочірнім до себе чи свого нащадка: дерево зациклиться
+            ...$rules,
+            'slug' => $this->slugRules('menus', $menu),
+            // Так само виключено й зациклення дерева: батько — не сам пункт; пункт із дочірніми лишається верхнього
+            // рівня, інакше його дочірні опинилися б на третьому
             'parent_id' => [
-                'nullable',
-                'integer',
-                'exists:menus,id',
-                Rule::notIn(app(MenuServiceInterface::class)->getSubtreeIds((int) $menuId)),
+                ...$rules['parent_id'],
+                Rule::notIn([$menu->id]),
+                Rule::prohibitedIf(fn () => app(MenuServiceInterface::class)->hasChildren($menu->id)),
             ],
-            'page_id' => ['nullable', 'integer', 'exists:pages,id'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            ...parent::messages(),
+            'parent_id.not_in' => 'Пункт меню не може бути батьком самого себе.',
+            'parent_id.prohibited' => 'Пункт меню з дочірніми пунктами не може стати дочірнім.',
         ];
     }
 }

@@ -3,17 +3,20 @@
 import {ref} from "vue";
 import {NewsType} from "@/modules/news/types/news";
 import {useReveal} from "@/modules/app/composables";
+import {EmptyState} from "@/modules/app/components";
 import Card from "./Card.vue";
 
 const props = withDefaults(defineProps<{
     news: NewsType[] | null,
     isFiltered?: boolean,
     isLoading?: boolean,
+    isFailed?: boolean,
     headingTag?: 'h2' | 'h3'
 }>(), {
     news: () => [],
     isFiltered: false,
     isLoading: false,
+    isFailed: false,
     headingTag: 'h3',
 })
 
@@ -33,17 +36,15 @@ useReveal(listRef, 'article', () => props.news)
             <div class="hr"></div>
         </article>
     </div>
-    <div v-else class="unfounded-block">
-        <!-- Поки новини вантажаться, блок лише тримає місце: без цього спершу блимало «Новин поки немає» -->
-        <div v-if="isLoading" class="unfounded-content"></div>
-        <div v-else-if="isFiltered" class="unfounded-content">
-            <p>Нам шкода, за заданими датами нічого не знайдено :(</p>
-            <span>Спробуйте змінити фільтр</span>
-        </div>
-        <div v-else class="unfounded-content">
-            <p>Новин поки немає</p>
-        </div>
-    </div>
+    <!-- Поки новини вантажаться, блок лише тримає місце: без цього спершу блимало «Новин поки немає» -->
+    <EmptyState v-else-if="isLoading"/>
+    <EmptyState v-else-if="isFailed" title="Не вдалося завантажити новини" text="Спробуйте оновити сторінку"/>
+    <EmptyState
+        v-else-if="isFiltered"
+        title="Нам шкода, за заданими датами нічого не знайдено :("
+        text="Спробуйте змінити фільтр"
+    />
+    <EmptyState v-else title="Новин поки немає"/>
 </template>
 
 <style scoped lang="scss">
@@ -60,30 +61,6 @@ useReveal(listRef, 'article', () => props.news)
         @media (max-width: $breakpoint-md) {
             margin: $space-3 0;
         }
-    }
-}
-.unfounded-block {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    min-height: 300px;
-    width: 100%;
-    font-family: $font-main;
-    font-size: $font-size-xl;
-    font-weight: 600;
-    color: $color-gray-500;
-
-    .unfounded-content {
-        display: flex;
-        flex-direction: column;
-        gap: $space-4;
-    }
-
-    span {
-        font-size: $font-size-md;
-        font-weight: normal;
-        color: $color-gray-400;
     }
 }
 </style>

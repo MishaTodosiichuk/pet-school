@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,6 +19,9 @@ class Image extends Model
             'url',
             'thumb_url',
             'thumb_small_url',
+            'thumb_width',
+            'thumb_small_width',
+            'thumbs_failed_at',
             'alt',
             'disk',
             'mime_type',
@@ -28,5 +33,10 @@ class Image extends Model
     public function news(): BelongsToMany
     {
         return $this->belongsToMany(News::class, 'image_news');
+    }
+
+    public function photoGalleries(): BelongsToMany
+    {
+        return $this->belongsToMany(PhotoGallery::class, 'photo_galleries_image');
     }
 }

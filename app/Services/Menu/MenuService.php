@@ -10,13 +10,16 @@ use App\Models\Menu;
 use App\Repositories\MenuRepository;
 use App\Services\BaseService;
 use App\Services\Concerns\GeneratesSlugFromTitle;
+use App\Services\Concerns\KeepsUnavailableOption;
+use App\Services\Concerns\PublishesRecords;
+use App\Services\Concerns\RestoresRecords;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Data;
 
 class MenuService extends BaseService implements MenuServiceInterface
 {
-    use GeneratesSlugFromTitle;
+    use GeneratesSlugFromTitle, KeepsUnavailableOption, PublishesRecords, RestoresRecords;
 
     public function __construct(
         private readonly MenuRepository $menuRepository,
@@ -37,12 +40,12 @@ class MenuService extends BaseService implements MenuServiceInterface
 
     public function create(Data $data): MenuData
     {
-        return parent::create($data);
+        return $this->savingUniqueSlug(fn (): MenuData => parent::create($data));
     }
 
     public function update(Model $model, Data $data): MenuData
     {
-        return parent::update($model, $data);
+        return $this->savingUniqueSlug(fn (): MenuData => parent::update($model, $data));
     }
 
     protected function attributes(Data $data, ?Model $model = null): array
@@ -55,20 +58,27 @@ class MenuService extends BaseService implements MenuServiceInterface
         return MenuData::collect($this->menuRepository->publishedRootsWithChildren(), Collection::class);
     }
 
-    public function getParentOptions(?int $exceptMenuId = null): Collection
+    public function getParentOptions(?int $exceptMenuId = null, ?int $currentParentId = null): Collection
     {
-        // Дочірні пункти позначаються префіксом «_», щоб у списку було видно вкладеність.
-        return $this->menuRepository->allExceptSubtree($exceptMenuId)
-            ->map(fn (Menu $menu) => new OptionData(
-                id: $menu->id,
-                display_name: ($menu->parent_id ? '_ ' : '')."{$menu->id} | {$menu->title}",
-            ))
-            ->toBase();
+        // Пункт із дочірніми лишається верхнього рівня: інакше його дочірні опинилися б на третьому
+        $options = $exceptMenuId !== null && $this->hasChildren($exceptMenuId)
+            ? collect()
+            : $this->menuRepository->rootsExcept($exceptMenuId)
+                ->map(fn (Menu $menu) => new OptionData(id: $menu->id, display_name: "{$menu->id} | {$menu->title}"))
+                ->toBase();
+
+        // Поточний батько може бути недоступним, коли дерево глибше двох рівнів або батько в кошику
+        return $this->withUnavailableCurrent($options, $currentParentId, 'недоступний, оберіть іншого батька');
     }
 
-    public function getSubtreeIds(int $menuId): array
+    public function hasChildren(int $menuId): bool
     {
-        return $this->menuRepository->subtreeIds($menuId);
+        return $this->menuRepository->hasChildren($menuId);
+    }
+
+    public function canBeRestored(Menu $menu): bool
+    {
+        return $menu->parent_id === null || $this->menuRepository->isRoot($menu->parent_id);
     }
 
     public function hasPublishedSlug(string $slug): bool
@@ -79,5 +89,10 @@ class MenuService extends BaseService implements MenuServiceInterface
     public function getWithPublishedPageBySlug(string $slug): MenuData
     {
         return MenuData::from($this->menuRepository->findPublishedBySlugWithPublishedPageBlocksOrFail($slug));
+    }
+
+    protected function slugExists(string $slug, ?int $exceptId): bool
+    {
+        return $this->menuRepository->slugExists($slug, $exceptId);
     }
 }

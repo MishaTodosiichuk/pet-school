@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -42,6 +44,8 @@ class News extends Model
 
     public function images(): BelongsToMany
     {
-        return $this->belongsToMany(Image::class, 'image_news');
+        return $this->belongsToMany(Image::class, 'image_news')
+            // Обкладинка новини — перше зображення, а без сортування база порядку не гарантує
+            ->orderByPivot('id');
     }
 }

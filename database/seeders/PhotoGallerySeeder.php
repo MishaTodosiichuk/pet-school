@@ -6,6 +6,7 @@ use App\Models\Image;
 use App\Models\PhotoGallery;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class PhotoGallerySeeder extends Seeder
 {
@@ -14,9 +15,11 @@ class PhotoGallerySeeder extends Seeder
      */
     public function run(): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        PhotoGallery::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        // truncate() не видаляє зв'язків із зображеннями: нові записи з тими самими id отримали б і старі фото
+        Schema::withoutForeignKeyConstraints(function (): void {
+            DB::table('photo_galleries_image')->truncate();
+            PhotoGallery::truncate();
+        });
 
         $mainSlider = PhotoGallery::factory()->create([
             'title' => 'Головний слайдер',

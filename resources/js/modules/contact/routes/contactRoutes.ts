@@ -4,6 +4,7 @@ export const contactRoutes: RouteRecordRaw[] = [
     {
         path: '/contacts',
         name: 'contacts',
-        component: () => import('@/pages/contacts/index.vue')
+        component: () => import('@/pages/contacts/index.vue'),
+        meta: {title: 'Контакти'},
     },
 ]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Managers;
 
+use App\Services\Page\PageServiceInterface;
 use Spatie\LaravelData\Data;
 
 class IntegrateManagerPage extends BaseIntegrateManager
@@ -21,14 +22,6 @@ class IntegrateManagerPage extends BaseIntegrateManager
     public function getModuleIcon(): string
     {
         return 'fas fa-info-circle';
-    }
-
-    protected function getTableColumns(): array
-    {
-        return [
-            'id' => ['label' => 'ID', 'class' => 'text-center', 'type' => 'id'],
-            'title' => ['label' => 'Назва', 'class' => ''],
-        ];
     }
 
     public function getFields(?Data $model = null): array
@@ -67,6 +60,8 @@ class IntegrateManagerPage extends BaseIntegrateManager
                 'type' => 'documents',
                 'label' => 'Файли',
                 'placeholder' => 'Оберіть файл',
+                'extensions' => PageServiceInterface::BLOCK_FILE_EXTENSIONS,
+                'maxKilobytes' => PageServiceInterface::BLOCK_FILE_MAX_KILOBYTES,
                 'column' => 'main',
                 'value' => null,
             ],

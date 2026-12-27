@@ -64,12 +64,22 @@
     object-fit: cover;
 }
 
-.img-preview-lg {
-    height: 150px;
-    object-fit: cover;
-}
-
 .img-preview-remove {
     top: 5px;
     right: 5px;
+}
+
+/* Значення у перегляді запису: переноси рядків з повідомлення відвідувача зберігаються */
+.field-value {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Ширини службових колонок таблиці списку (ID, перемикач публікації, кнопки дій) */
+.table-col-service {
+    width: 80px;
+}
+
+.table-col-action {
+    width: 100px;
 }

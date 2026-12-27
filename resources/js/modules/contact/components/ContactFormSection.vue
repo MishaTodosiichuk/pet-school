@@ -2,7 +2,7 @@
 import {vMaska} from "maska/vue"
 import {useContactStore} from "@/modules/contact/stores/contactStore"
 import {storeToRefs} from "pinia"
-import {onUnmounted, reactive} from "vue"
+import {onUnmounted, reactive, ref} from "vue"
 import {useNotify} from '@/modules/app/composables/useNotify'
 import {loadRecaptcha, removeRecaptcha, useRecaptcha} from '@/modules/app/composables/useRecaptcha'
 import {BaseSection} from "@/modules/app/components";
@@ -13,7 +13,9 @@ const {successNotify, errorNotify} = useNotify()
 const {executeRecaptcha} = useRecaptcha()
 
 const contactStore = useContactStore()
-const {errors, isSubmitting} = storeToRefs(contactStore)
+const {errors} = storeToRefs(contactStore)
+
+const isSubmitting = ref(false)
 
 const form = reactive({
     name: '',
@@ -31,18 +33,21 @@ const clearForm = () => {
 
 // reCAPTCHA v3 (~250 КБ скриптів Google) вантажимо, коли користувач почав заповнювати форму, а не з відкриттям
 // сторінки: так вона ще встигає оцінити поведінку до відправки, а відвідувачі без форми її не завантажують.
-// Якщо відправка станеться раніше, executeRecaptcha довантажить скрипт сам
+// Якщо відправка станеться раніше, executeRecaptcha дочекається того самого завантаження. Помилку завантаження тут
+// не показуємо: про неї повідомить відправка
 const onFormFocus = () => {
     if (window.recaptchaSiteKey) {
-        loadRecaptcha(window.recaptchaSiteKey)
+        loadRecaptcha(window.recaptchaSiteKey).catch(() => undefined)
     }
 }
 
 onUnmounted(() => {
     removeRecaptcha()
+    // Помилки живуть у сторі: без очищення вони показалися б на порожній формі після повернення на сторінку
+    errors.value = {}
 })
 
-const handleSubmit = async () => {
+const submitFeedback = async () => {
     const token = await executeRecaptcha('feedback_submit')
 
     if (!token) return
@@ -55,8 +60,25 @@ const handleSubmit = async () => {
     if (success) {
         successNotify('Дякуємо! Повідомлення успішно надіслано!')
         clearForm()
+    } else if (errors.value.captcha?.length) {
+        // Поля captcha у формі немає: відмову reCAPTCHA показуємо повідомленням, інакше кнопка нічого не відповідає
+        errorNotify(errors.value.captcha[0])
     } else if (Object.keys(errors.value).length === 0) {
         errorNotify('Сталася помилка на сервері. Спробуйте пізніше.')
+    }
+}
+
+// Кнопка блокується ще до токена: скрипт reCAPTCHA може вантажитися кілька секунд, і повторний клік надіслав би
+// друге повідомлення
+const handleSubmit = async () => {
+    if (isSubmitting.value) return
+
+    isSubmitting.value = true
+
+    try {
+        await submitFeedback()
+    } finally {
+        isSubmitting.value = false
     }
 }
 </script>
@@ -85,20 +107,15 @@ const handleSubmit = async () => {
                 :errors="errors.email"
             />
 
-            <div class="form-group" :class="{ 'has-error': errors.phone?.length }">
-                <label for="phone">Контактний телефон</label>
-                <input
-                    v-maska
-                    data-maska="+38 (###) ###-##-##"
-                    type="text"
-                    id="phone"
-                    v-model="form.phone"
-                    placeholder="+38 (0__) ___-__-__"
-                >
-                <span v-for="error in errors.phone ?? []" :key="error" class="error-msg">
-                    {{ error }}
-                </span>
-            </div>
+            <!-- Директива на компоненті: maska сама знаходить input усередині -->
+            <FormGroup
+                v-maska="'+38 (###) ###-##-##'"
+                id="phone"
+                label="Контактний телефон"
+                placeholder="+38 (0__) ___-__-__"
+                v-model="form.phone"
+                :errors="errors.phone"
+            />
 
             <Textarea
                 v-model="form.message"
@@ -124,45 +141,6 @@ const handleSubmit = async () => {
     gap: $space-4;
     font-family: $font-main;
     width: 100%;
-
-    .form-group {
-        display: flex;
-        flex-direction: column;
-        gap: $space-1;
-
-        label {
-            color: $color-gray-700;
-            font-weight: 500;
-
-            span {
-                color: $color-error;
-            }
-        }
-
-        input {
-            padding: $space-3;
-            border: 1px solid $color-gray-300;
-            border-radius: $space-2;
-            font-family: inherit;
-            outline: none;
-            transition: border-color 0.3s;
-
-            &:focus {
-                border-color: $color-primary;
-            }
-        }
-
-        &.has-error {
-            input {
-                border-color: $color-error;
-            }
-
-            .error-msg {
-                color: $color-error;
-                font-size: $font-size-sm;
-            }
-        }
-    }
 
     button {
         width: 363px;

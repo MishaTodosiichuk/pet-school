@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import {ElPagination} from 'element-plus'
+import {ElConfigProvider, ElPagination} from 'element-plus'
 import 'element-plus/es/components/pagination/style/css'
+import {elementLocale} from '@/modules/app/utils/elementLocale'
 import {MetaType} from "@/modules/app/types";
 import {scrollToTop} from "@/modules/app/composables";
 
 const props = withDefaults(defineProps<{
     meta: MetaType | null
-    fetchData: Function
+    // applyAfter — дані застосовуються лише після нього, хоч запит іде одразу
+    fetchData: (page: number, append: boolean, applyAfter?: Promise<void>) => Promise<void>
 }>(), {
     meta: null,
 })
+// Запит і прокрутка вгору йдуть паралельно, а нові записи рендеряться лише після прокрутки: інакше вони з'являлися б,
+// поки сторінка ще внизу, точку появи всіх уже пройдено, і анімація відпрацьовувала б невидимо для користувача
 const handlePageChange = async (page: number) => {
-    await props.fetchData(page, false)
-    scrollToTop()
+    await props.fetchData(page, false, scrollToTop())
 }
 
 const loadMore = async () => {
@@ -26,18 +29,20 @@ const loadMore = async () => {
 
 <template>
     <section class="pagination-wrapper">
-        <el-pagination
-            v-if="meta && meta.total > meta.per_page"
-            background
-            layout="prev, pager, next"
-            :current-page="meta.current_page"
-            :page-size="meta.per_page"
-            :total="meta.total"
-            @current-change="handlePageChange"
-        />
+        <el-config-provider v-if="meta && meta.total > meta.per_page" :locale="elementLocale">
+            <el-pagination
+                background
+                layout="prev, pager, next"
+                :current-page="meta.current_page"
+                :page-size="meta.per_page"
+                :total="meta.total"
+                @current-change="handlePageChange"
+            />
+        </el-config-provider>
 
         <button
             v-if="meta && meta.current_page < meta.last_page"
+            type="button"
             class="load-more-btn"
             @click="loadMore"
         >
@@ -45,7 +50,7 @@ const loadMore = async () => {
         </button>
     </section>
 </template>
-<style lang="scss">
+<style scoped lang="scss">
 .pagination-wrapper {
     display: flex;
     flex-direction: column;
@@ -54,7 +59,8 @@ const loadMore = async () => {
     margin-top: 2rem;
 }
 
-.el-pagination.is-background .el-pager li:not(.is-disabled).is-active {
+// Елементи сторінок рендерить ElPagination: у scoped-стилях — через :deep
+.pagination-wrapper :deep(.el-pagination.is-background .el-pager li:not(.is-disabled).is-active) {
     background-color:$color-accent !important;
     color: $color-black !important;
 }
@@ -74,11 +80,6 @@ const loadMore = async () => {
         color: $color-black;
         border-color: #bd7905;
         box-shadow: $shadow-lg;
-    }
-
-    &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
     }
 }
 </style>

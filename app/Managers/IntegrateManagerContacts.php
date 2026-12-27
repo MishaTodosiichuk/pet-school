@@ -88,9 +88,4 @@ class IntegrateManagerContacts extends BaseIntegrateManager
             ],
         ];
     }
-
-    public function getDynamicFields(?Data $model = null): array
-    {
-        return [];
-    }
 }

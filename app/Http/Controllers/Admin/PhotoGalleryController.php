@@ -14,6 +14,7 @@ use App\Http\Requests\UpdatePublishRequest;
 use App\Managers\IntegrateManagerPhotoGallery;
 use App\Models\PhotoGallery;
 use App\Services\PhotoGallery\PhotoGalleryServiceInterface;
+use Illuminate\Http\Response;
 
 class PhotoGalleryController extends Controller
 {
@@ -30,8 +31,9 @@ class PhotoGalleryController extends Controller
     public function index(SearchRequest $request)
     {
         $breadcrumbs = $this->integrateManagerPhotoGallery->getBreadcrumbs('index');
-        $gallery = $this->photoGalleryService->index($request->validated('query'));
-        $tableConfig = $this->integrateManagerPhotoGallery->getTableConfig();
+        $trashed = $request->boolean('trashed');
+        $gallery = $this->photoGalleryService->index($request->validated('query'), onlyTrashed: $trashed);
+        $tableConfig = $this->integrateManagerPhotoGallery->getTableConfig($trashed);
 
         return view('admin.pages.gallery.index', compact('gallery', 'tableConfig', 'breadcrumbs'));
     }
@@ -83,9 +85,10 @@ class PhotoGalleryController extends Controller
     {
         $gallery = $this->photoGalleryService->update(
             $gallery,
-            PhotoGalleryData::from($request->safe()->except(['images', 'images_uploads'])),
+            PhotoGalleryData::from($request->safe()->except(['images', 'images_uploads', 'loaded_images'])),
             $request->validated('images', []),
             $request->validated('images_uploads', []),
+            $request->loadedIds('loaded_images'),
         );
 
         return $this->redirectAfterSave($request->input('redirect_after'), 'admin.gallery', $gallery->id)
@@ -103,11 +106,21 @@ class PhotoGalleryController extends Controller
             ->with('success', 'Галерею успішно видалено!');
     }
 
-    public function updatePublish(UpdatePublishRequest $request, PhotoGallery $gallery)
+    /**
+     * Перемикач публікації в таблиці: AJAX-запит (public/js/admin.js), сторінка не перезавантажується.
+     */
+    public function updatePublish(UpdatePublishRequest $request, PhotoGallery $gallery): Response
     {
         $this->photoGalleryService->setPublished($gallery, $request->boolean('publish'));
 
+        return response()->noContent();
+    }
+
+    public function restore(PhotoGallery $gallery)
+    {
+        $this->photoGalleryService->restore($gallery);
+
         return redirect()->route('admin.gallery.index')
-            ->with('success', 'Галерею успішно оновлено!');
+            ->with('success', 'Галерею успішно відновлено!');
     }
 }

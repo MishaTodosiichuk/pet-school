@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import {onUnmounted} from 'vue';
+import {onUnmounted, ref, watch} from 'vue';
+import {useRoute} from 'vue-router';
 import {storeToRefs} from "pinia";
 import Organization from "@/modules/app/components/Organization.vue";
 import FaIcon from "@/modules/app/components/FaIcon.vue";
@@ -15,8 +16,19 @@ const closeMenu = () => menuStore.closeSideMenu();
 const overlayTransition = useGsapTransition('fade');
 const panelTransition = useGsapTransition('slideX');
 
-// Блокує прокрутку сторінки, поки меню відкрите, і закриває його на Escape
-useModalLock(isSideMenuOpen, closeMenu);
+const route = useRoute();
+const panelRef = ref<HTMLElement | null>(null);
+
+// Блокує прокрутку сторінки, поки меню відкрите, закриває його на Escape і тримає в ньому фокус
+const {focusModal} = useModalLock(isSideMenuOpen, closeMenu, panelRef);
+
+// Панель на телефоні закриває весь екран: після переходу (зокрема «Назад») нова сторінка лишалась би під нею
+watch(() => route.fullPath, closeMenu);
+
+// Клік по пункту вже відкритої сторінки маршрут не змінює, тож закриваємо й за самим кліком по посиланню
+const handleBodyClick = (event: MouseEvent) => {
+    if (event.target instanceof Element && event.target.closest('a')) closeMenu();
+};
 
 onUnmounted(() => {
     menuStore.closeSideMenu();
@@ -29,8 +41,16 @@ onUnmounted(() => {
             <div v-if="isSideMenuOpen" class="side-menu-overlay" @click="closeMenu"></div>
         </Transition>
 
-        <Transition :css="false" v-bind="panelTransition">
-            <div v-if="isSideMenuOpen" class="side-menu-content">
+        <Transition :css="false" v-bind="panelTransition" @after-enter="focusModal">
+            <div
+                v-if="isSideMenuOpen"
+                ref="panelRef"
+                class="side-menu-content"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Меню навігації"
+                tabindex="-1"
+            >
                 <div class="side-menu-content__header">
                     <span class="side-menu-content__title">Меню навігації</span>
                     <button type="button" class="side-menu-content__close" aria-label="Закрити меню" @click="closeMenu">
@@ -38,7 +58,7 @@ onUnmounted(() => {
                     </button>
                 </div>
 
-                <div class="side-menu-content__body">
+                <div class="side-menu-content__body" @click="handleBodyClick">
                     <List />
                     <Organization class="mob"/>
                 </div>
@@ -69,12 +89,14 @@ onUnmounted(() => {
     left: 0;
     width: 100%;
     max-width: 30%;
-    height: 100vh;
+    // dvh, а не vh: 100vh у мобільному браузері не враховує його панелей, і низ вікна ховався б під ними
+    height: 100dvh;
     background: $color-white;
     z-index: 1002;
     display: flex;
     flex-direction: column;
     box-shadow: 5px 0 15px rgba(0, 0, 0, 0.1);
+    outline: none;
 
     @media (max-width: $breakpoint-lg) {
         max-width: 100%;

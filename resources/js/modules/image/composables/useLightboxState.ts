@@ -1,10 +1,11 @@
-import { ref, watch, nextTick, computed } from 'vue';
+import { ref, watch, nextTick, computed, type Ref } from 'vue';
 import type { Swiper as SwiperClass } from 'swiper';
 import { useModalLock } from '@/modules/app/composables';
 
 export function useSwiperLightbox(
     modelValue: () => number | null,
-    emitClose: () => void
+    emitClose: () => void,
+    container: Ref<HTMLElement | null>
 ) {
     const swiperInstance = ref<SwiperClass | null>(null);
     const isOpen = computed(() => modelValue() !== null);
@@ -17,7 +18,7 @@ export function useSwiperLightbox(
         emitClose();
     };
 
-    useModalLock(isOpen, close);
+    const {focusModal} = useModalLock(isOpen, close, container);
 
     watch(modelValue, async (newIndex) => {
         if (newIndex !== null) {
@@ -32,6 +33,7 @@ export function useSwiperLightbox(
     return {
         swiperInstance,
         onSwiper,
-        close
+        close,
+        focusModal
     };
 }

@@ -31,7 +31,7 @@
         @endif
     </head>
     <body>
-        {{-- Окремий корінь Vue: лоадер (Teleport), сповіщення Element Plus і бейдж reCAPTCHA додаються в body поряд --}}
+        {{-- Окремий корінь Vue: сповіщення Element Plus і бейдж reCAPTCHA додаються в body поряд --}}
         <div id="app"></div>
     </body>
 </html>

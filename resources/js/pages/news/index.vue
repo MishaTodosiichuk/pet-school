@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {storeToRefs} from "pinia";
-import {onMounted} from "vue";
+import {computed} from "vue";
 import {useNewsStore} from "@/modules/news/stores";
 import {NewsSection} from "@/modules/news/components";
 import {useNotify} from "@/modules/app/composables";
@@ -9,7 +9,16 @@ import {BaseSection, Breadcrumbs, Datepicker, Pagination} from "@/modules/app/co
 const newsStore = useNewsStore()
 const {errorNotify} = useNotify()
 
-const {news, isLoading, newsError} = storeToRefs(newsStore)
+const {news, meta, isLoading, isAppending, newsError} = storeToRefs(newsStore)
+
+// Скелетонів стільки, скільки новин очікується: «Показати ще» на останній сторінці додає менше
+const skeletonCount = computed(() => {
+    if (!meta.value) return 10
+
+    const {total, per_page, current_page} = meta.value
+
+    return isAppending.value ? Math.min(per_page, Math.max(total - current_page * per_page, 0)) : per_page
+})
 
 // Збій на порожньому списку показує сам список; якщо ж новини вже є, вони лишаються, а про збій каже сповіщення
 const notifyIfFailed = () => {
@@ -30,10 +39,9 @@ const fetchNewsPage = async (page: number, append: boolean, applyAfter?: Promise
     notifyIfFailed()
 }
 
-onMounted(async () => {
-    // Datepicker на новій сторінці порожній, тож і фільтр стору скидаємо
-    await fetchNews(1, false, null)
-})
+// Datepicker на новій сторінці порожній, тож і фільтр стору скидаємо. Ще в setup: стор синхронно вмикає isLoading, тож
+// перший рендер уже зі скелетонами, а не з новинами попереднього перегляду
+fetchNews(1, false, null)
 </script>
 
 <template>
@@ -47,11 +55,14 @@ onMounted(async () => {
             :with-title="false"
             :is-filtered="!!newsStore.filters.dates?.length"
             :is-loading="isLoading"
+            :is-appending="isAppending"
+            :skeleton-count="skeletonCount"
             :is-failed="!!newsError"
             :news="news"
         />
         <Pagination
-            :meta="newsStore.meta"
+            :meta="meta"
+            :is-loading="isLoading"
             :fetch-data="fetchNewsPage"
         />
     </BaseSection>

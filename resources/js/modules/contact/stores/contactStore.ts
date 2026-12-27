@@ -1,10 +1,8 @@
 import {defineStore} from 'pinia'
 import axios from 'axios'
 import {ContactType, FeedbackFormType} from "@/modules/contact/types/contact";
-import {useLoading, useRequest} from '@/modules/app/composables'
+import {useRequest} from '@/modules/app/composables'
 import {apiContact} from "@/modules/contact/api";
-
-const {wrap} = useLoading()
 
 export const useContactStore = defineStore('contact', {
     state: () => ({
@@ -24,7 +22,7 @@ export const useContactStore = defineStore('contact', {
         async sendFeedback(formData: FeedbackFormType) {
             this.errors = {};
             try {
-                await wrap(() => apiContact.sendFeedback(formData));
+                await apiContact.sendFeedback(formData);
                 return true;
             } catch (error: unknown) {
                 if (axios.isAxiosError<{ errors: Record<string, string[]> }>(error) && error.response?.status === 422) {

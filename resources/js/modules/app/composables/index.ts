@@ -1,4 +1,3 @@
-export {useLoading} from './useLoading'
 export {useModalLock} from './useModalLock'
 export {useNotify} from './useNotify'
 export {useRecaptcha} from './useRecaptcha'
@@ -9,3 +8,4 @@ export {gsap, isReducedMotion, motionDuration, MOTION_DURATION, MOTION_LEAVE_DUR
 export {useGsapTransition} from './useGsapTransition'
 export {scrollToTop} from './useScrollTo'
 export {useReveal} from './useReveal'
+export {useSkeletonPulse} from './useSkeletonPulse'

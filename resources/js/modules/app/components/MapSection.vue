@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {CustomMarker, GoogleMap} from "vue3-google-map";
 import {onBeforeUnmount, onMounted, ref, watch} from "vue";
-import {BaseSection} from "@/modules/app/components";
+import {BaseSection, Skeleton} from "@/modules/app/components";
 import {gsap, isReducedMotion} from "@/modules/app/composables";
 
 const center = {lat: 48.4494, lng: 25.919}
@@ -21,11 +21,14 @@ const mapKey = window.mapApiKey;
 
 // Маркер монтується лише після завантаження карти, тому пульс стартує, коли з'являється сам елемент
 const pulseRef = ref<HTMLElement | null>(null);
+const isMapReady = ref(false);
 let pulseTween: gsap.core.Tween | null = null;
 
 watch(pulseRef, (el) => {
     pulseTween?.kill();
     pulseTween = null;
+
+    if (el) isMapReady.value = true;
 
     if (!el || isReducedMotion()) return;
 
@@ -65,11 +68,12 @@ onBeforeUnmount(() => {
     <BaseSection>
         <h2 class="heading-line">Карта</h2>
 
-        <div ref="mapRef" class="w-full h-[450px] rounded-xl overflow-hidden">
+        <div ref="mapRef" class="relative w-full h-[450px] rounded-xl overflow-hidden">
+            <Skeleton v-if="!isMapReady" class="absolute inset-0"/>
             <GoogleMap
                 v-if="isMapVisible"
                 :api-key="mapKey"
-                class="w-full h-full"
+                class="relative w-full h-full"
                 :center="center"
                 :zoom="15"
                 :options="mapOptions"

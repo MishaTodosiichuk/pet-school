@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import Card from "./Card.vue";
-import {onMounted, ref, provide} from "vue";
+import {ref, provide} from "vue";
 import {storeToRefs} from "pinia";
 import {useMenuStore} from "@/modules/menu/stores";
+import Skeleton from "@/modules/app/components/Skeleton.vue";
+import {useGsapTransition} from "@/modules/app/composables/useGsapTransition";
 
 const menuStore = useMenuStore();
 const {menus, isLoading} = storeToRefs(menuStore);
@@ -16,18 +18,26 @@ const toggleParent = (slug: string) => {
 provide("activeParentSlug", activeParentSlug);
 provide("toggleParent", toggleParent);
 
-onMounted(async () => {
-    await menuStore.getMenus();
-});
+const {onEnter} = useGsapTransition("fade");
+
+// Ще в setup: стор синхронно вмикає isLoading, тож перший рендер уже зі скелетоном
+menuStore.getMenus();
 </script>
 
 <template>
     <nav aria-label="Бічне меню">
-        <ul class="sidebar-menu__list" :class="{ 'sidebar-menu__list--loading': isLoading && !menus.length }">
-            <template v-for="menu in menus" :key="menu?.slug">
-                <Card :menu="menu"/>
-            </template>
-        </ul>
+        <Transition :css="false" @enter="onEnter">
+            <Skeleton v-if="isLoading && !menus.length" class="sidebar-menu__list sidebar-menu__list--loading">
+                <div v-for="row in 16" :key="row" class="flex h-[41px] items-center border-b border-gray-200">
+                    <div class="h-4 rounded bg-gray-200" :class="row % 3 ? 'w-3/4' : 'w-1/2'"></div>
+                </div>
+            </Skeleton>
+            <ul v-else class="sidebar-menu__list">
+                <template v-for="menu in menus" :key="menu?.slug">
+                    <Card :menu="menu"/>
+                </template>
+            </ul>
+        </Transition>
     </nav>
 </template>
 

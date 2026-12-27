@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import {useContactStore} from "@/modules/contact/stores/contactStore";
 import {storeToRefs} from "pinia";
-import {onMounted, ref} from "vue";
-import {EmptyState} from "@/modules/app/components";
+import {computed, onMounted, ref} from "vue";
+import {EmptyState, Skeleton} from "@/modules/app/components";
+import {useGsapTransition} from "@/modules/app/composables";
 
 const contactStore = useContactStore()
 const {contact} = storeToRefs(contactStore)
 
 const isLoaded = ref(false)
+const {onEnter} = useGsapTransition('fade')
+
+const rows = computed(() => [
+    {label: 'Код ЄДРПОУ', value: contact.value?.code_edrpou},
+    {label: 'Поштовий індекс', value: contact.value?.zip_code},
+    {label: 'Адреса', value: contact.value?.address},
+    {label: 'Графік роботи', value: contact.value?.schedule},
+    {label: 'E-Mail адреса', value: contact.value?.email},
+    {label: 'Контактний телефон', value: contact.value?.phone_number},
+    {label: 'Керівник установи', value: contact.value?.head_institution},
+])
 
 onMounted(async () => {
     await contactStore.getContact()
@@ -22,13 +34,13 @@ onMounted(async () => {
         text="Спробуйте оновити сторінку пізніше"
     />
     <ul v-else class="contacts-block">
-        <li><span>Код ЄДРПОУ:</span> <strong>{{ contact?.code_edrpou }}</strong></li>
-        <li><span>Поштовий індекс:</span> <strong>{{ contact?.zip_code }}</strong></li>
-        <li><span>Адреса:</span> <strong>{{ contact?.address }}</strong></li>
-        <li><span>Графік роботи:</span> <strong>{{ contact?.schedule }}</strong></li>
-        <li><span>E-Mail адреса:</span> <strong>{{ contact?.email }}</strong></li>
-        <li><span>Контактний телефон:</span> <strong>{{ contact?.phone_number }}</strong></li>
-        <li><span>Керівник установи:</span> <strong>{{ contact?.head_institution }}</strong></li>
+        <li v-for="row in rows" :key="row.label">
+            <span>{{ row.label }}:</span>
+            <Transition :css="false" @enter="onEnter">
+                <strong v-if="contact">{{ row.value }}</strong>
+                <Skeleton v-else class="h-[1lh] w-48"/>
+            </Transition>
+        </li>
     </ul>
 </template>
 
@@ -54,8 +66,8 @@ onMounted(async () => {
         }
 
         strong {
-            // Резерв рядка, поки контакти вантажаться: на мобільному значення стоїть окремим рядком, і порожній
-            // <strong> спершу мав нульову висоту, а потім розсував сторінку (зсув розмітки 0.17)
+            // Порожнє значення теж займає рядок, як і його скелетон: на мобільному воно стоїть окремим рядком, і
+            // порожній <strong> з нульовою висотою зсував би сторінку
             min-height: 1lh;
             font-weight: 600;
             color: $color-black;

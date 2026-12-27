@@ -20,13 +20,17 @@ onMounted(async () => {
         <h1 class="heading-line">Фотогалерея</h1>
     </BaseSection>
     <BaseSection>
-        <GridImages v-if="pageGallery?.images.length" :images="pageGallery.images"/>
+        <GridImages
+            v-if="pageGallery?.images.length || (!pageGallery && !pageGalleryError)"
+            :images="pageGallery?.images ?? []"
+            :is-loading="!pageGallery"
+        />
         <EmptyState
             v-else-if="pageGalleryError === 'failed'"
             title="Не вдалося завантажити фото"
             text="Спробуйте оновити сторінку"
         />
         <!-- Галерею не створено чи знято з публікації (404) або в ній ще немає фото -->
-        <EmptyState v-else-if="pageGallery || pageGalleryError" title="Фото поки немає"/>
+        <EmptyState v-else title="Фото поки немає"/>
     </BaseSection>
 </template>

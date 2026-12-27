@@ -22,6 +22,8 @@ export const useNewsStore = defineStore('news', {
         },
         meta: null as MetaType | null,
         isLoading: false,
+        // Довантаження («Показати ще»): наявні новини лишаються на екрані
+        isAppending: false,
     }),
 
     actions: {
@@ -35,6 +37,7 @@ export const useNewsStore = defineStore('news', {
             let requestError: LoadErrorType | null = null
 
             this.isLoading = true
+            this.isAppending = append
 
             const data = await useRequest(apiNews.getNews({
                 page,

@@ -26,7 +26,7 @@ onMounted(async () => {
             <h2 class="heading-line">Випадкові фото</h2>
         </BaseSection>
         <BaseSection>
-            <GridImages :images="randomImages"/>
+            <GridImages :images="randomImages" :is-loading="!isLoaded"/>
         </BaseSection>
     </template>
 </template>

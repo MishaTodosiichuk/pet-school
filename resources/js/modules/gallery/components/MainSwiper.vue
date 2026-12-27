@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {onMounted, ref, shallowRef} from 'vue';
+import {ref, shallowRef} from 'vue';
 import {VideoPause, VideoPlay} from '@element-plus/icons-vue';
 import {ElIcon} from 'element-plus';
 import 'element-plus/es/components/icon/style/css';
@@ -9,6 +9,9 @@ import {A11y, Navigation, Pagination, Autoplay} from 'swiper/modules';
 import {storeToRefs} from 'pinia';
 import {useGalleryStore} from "@/modules/gallery/stores";
 import {imageSrcset} from "@/modules/image/composables/useImageSrcset";
+import LoadingImage from "@/modules/image/components/LoadingImage.vue";
+import Skeleton from "@/modules/app/components/Skeleton.vue";
+import {useGsapTransition} from "@/modules/app/composables/useGsapTransition";
 import {isReducedMotion} from "@/modules/app/composables/useGsap";
 import {swiperA11y} from "@/modules/app/utils";
 
@@ -47,64 +50,64 @@ const toggleAutoplay = () => {
     isPlaying.value = autoplay.running;
 };
 
-onMounted(() => {
-    galleryStore.getMainGallery();
-});
+const {onEnter} = useGsapTransition('fade');
+
+// Ще в setup: стор синхронно вмикає isLoading, тож перший рендер уже зі скелетоном
+galleryStore.getMainGallery();
 </script>
 
 <template>
-    <div v-if="mainGallery && mainGallery.images.length" class="relative">
-        <swiper
-            :modules="modules"
-            :slides-per-view="1"
-            :space-between="20"
-            :navigation="true"
-            :pagination="{ clickable: true }"
-            :autoplay="{ delay: 5000, pauseOnMouseEnter: true }"
-            :a11y="swiperA11y"
-            :loop="mainGallery.images.length > 1"
-            class="main-slider"
-            @swiper="onSwiper"
-        >
-            <swiper-slide v-for="(image, index) in mainGallery.images" :key="image.url">
-                <img
-                    class="swiper-image"
-                    :src="image.thumbUrl ?? image.url"
-                    :srcset="imageSrcset(image)"
-                    sizes="(max-width: 1024px) 100vw, 1100px"
-                    :alt="image.alt ?? undefined"
-                    :width="image.width ?? undefined"
-                    :height="image.height ?? undefined"
-                    :loading="index === 0 ? 'eager' : 'lazy'"
-                    :fetchpriority="index === 0 ? 'high' : 'auto'"
-                >
-            </swiper-slide>
-        </swiper>
+    <Transition :css="false" @enter="onEnter">
+        <div v-if="mainGallery && mainGallery.images.length" class="relative">
+            <swiper
+                :modules="modules"
+                :slides-per-view="1"
+                :space-between="20"
+                :navigation="true"
+                :pagination="{ clickable: true }"
+                :autoplay="{ delay: 5000, pauseOnMouseEnter: true }"
+                :a11y="swiperA11y"
+                :loop="mainGallery.images.length > 1"
+                class="main-slider"
+                @swiper="onSwiper"
+            >
+                <swiper-slide v-for="(image, index) in mainGallery.images" :key="image.url">
+                    <LoadingImage
+                        class="swiper-image"
+                        :src="image.thumbUrl ?? image.url"
+                        :srcset="imageSrcset(image)"
+                        sizes="(max-width: 1024px) 100vw, 1100px"
+                        :alt="image.alt ?? undefined"
+                        :width="image.width ?? undefined"
+                        :height="image.height ?? undefined"
+                        :loading="index === 0 ? 'eager' : 'lazy'"
+                        :fetchpriority="index === 0 ? 'high' : 'auto'"
+                    />
+                </swiper-slide>
+            </swiper>
 
-        <button
-            v-if="mainGallery.images.length > 1"
-            type="button"
-            class="absolute bottom-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/60 text-xl"
-            :aria-label="isPlaying ? 'Зупинити гортання фото' : 'Увімкнути гортання фото'"
-            @click="toggleAutoplay"
-        >
-            <el-icon>
-                <VideoPause v-if="isPlaying"/>
-                <VideoPlay v-else/>
-            </el-icon>
-        </button>
-    </div>
-
-    <div v-else-if="isLoading" class="loader">
-        Завантаження галереї...
-    </div>
+            <button
+                v-if="mainGallery.images.length > 1"
+                type="button"
+                class="absolute bottom-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/60 text-xl"
+                :aria-label="isPlaying ? 'Зупинити гортання фото' : 'Увімкнути гортання фото'"
+                @click="toggleAutoplay"
+            >
+                <el-icon>
+                    <VideoPause v-if="isPlaying"/>
+                    <VideoPlay v-else/>
+                </el-icon>
+            </button>
+        </div>
+        <Skeleton v-else-if="isLoading" class="slider-skeleton"/>
+    </Transition>
 </template>
 
 <style scoped lang="scss">
 
 // Заглушка займає ту саму висоту, що й слайдер: інакше після завантаження галереї секції нижче стрибали (CLS)
 .swiper,
-.loader {
+.slider-skeleton {
     width: 100%;
     height: 430px;
 
@@ -115,12 +118,6 @@ onMounted(() => {
     @media (max-width: $breakpoint-sm) {
         height: 280px;
     }
-}
-
-.loader {
-    display: flex;
-    justify-content: center;
-    align-items: center;
 }
 
 .swiper-slide {
@@ -139,7 +136,7 @@ onMounted(() => {
     }
 }
 
-.swiper-image {
+:deep(.swiper-image) {
     width: 100%;
     height: 100%;
     object-fit: cover;

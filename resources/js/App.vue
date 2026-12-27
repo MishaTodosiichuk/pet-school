@@ -5,7 +5,6 @@ import {FixedMainMenu, SideMenuModal} from "@/modules/menu/components";
 // Каркас імпортує компоненти напряму, а не з barrel: інакше в головний бандл потрапляють компоненти сторінок
 // (MapSection з Google Maps, Datepicker і Pagination з Element Plus)
 import BackToTop from "@/modules/app/components/BackToTop.vue";
-import Loader from "@/modules/app/components/Loader.vue";
 
 </script>
 
@@ -18,7 +17,6 @@ import Loader from "@/modules/app/components/Loader.vue";
                 <TheMainContent/>
                 <FixedMainMenu/>
                 <SideMenuModal/>
-                <Loader/>
             </div>
         </div>
         <BackToTop/>
@@ -194,6 +192,11 @@ p {
     [data-revealed] {
         opacity: 1 !important;
         transform: none !important;
+    }
+
+    // Фото, що ще вантажиться (LoadingImage)
+    [data-loading-image] {
+        opacity: 1 !important;
     }
 }
 

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type {BreadcrumbType} from "@/modules/app/types";
+import Skeleton from "./Skeleton.vue";
 
 // Останній пункт без адреси — поточна сторінка (поки її назва вантажиться, останнім стоїть розділ). «Головна» додається сама
 defineProps<{
     items: BreadcrumbType[]
+    // Назва поточної сторінки ще вантажиться
+    isLoading?: boolean
 }>()
 </script>
 
@@ -24,6 +27,9 @@ defineProps<{
             >
                 <RouterLink v-if="item.to" :to="item.to" class="underline-offset-2 hover:underline">{{ item.title }}</RouterLink>
                 <template v-else>{{ item.title }}</template>
+            </li>
+            <li v-if="isLoading" class="flex items-center before:mx-2 before:text-gray-600 before:content-['/']" aria-hidden="true">
+                <Skeleton class="h-4 w-32"/>
             </li>
         </ol>
     </nav>

@@ -4,6 +4,7 @@ import type {Swiper as SwiperClass} from 'swiper';
 import {Swiper, SwiperSlide} from 'swiper/vue';
 import {A11y, Navigation, Pagination, Keyboard} from 'swiper/modules';
 import {ImageType} from "@/modules/image/types";
+import LoadingImage from "./LoadingImage.vue";
 import {useSwiperLightbox} from "@/modules/image/composables";
 import {useGsapTransition} from "@/modules/app/composables";
 import {swiperA11y} from "@/modules/app/utils";
@@ -77,12 +78,13 @@ watch(() => props.modelValue, (index) => {
                 >
                     <swiper-slide v-for="(image, index) in images" :key="index">
                         <div class="image-wrapper">
-                            <img
+                            <LoadingImage
                                 v-if="isNearActive(index)"
                                 :src="image.url"
                                 :alt="image.alt ?? undefined"
                                 class="lightbox-image"
-                            >
+                                skeleton-class="!bg-white/20"
+                            />
                         </div>
                     </swiper-slide>
                 </swiper>
@@ -127,13 +129,14 @@ watch(() => props.modelValue, (index) => {
 }
 
 .image-wrapper {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
     height: 100%;
 
-    .lightbox-image {
+    :deep(.lightbox-image) {
         max-width: 100%;
         max-height: 100%;
         object-fit: contain;

@@ -71,14 +71,16 @@ class PageService extends BaseService implements PageServiceInterface
     }
 
     /**
-     * Чи відкриває пункт меню свою сторінку на сайті: опубліковано і його, і розділ, у якому він лежить, а опублікованих
-     * дочірніх немає (такий пункт лише розгортає їхній список).
+     * Чи відкриває пункт меню свою сторінку на сайті. Сайт показує два рівні: пункт верхнього — без опублікованих
+     * дочірніх (інакше він лише розгортає їхній список), пункт другого — в опублікованому розділі верхнього рівня.
      */
     private function isVisibleOnSite(Menu $menu): bool
     {
-        return $menu->publish
-            && ($menu->parent_id === null || $menu->parent?->publish)
-            && $menu->children->isEmpty();
+        if ($menu->parent_id === null) {
+            return $menu->publish && $menu->children->isEmpty();
+        }
+
+        return $menu->publish && $menu->parent?->publish && $menu->parent->parent_id === null;
     }
 
     public function show(Model $model): PageData

@@ -213,6 +213,18 @@ class PublicContentCacheTest extends TestCase
         $this->assertSame(2, DB::table('cache')->count());
     }
 
+    public function test_cached_value_is_read_from_database_store_with_one_query(): void
+    {
+        config(['cache.default' => 'database']);
+        $cache = app(PublicContentCacheInterface::class);
+        $load = fn (): array => ['Меню'];
+        $cache->remember('menu', $load);
+
+        DB::enableQueryLog();
+        $this->assertSame(['Меню'], $cache->remember('menu', $load));
+        $this->assertCount(1, DB::getQueryLog());
+    }
+
     public function test_only_exact_slug_is_cached(): void
     {
         config(['cache.default' => 'database']);

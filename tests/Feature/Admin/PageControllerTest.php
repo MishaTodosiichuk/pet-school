@@ -52,6 +52,11 @@ class PageControllerTest extends TestCase
         $withDraft = Menu::factory()->create(['title' => 'З чернеткою', 'publish' => true, 'page_id' => $page('Пункт з чернеткою')]);
         Menu::factory()->create(['publish' => false])->appendToNode($withDraft)->save();
 
+        // Старе меню з трьома рівнями: сайт показує лише два, тож третього не видно, а другий — звичайне посилання
+        $second = Menu::factory()->create(['title' => 'Другий', 'publish' => true, 'page_id' => $page('Другий рівень')]);
+        $second->appendToNode($section->refresh())->save();
+        Menu::factory()->create(['title' => 'Третій', 'publish' => true, 'page_id' => $page('Третій рівень')])->appendToNode($second->refresh())->save();
+
         $response = $this->actingAs($this->admin)->get(route('admin.page.index'))->assertOk();
 
         $this->assertEquals([
@@ -62,11 +67,13 @@ class PageControllerTest extends TestCase
             'Два пункти' => ['Новий', true],
             'Пункт з дочірнім' => ['З дочірнім', false],
             'Пункт з чернеткою' => ['З чернеткою', true],
+            'Другий рівень' => ['Другий', true],
+            'Третій рівень' => ['Третій', false],
         ], collect($response->viewData('pages')->items())
             ->mapWithKeys(fn (PageData $page) => [$page->title => [$page->menu_title, $page->in_visible_menu]])->all());
 
         $this->assertSame(1, substr_count($response->getContent(), '>Немає в меню<'));
-        $this->assertSame(3, substr_count($response->getContent(), '>Приховано в меню<'));
+        $this->assertSame(4, substr_count($response->getContent(), '>Приховано в меню<'));
 
         // Пошук і «Видалені» беруть той самий запит
         $this->get(route('admin.page.index', ['query' => 'Без']))->assertOk()->assertSee('Немає в меню');

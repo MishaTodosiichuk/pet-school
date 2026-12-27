@@ -102,9 +102,13 @@ function imageAltButton(context) {
     }).render();
 }
 
-// Знімок з телефона часто більший за ліміт ваги чи площі: зменшується в браузері й зберігається як JPG (прозоре тло стає білим).
-// Файл, який браузер не може відкрити (HEIC, пошкоджений), лишається як є: його відхилить валідація.
+// Знімок з телефона часто більший за ліміт ваги чи площі або має формат, якого сервер не приймає (HEIC, AVIF): браузер
+// зменшує його й зберігає як JPG (прозоре тло стає білим). Файл, який браузер не може відкрити (HEIC поза Safari,
+// пошкоджений), лишається як є: його відхилить валідація.
 const SHRUNK_IMAGE_MAX_SIDE = 2560;
+
+// Формати, які приймає сервер: ті самі, що в правилі mimes (ValidatesImages)
+const UPLOAD_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 function imageLimits({maxImageKilobytes, maxImagePixels}) {
     return {maxBytes: Number(maxImageKilobytes) * 1024, maxPixels: Number(maxImagePixels)};
@@ -119,7 +123,7 @@ async function shrinkImage(file, {maxBytes, maxPixels}) {
         // Поворот з EXIF тут уже застосовано
         const bitmap = await createImageBitmap(file);
 
-        if (file.size <= maxBytes && bitmap.width * bitmap.height <= maxPixels) {
+        if (UPLOAD_IMAGE_TYPES.includes(file.type) && file.size <= maxBytes && bitmap.width * bitmap.height <= maxPixels) {
             bitmap.close();
 
             return file;

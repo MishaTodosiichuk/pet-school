@@ -24,10 +24,11 @@ class PublicContentCache implements PublicContentCacheInterface
 
     public function remember(string $key, Closure $load): ?array
     {
-        $version = $this->version();
         // Хеш — бо слаг буває до 255 символів, а це вже межа всього ключа в таблиці cache
         $key = 'public_content:'.hash('xxh128', $key);
-        $cached = Cache::get($key);
+        // Версія й дані — одним запитом до таблиці cache
+        [self::VERSION_KEY => $version, $key => $cached] = Cache::many([self::VERSION_KEY, $key]);
+        $version ??= $this->newVersion();
 
         if (($cached['version'] ?? null) === $version) {
             return $cached['data'];
@@ -60,15 +61,13 @@ class PublicContentCache implements PublicContentCacheInterface
         Cache::forever(self::VERSION_KEY, (string) Str::ulid());
     }
 
-    private function version(): string
+    /**
+     * Версії ще немає (перший запит або таблицю cache очищено). Читається ще раз: одночасний запит міг записати свою.
+     */
+    private function newVersion(): string
     {
-        $version = Cache::get(self::VERSION_KEY);
+        $this->flush();
 
-        if ($version === null) {
-            $this->flush();
-            $version = Cache::get(self::VERSION_KEY);
-        }
-
-        return (string) $version;
+        return (string) Cache::get(self::VERSION_KEY);
     }
 }

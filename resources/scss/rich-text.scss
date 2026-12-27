@@ -1,6 +1,8 @@
 // Текст із редактора Summernote (v-html): новини й блоки інфосторінок. Preflight Tailwind і скидання в App.vue прибирають
 // маркери списків, відступи, рамки таблиць і вигляд посилань — тут вони повертаються, однаково для всіх місць.
+// flow-root: фото з обтіканням не виходить за нижній край тексту на вміст під ним
 .rich-text {
+    display: flow-root;
     line-height: 1.6;
     overflow-wrap: break-word;
     word-break: break-word;

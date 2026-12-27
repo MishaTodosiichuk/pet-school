@@ -41,6 +41,9 @@ const checkTruncation = async () => {
 
     isExpandable.value = hasFile || hasPhotos || textRef.value.scrollHeight > collapsedHeight + 5
 
+    // gsap.set нижче зупиняє анімацію згортання, і її onComplete, який ховає фото, уже не спрацює
+    if (!props.isOpened) hidesPhotos.value = true
+
     // Відкритий блок після зміни ширини (поворот екрана) лишається відкритим на всю нову висоту тексту
     gsap.set(textRef.value, {
         // Рядок з px: із початкового max-height: none GSAP не виставить число без одиниці

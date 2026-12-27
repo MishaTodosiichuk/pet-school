@@ -118,10 +118,6 @@ watch(() => props.modelValue, (index) => {
 
     :deep(.swiper-button-next), :deep(.swiper-button-prev) {
         color: white;
-
-        &::after {
-            font-size: $font-size-2xl;
-        }
     }
 
     :deep(.swiper-pagination-fraction) {

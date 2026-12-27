@@ -7,10 +7,7 @@ namespace App\Services\Concerns;
 use App\Repositories\Concerns\ChecksSlugUniqueness;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Бізнес-правило модулів зі слагом (меню, новини): порожній slug будується з назви й робиться унікальним
@@ -20,6 +17,8 @@ use Illuminate\Validation\ValidationException;
  */
 trait GeneratesSlugFromTitle
 {
+    use SavesUniqueValue;
+
     /**
      * Найбільша довжина slug, як у правилах валідації форм.
      */
@@ -62,13 +61,11 @@ trait GeneratesSlugFromTitle
      */
     protected function savingUniqueSlug(Closure $save): mixed
     {
-        try {
-            return DB::transaction($save);
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages([
-                'slug' => 'Цей слаг щойно зайняв інший запис. Збережіть ще раз або вкажіть інший слаг.',
-            ]);
-        }
+        return $this->savingUniqueValue(
+            'slug',
+            'Цей слаг щойно зайняв інший запис. Збережіть ще раз або вкажіть інший слаг.',
+            $save,
+        );
     }
 
     /**

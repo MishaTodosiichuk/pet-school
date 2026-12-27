@@ -10,7 +10,6 @@ return [
     'array' => 'Поле «:attribute» має бути списком.',
     'boolean' => 'Поле «:attribute» може бути лише «так» або «ні».',
     'date' => 'Поле «:attribute» має бути датою.',
-    'date_format' => 'Поле «:attribute» має бути у форматі :format.',
     'after_or_equal' => 'Поле «:attribute» має бути не раніше за :date.',
     'distinct' => 'Поле «:attribute» повторюється.',
     'email' => 'Поле «:attribute» має бути адресою електронної пошти.',
@@ -18,7 +17,6 @@ return [
     'extensions' => 'Поле «:attribute»: дозволені розширення — :values.',
     'file' => 'Поле «:attribute» має бути файлом.',
     'image' => 'Поле «:attribute» має бути зображенням.',
-    'in' => 'Вибране значення поля «:attribute» неприпустиме.',
     'integer' => 'Поле «:attribute» має бути цілим числом.',
     'max' => [
         'array' => 'Поле «:attribute»: не більше ніж :max за один раз.',
@@ -36,7 +34,6 @@ return [
     ],
     'not_in' => 'Вибране значення поля «:attribute» неприпустиме.',
     'not_regex' => 'Поле «:attribute» має неприпустимий вміст.',
-    'numeric' => 'Поле «:attribute» має бути числом.',
     'prohibited' => 'Поле «:attribute» заповнювати не можна.',
     'regex' => 'Поле «:attribute» має неприпустимий формат.',
     'required' => 'Поле «:attribute» обов’язкове.',

@@ -410,4 +410,26 @@ class PhotoGalleryControllerTest extends TestCase
 
         $this->assertTrue($gallery->fresh()->publish);
     }
+
+    public function test_key_taken_by_concurrent_save_gives_form_error_instead_of_server_error(): void
+    {
+        // Інший запит займає ключ між перевіркою й записом
+        PhotoGallery::saving(function (PhotoGallery $gallery): void {
+            if ($gallery->title === 'Слайдер') {
+                PhotoGallery::factory()->create(['title' => 'Суперник', 'key' => $gallery->key]);
+            }
+        });
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.gallery.store'), ['title' => 'Слайдер', 'key' => 'main_slider'])
+            ->assertSessionHasErrors(['key' => 'Цей ключ щойно зайняла інша галерея. Вкажіть інший ключ.']);
+
+        $gallery = PhotoGallery::factory()->create(['title' => 'Стара', 'key' => 'old_key']);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.gallery.update', $gallery), ['title' => 'Слайдер', 'key' => 'page_gallery'])
+            ->assertSessionHasErrors('key');
+
+        $this->assertSame(['Стара'], PhotoGallery::query()->pluck('title')->all());
+    }
 }

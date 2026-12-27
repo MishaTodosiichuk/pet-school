@@ -71,7 +71,7 @@ abstract class BaseIntegrateManager
             'name' => 'images[]',
             'multiple' => true,
             'column' => 'main',
-            // Файли понад max_file_uploads PHP відкидає мовчки, тож форма не дозволяє вибрати більше
+            // Файли понад max_file_uploads PHP відкидає мовчки, тож поле не дозволяє вибрати більше
             'maxUploads' => min(ImageServiceInterface::MAX_UPLOADS, (int) ini_get('max_file_uploads')),
             'value' => old('images', $images instanceof Collection ? $images->pluck('id')->all() : []),
         ];
@@ -268,6 +268,8 @@ abstract class BaseIntegrateManager
             'action' => $action,
             'method' => $method,
             'maxRequestBytes' => $this->maxRequestBytes(),
+            'maxRequestFiles' => (int) ini_get('max_file_uploads'),
+            'maxRequestFields' => (int) ini_get('max_input_vars'),
             'actions' => $this->getFormActions(),
             'fields' => $this->getFields($model),
             'dynamicFields' => $this->getDynamicFields($model),

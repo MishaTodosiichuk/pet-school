@@ -9,14 +9,16 @@ use App\Repositories\PhotoGalleryRepository;
 use App\Services\BaseService;
 use App\Services\Concerns\PublishesRecords;
 use App\Services\Concerns\RestoresRecords;
+use App\Services\Concerns\SavesUniqueValue;
 use App\Services\Concerns\SavesWithImages;
 use App\Services\Image\ImageServiceInterface;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
 class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInterface
 {
-    use PublishesRecords, RestoresRecords;
+    use PublishesRecords, RestoresRecords, SavesUniqueValue;
 
     /** @use SavesWithImages<PhotoGalleryData> */
     use SavesWithImages;
@@ -40,17 +42,27 @@ class PhotoGalleryService extends BaseService implements PhotoGalleryServiceInte
 
     public function create(Data $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData
     {
-        return $this->createWithImages($data, $keptImageIds, $uploads);
+        return $this->savingUniqueKey(fn (): PhotoGalleryData => $this->createWithImages($data, $keptImageIds, $uploads));
     }
 
     public function update(Model $model, Data $data, array $keptImageIds = [], array $uploads = []): PhotoGalleryData
     {
-        return $this->updateWithImages($model, $data, $keptImageIds, $uploads);
+        return $this->savingUniqueKey(
+            fn (): PhotoGalleryData => $this->updateWithImages($model, $data, $keptImageIds, $uploads),
+        );
     }
 
     public function getPublishedByKey(string $key): PhotoGalleryData
     {
         return PhotoGalleryData::from($this->photoGalleryRepository->findPublishedByKeyOrFail($key));
+    }
+
+    /**
+     * @param  Closure(): PhotoGalleryData  $save
+     */
+    private function savingUniqueKey(Closure $save): PhotoGalleryData
+    {
+        return $this->savingUniqueValue('key', 'Цей ключ щойно зайняла інша галерея. Вкажіть інший ключ.', $save);
     }
 
     protected function imageService(): ImageServiceInterface

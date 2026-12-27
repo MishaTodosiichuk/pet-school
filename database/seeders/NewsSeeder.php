@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\News;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class NewsSeeder extends Seeder
 {
@@ -13,9 +13,7 @@ class NewsSeeder extends Seeder
      */
     public function run(): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        News::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        Schema::withoutForeignKeyConstraints(fn () => News::truncate());
 
         News::factory()->count(20)->create();
     }

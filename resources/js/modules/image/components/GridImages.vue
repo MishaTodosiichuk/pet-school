@@ -62,6 +62,8 @@ useReveal(gridRef, '.image-item', () => props.images);
 
     .image-item {
         display: block;
+        // Квадрат ще до завантаження фото: інакше висота йшла б за фото й сторінка зсувалася
+        aspect-ratio: 1;
         padding: 0;
         border: 0;
         background: none;

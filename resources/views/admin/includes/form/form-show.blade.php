@@ -12,9 +12,8 @@
                 @foreach($formConfig['fields'] as $field)
                     <div class="form-group">
                         <strong class="d-block mb-2">{{ $field['label'] }}</strong>
-                        <span class="form-control h-auto">
-                            {{$field['value']}}
-                        </span>
+                        {{-- Без пробілів навколо значення: клас показує і переноси рядків, і відступи --}}
+                        <span class="form-control h-auto field-value">{{ $field['value'] }}</span>
                     </div>
                 @endforeach
             </div>

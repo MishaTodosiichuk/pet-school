@@ -2,13 +2,8 @@
 
 use App\Services\Feedback\FeedbackServiceInterface;
 use App\Services\Image\ImageServiceInterface;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
 
 // Разовий запуск після деплою: зменшені WebP-копії й розміри для зображень, завантажених до появи thumb_url.
 // Повторний запуск безпечний — обробляє лише зображення без копії. Зображення, обробка яких уже впала, пропускаються;

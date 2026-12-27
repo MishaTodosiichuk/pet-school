@@ -12,7 +12,6 @@
         "intervention/image": "^4.4",
         "kalnoy/nestedset": "^7.0",
         "laravel/framework": "^13.0",
-        "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
         "spatie/laravel-data": "^4.23"
     },

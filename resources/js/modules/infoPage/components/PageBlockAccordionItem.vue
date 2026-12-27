@@ -63,6 +63,12 @@ watch(
             duration: motionDuration(),
             ease: MOTION_INOUT_EASE,
             overwrite: true,
+            onComplete: () => {
+                // Блок розгорнуло посилання, що отримало фокус: після зміни висоти воно могло опинитися за екраном
+                if (opened && textRef.value?.contains(document.activeElement)) {
+                    document.activeElement?.scrollIntoView({block: 'nearest'})
+                }
+            },
         })
     }
 )
@@ -75,6 +81,13 @@ const handleItemClick = () => {
 // Посилання в тексті блоку (v-html) відкриваються, а не згортають і розгортають картку
 const handleCardClick = (event: MouseEvent) => {
     if (event.target instanceof Element && event.target.closest('a')) return
+
+    handleItemClick()
+}
+
+// Tab доходить і до посилань у схованій частині згорнутого тексту: блок розгортається, щоб їх було видно
+const handleTextFocus = (event: FocusEvent) => {
+    if (props.isOpened || !(event.target instanceof Element) || !event.target.matches(':focus-visible')) return
 
     handleItemClick()
 }
@@ -133,6 +146,7 @@ onBeforeUnmount(() => {
                     'is-collapsed': !isOpened && isExpandable
                 }"
                 v-html="sanitizeHtml(block.text)"
+                @focusin="handleTextFocus"
             />
 
             <BlockDocument
@@ -229,6 +243,17 @@ onBeforeUnmount(() => {
 .page-block-card:hover .page-block-card__text.is-collapsed::after,
 .page-block-card.is-opened .page-block-card__text.is-collapsed::after {
     background: linear-gradient(to bottom, transparent, $color-gray-100);
+}
+
+// Друк: текст блоків повністю, навіть згорнутих. max-height ставить GSAP у style, тому !important
+@media print {
+    .page-block-card__text {
+        max-height: none !important;
+
+        &.is-collapsed::after {
+            display: none;
+        }
+    }
 }
 
 .accordion-arrow {

@@ -1,5 +1,5 @@
 import {onMounted, onUnmounted, watch, type Ref, type WatchSource} from 'vue'
-import {gsap, ScrollTrigger, MOTION_EASE, NO_MOTION_PREFERENCE_QUERY} from './useGsap'
+import {gsap, MOTION_EASE, NO_MOTION_PREFERENCE_QUERY} from './useGsap'
 
 /**
  * Поява елементів списку, коли вони доходять до екрана.
@@ -7,35 +7,52 @@ import {gsap, ScrollTrigger, MOTION_EASE, NO_MOTION_PREFERENCE_QUERY} from './us
  * Прихований стан ставить JS, тож без JS або з «Зменшити рух» контент видно одразу.
  * Ховаємо через opacity, а не autoAlpha: visibility: hidden забирав би елемент у клавіатури й екранних читалок. Для друку
  * елементи з data-revealed показує стиль в App.vue.
+ * За появою на екрані стежить IntersectionObserver, а не ScrollTrigger: той запам'ятовує позиції наперед, а висота
+ * списку потім змінюється (згортається текст блоків, довантажуються фото), і нижні елементи лишалися б невидимими.
  */
 export function useReveal(container: Ref<HTMLElement | null>, itemSelector: string, source: WatchSource) {
     const mm = gsap.matchMedia()
-    // Один контекст на компонент, поки рух не обмежено: у нього потрапляють прихований стан і тригери всіх викликів
-    // reveal(), і при «Зменшити рух» чи розмонтуванні вони прибираються разом. З обмеженим рухом контексту немає
+    // Контекст і спостерігач існують, поки рух не обмежено: при «Зменшити рух» чи розмонтуванні прихований стан
+    // відкочується, а спостереження припиняється
     let motionContext: gsap.Context | null = null
-    // Тригери ще не показаних елементів: якщо елемент прибрали зі списку (інша сторінка пагінації) до появи на
-    // екрані, його тригер інакше жив би до розмонтування компонента
-    let triggers: ScrollTrigger[] = []
+    let observer: IntersectionObserver | null = null
+
+    const show = (items: Element[]) => {
+        // Спрацьовує пізніше, вже поза add(): твін додаємо в контекст явно, щоб відкочувався і він
+        motionContext?.add(() => {
+            gsap.to(items, {
+                opacity: 1,
+                y: 0,
+                duration: 0.7,
+                ease: MOTION_EASE,
+                stagger: 0.1,
+                overwrite: true,
+            })
+        })
+    }
 
     mm.add(NO_MOTION_PREFERENCE_QUERY, (context) => {
         motionContext = context
+        observer = new IntersectionObserver((entries) => {
+            const visible = entries.filter(entry => entry.isIntersecting).map(entry => entry.target)
 
-        // Контекст відкочує свої тригери сам: список лише очищаємо
+            if (!visible.length) return
+
+            visible.forEach(item => observer?.unobserve(item))
+            show(visible)
+        }, {
+            // Елемент з'являється, щойно його верх піднявся на 5% від нижнього краю екрана
+            rootMargin: '0px 0px -5% 0px',
+        })
+
         return () => {
+            observer?.disconnect()
+            observer = null
             motionContext = null
-            triggers = []
         }
     })
 
     const reveal = () => {
-        triggers = triggers.filter(trigger => {
-            if (trigger.trigger?.isConnected) return true
-
-            trigger.kill()
-
-            return false
-        })
-
         if (!container.value) return
 
         const items = Array.from(container.value.querySelectorAll<HTMLElement>(itemSelector))
@@ -49,29 +66,9 @@ export function useReveal(container: Ref<HTMLElement | null>, itemSelector: stri
 
         motionContext?.add(() => {
             gsap.set(items, {opacity: 0, y: 30})
-
-            triggers.push(...ScrollTrigger.batch(items, {
-                once: true,
-                start: 'top 95%',
-                onEnter: (batch, batchTriggers) => {
-                    // once-тригери після спрацювання вбивають себе самі: у списку лишаються лише ті, що чекають
-                    triggers = triggers.filter(trigger => !batchTriggers.includes(trigger))
-
-                    // onEnter спрацьовує пізніше, вже поза add(): твін додаємо в контекст явно, щоб і його
-                    // відкочували «Зменшити рух» і розмонтування
-                    motionContext?.add(() => {
-                        gsap.to(batch, {
-                            opacity: 1,
-                            y: 0,
-                            duration: 0.7,
-                            ease: MOTION_EASE,
-                            stagger: 0.1,
-                            overwrite: true,
-                        })
-                    })
-                },
-            }))
         })
+
+        items.forEach(item => observer?.observe(item))
     }
 
     onMounted(reveal)

@@ -81,25 +81,48 @@ $(document).on('submit', 'form[data-confirm]', function (event) {
     }
 });
 
-// Запит, більший за post_max_size, PHP відкидає цілком, і введене у форму втрачається. Тому розмір перевіряється до
-// відправки: форма лишається відкритою з усім введеним. 0 — без обмеження.
+// Перевірка обмежень PHP до відправки форми: сервер перевищення не помічає, а форма лишається відкритою з усім введеним.
+// - post_max_size (0 — без обмеження): більший запит PHP відкидає цілком, і введене втрачається;
+// - max_file_uploads: зайві файли зникають мовчки, і блок зберігся б без документа;
+// - max_input_vars: зникають поля з кінця форми, і блоки, які не дійшли, видалилися б як прибрані. Порожні поля файлів
+//   теж рахуємо: від цього обмеження залежить і найбільша кількість частин запиту.
 $(document).on('submit', 'form[data-max-bytes]', function (event) {
-    const maxBytes = Number($(this).data('max-bytes'));
+    const problem = requestLimitProblem(this);
 
-    if (maxBytes > 0 && requestBytes(this) > maxBytes) {
+    if (problem) {
         event.preventDefault();
-
-        const maxMegabytes = Math.floor(maxBytes / 1024 / 1024);
-        showWarning(
-            'Форму не надіслано',
-            `Файли разом завеликі: за одне збереження можна надіслати до ${maxMegabytes} МБ. Приберіть частину й додайте її наступним збереженням.`
-        );
+        showWarning('Форму не надіслано', problem);
     }
 });
 
+function requestLimitProblem(form) {
+    const maxBytes = Number(form.dataset.maxBytes);
+    const maxFiles = Number(form.dataset.maxFiles);
+    const maxFields = Number(form.dataset.maxFields);
+    const values = Array.from(new FormData(form).values());
+    const filesCount = values.filter(value => value instanceof File && value.name !== '').length;
+
+    if (filesCount > maxFiles) {
+        return `Вибрано файлів: ${filesCount}, а за одне збереження можна надіслати до ${maxFiles}. Приберіть частину й додайте її наступним збереженням.`;
+    }
+
+    // >= бо натиснута кнопка («Зберегти» тощо) додає до запиту ще одне поле
+    if (values.length >= maxFields) {
+        return 'У формі забагато блоків: сервер прийме не всі. Розділіть вміст на кілька сторінок.';
+    }
+
+    if (maxBytes > 0 && requestBytes(values) > maxBytes) {
+        const maxMegabytes = Math.floor(maxBytes / 1024 / 1024);
+
+        return `Файли разом завеликі: за одне збереження можна надіслати до ${maxMegabytes} МБ. Приберіть частину й додайте її наступним збереженням.`;
+    }
+
+    return null;
+}
+
 // Приблизний розмір multipart-запиту: вміст полів і файлів та до 512 байтів службових заголовків на кожне поле
-function requestBytes(form) {
-    return Array.from(new FormData(form).values()).reduce(function (total, value) {
+function requestBytes(values) {
+    return values.reduce(function (total, value) {
         return total + 512 + (value instanceof File ? value.size : new Blob([value]).size);
     }, 0);
 }

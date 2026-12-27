@@ -6,6 +6,7 @@ use App\Data\ImageData;
 use App\Models\Image;
 use App\Models\News;
 use App\Models\PhotoGallery;
+use App\Services\Image\ColorProfile;
 use App\Services\Image\ImageService;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -561,5 +562,82 @@ class ImageServiceTest extends TestCase
         Exceptions::assertReportedCount(1);
         $this->assertNull($image->fresh()->thumb_url);
         $this->assertNotNull($image->fresh()->thumbs_failed_at);
+    }
+
+    /**
+     * Мінімальний колірний профіль: заголовок на 128 байтів, де з 16-го — простір кольорів.
+     */
+    private function colorProfile(string $colorSpace = 'RGB '): string
+    {
+        return str_pad(str_repeat("\0", 16).$colorSpace, 131, 'x');
+    }
+
+    public function test_color_profile_of_phone_photo_is_kept_in_original_and_thumbs(): void
+    {
+        Storage::fake('public');
+
+        $photo = ColorProfile::embed($this->photoWithGps(), $this->colorProfile());
+        $news = News::factory()->create();
+
+        $this->imageService->syncImages($news, [], [UploadedFile::fake()->createWithContent('phone.jpg', $photo)]);
+
+        $image = $news->fresh()->images->sole();
+
+        foreach ([$image->url, $image->thumb_url, $image->thumb_small_url] as $url) {
+            $stored = Storage::disk('public')->get(str_replace('/storage/', '', $url));
+
+            $this->assertSame($this->colorProfile(), ColorProfile::extract($stored), $url);
+            $this->assertStringNotContainsString("Exif\0\0", $stored);
+            $this->assertNotFalse(imagecreatefromstring($stored));
+        }
+    }
+
+    public function test_color_profile_is_embedded_and_read_back_in_every_format(): void
+    {
+        // Довший за один сегмент JPEG (65519 байтів), непарної довжини
+        $profile = $this->colorProfile().random_bytes(70000);
+
+        $image = imagecreatetruecolor(7, 5);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 200, 10, 10, 64));
+
+        $encoders = [
+            'jpeg' => fn () => imagejpeg($image),
+            'png' => fn () => imagepng($image),
+            'webp' => fn () => imagewebp($image, null, 78),
+            'webp lossless' => fn () => imagewebp($image, null, IMG_WEBP_LOSSLESS),
+        ];
+
+        foreach ($encoders as $format => $encode) {
+            ob_start();
+            $encode();
+            $plain = ob_get_clean();
+
+            $this->assertNull(ColorProfile::extract($plain), $format);
+
+            $embedded = ColorProfile::embed($plain, $profile);
+
+            $this->assertSame($profile, ColorProfile::extract($embedded), $format);
+            $this->assertSame([7, 5], array_slice(getimagesizefromstring($embedded), 0, 2), $format);
+
+            $decoded = imagecreatefromstring($embedded);
+            $this->assertSame(
+                imagecolorat(imagecreatefromstring($plain), 3, 2),
+                imagecolorat($decoded, 3, 2),
+                $format,
+            );
+        }
+    }
+
+    public function test_color_profile_of_other_color_space_is_ignored(): void
+    {
+        ob_start();
+        imagejpeg(imagecreatetruecolor(2, 2));
+        $jpeg = ob_get_clean();
+
+        // GD перетворює CMYK на RGB, тож такий профіль до результату вже не підходить
+        $this->assertNull(ColorProfile::extract(ColorProfile::embed($jpeg, $this->colorProfile('CMYK'))));
+        $this->assertNull(ColorProfile::extract('not an image'));
     }
 }

@@ -70,6 +70,15 @@ class FeedbackControllerTest extends TestCase
         $response->assertSee('Повідомлення для перевірки видалення.');
     }
 
+    public function test_show_page_keeps_line_breaks_of_message(): void
+    {
+        $feedback = $this->createFeedback('lines@example.com');
+        $feedback->update(['message' => "Перший рядок\nДругий рядок"]);
+
+        $this->actingAs($this->admin)->get(route('admin.feedback.show', $feedback))
+            ->assertSee("field-value\">Перший рядок\nДругий рядок</span>", false);
+    }
+
     public function test_feedback_service_is_bound_as_singleton(): void
     {
         $service = app(FeedbackServiceInterface::class);

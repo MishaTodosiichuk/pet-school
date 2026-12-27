@@ -525,4 +525,11 @@ class PageControllerTest extends TestCase
         $this->assertNull($items[1]['id']);
         $this->assertSame('Новий блок', $items[1]['fields']['title']['value']);
     }
+
+    public function test_form_knows_how_many_files_and_fields_php_accepts(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.page.create'))
+            ->assertSee('data-max-files="'.ini_get('max_file_uploads').'"', false)
+            ->assertSee('data-max-fields="'.ini_get('max_input_vars').'"', false);
+    }
 }

@@ -1,14 +1,8 @@
 import {gsap} from 'gsap'
-import {ScrollTrigger} from 'gsap/ScrollTrigger'
 import {ScrollToPlugin} from 'gsap/ScrollToPlugin'
 
-// Єдине місце підключення GSAP: плагіни реєструються один раз, решта коду імпортує gsap звідси
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
-
-// ScrollTrigger запам'ятовує history.scrollRestoration на момент реєстрації («auto», бо роутер ще не створено)
-// і повертає його після кожного refresh. Тоді браузер сам відновлює прокрутку після перезавантаження, поки
-// сторінка ще не довантажена. Прокруткою між сторінками керує роутер, тому лишаємо «manual»
-ScrollTrigger.clearScrollMemory('manual')
+// Єдине місце підключення GSAP: плагін реєструється один раз, решта коду імпортує gsap звідси
+gsap.registerPlugin(ScrollToPlugin)
 
 // Поява трохи довша за зникнення: елемент м'яко «доїжджає» (power3.out), а прибирається без затримки
 export const MOTION_DURATION = 0.45
@@ -27,4 +21,4 @@ export const isReducedMotion = (): boolean => window.matchMedia(REDUCED_MOTION_Q
 // Користувач, який просить зменшити рух, отримує зміну стану без анімації
 export const motionDuration = (duration = MOTION_DURATION): number => isReducedMotion() ? 0 : duration
 
-export {gsap, ScrollTrigger}
+export {gsap}

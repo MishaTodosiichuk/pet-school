@@ -190,18 +190,21 @@ class ImageService extends BaseService implements ImageServiceInterface
 
         [$thumbPath, $thumbSmallPath] = $this->thumbPaths($path);
 
+        // До перезапису оригіналу: у новому файлі профілю вже не було б
+        $colorProfile = ColorProfile::extract((string) $disk->get($path));
+
         if ($this->hasMetadata($path)) {
-            $this->replaceOriginal($path, $image);
+            $this->replaceOriginal($path, $image, $colorProfile);
         }
 
         // scaleDown змінює зображення на місці, тож мала копія робиться з уже зменшеної, а не з оригіналу
         $image->scaleDown(self::THUMB_MAX_SIDE, self::THUMB_MAX_SIDE);
         $thumbWidth = $image->width();
-        $this->writeFile($thumbPath, $image->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)->toString());
+        $this->writeFile($thumbPath, $this->encode($image, Format::WEBP, self::THUMB_QUALITY, $colorProfile));
 
         $image->scaleDown(width: self::THUMB_SMALL_MAX_WIDTH);
         $thumbSmallWidth = $image->width();
-        $this->writeFile($thumbSmallPath, $image->encodeUsingFormat(Format::WEBP, quality: self::THUMB_QUALITY)->toString());
+        $this->writeFile($thumbSmallPath, $this->encode($image, Format::WEBP, self::THUMB_QUALITY, $colorProfile));
 
         return [
             'size' => $disk->size($path),
@@ -223,7 +226,7 @@ class ImageService extends BaseService implements ImageServiceInterface
      * Перезаписує оригінал уже розпакованим зображенням: GD не переносить метаданих, а поворот за EXIF застосовано під
      * час декодування. Спершу пишеться тимчасовий файл, тож збій запису не зіпсує єдиний оригінал.
      */
-    private function replaceOriginal(string $path, ImageInterface $image): void
+    private function replaceOriginal(string $path, ImageInterface $image, ?string $colorProfile): void
     {
         // Поворот фото з телефона лежить у метаданих. Без exif він лишився б незастосованим, а після перезапису —
         // втраченим назавжди. Composer перевіряє розширення лише в консолі, а сайт може мати інші налаштування PHP
@@ -234,11 +237,9 @@ class ImageService extends BaseService implements ImageServiceInterface
         $disk = Storage::disk('public');
         $temporaryPath = "{$path}.tmp";
         $format = Format::create(pathinfo($path, PATHINFO_EXTENSION));
-        // PNG стискається без втрат і якості не має
-        $options = $format === Format::PNG ? [] : ['quality' => self::ORIGINAL_QUALITY];
 
         try {
-            $this->writeFile($temporaryPath, $image->encodeUsingFormat($format, ...$options)->toString());
+            $this->writeFile($temporaryPath, $this->encode($image, $format, self::ORIGINAL_QUALITY, $colorProfile));
 
             if (! $disk->move($temporaryPath, $path)) {
                 throw new RuntimeException("Не вдалося замінити файл {$path}");
@@ -248,6 +249,18 @@ class ImageService extends BaseService implements ImageServiceInterface
 
             throw $exception;
         }
+    }
+
+    /**
+     * Вміст файлу в заданому форматі з колірним профілем оригіналу, якщо він був.
+     */
+    private function encode(ImageInterface $image, Format $format, int $quality, ?string $colorProfile): string
+    {
+        // PNG стискається без втрат і якості не має
+        $options = $format === Format::PNG ? [] : ['quality' => $quality];
+        $contents = $image->encodeUsingFormat($format, ...$options)->toString();
+
+        return $colorProfile === null ? $contents : ColorProfile::embed($contents, $colorProfile);
     }
 
     /**

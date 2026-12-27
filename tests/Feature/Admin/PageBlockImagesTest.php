@@ -170,6 +170,10 @@ class PageBlockImagesTest extends TestCase
         $sources = [
             'https://example.com/photo.jpg',
             'https://example.com'.$url,
+            // Шлях наявного фото, але не адреса сайту: у браузері таке фото було б битим
+            'file://'.$url,
+            'javascript:'.$url,
+            '//example.com'.$url,
             '/storage/uploads/page-blocks/missing-thumb.webp',
             '/storage/uploads/news/photo.jpg',
             'http:///',

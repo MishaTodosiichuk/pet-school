@@ -140,11 +140,14 @@ class ImageService extends BaseService implements ImageServiceInterface
         $urls = [];
 
         foreach ($sources as $source) {
-            $host = parse_url($source, PHP_URL_HOST);
-
+            $parts = parse_url($source) ?: [];
+            $isRelative = ! isset($parts['scheme']) && ! isset($parts['host']);
             // Скопійоване в редакторі фото браузер вставляє з повною адресою цього ж сайту
-            if ($host === null || $host === request()->getHost()) {
-                $urls[$source] = (string) parse_url($source, PHP_URL_PATH);
+            $isSameSite = in_array($parts['scheme'] ?? null, ['http', 'https'], true)
+                && ($parts['host'] ?? null) === request()->getHost();
+
+            if ($isRelative || $isSameSite) {
+                $urls[$source] = $parts['path'] ?? '';
             }
         }
 

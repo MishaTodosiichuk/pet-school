@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Data\NewsData;
-use App\Http\Controllers\Admin\CrudActions;
+use App\Enums\FormAction;
 use App\Http\Requests\News\StoreRequest;
 use App\Models\Image;
 use App\Models\News;
@@ -112,7 +112,7 @@ class NewsControllerTest extends TestCase
             'slug' => '',
             'description' => 'Test description',
             'publish' => true,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -138,7 +138,7 @@ class NewsControllerTest extends TestCase
             'slug' => 'new-title',
             'description' => 'Test news description',
             'publish' => false,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -217,7 +217,7 @@ class NewsControllerTest extends TestCase
             'description' => 'Test description',
             'publish' => true,
             'images_uploads' => [$file],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -317,7 +317,7 @@ class NewsControllerTest extends TestCase
             'description' => 'Updated description',
             'publish' => true,
             'images_uploads' => [$file],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -356,7 +356,7 @@ class NewsControllerTest extends TestCase
             'description' => 'Test description',
             'publish' => true,
             'images' => [$image->id],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -391,7 +391,7 @@ class NewsControllerTest extends TestCase
             'publish' => $news->publish,
             'loaded_images' => "{$image1->id},{$image2->id}",
             'images' => [$image1->id],
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertRedirect(route('admin.news.index'));
@@ -419,7 +419,7 @@ class NewsControllerTest extends TestCase
             'slug' => '',
             'description' => '<p>Текст</p><img src="data:image/png;base64,iVBORw0KGgo=">',
             'publish' => true,
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ]);
 
         $response->assertSessionHasErrors(['description' => 'Опис не може містити зображень: додайте їх у поле зображень новини.']);
@@ -435,7 +435,7 @@ class NewsControllerTest extends TestCase
                 'title' => 'News with a document instead of image',
                 'description' => 'Test description',
                 'images_uploads' => [UploadedFile::fake()->create('doc.pdf', 10, 'application/pdf')],
-                'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+                'redirect_after' => FormAction::SaveAndClose->value,
             ]);
 
         $error = $response->viewData('errors')->first('images_uploads.0');
@@ -454,7 +454,7 @@ class NewsControllerTest extends TestCase
             'title' => 'New title',
             'slug' => $news->slug,
             'description' => str_replace("\n", "\r\n", $description),
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasNoErrors()->assertRedirect(route('admin.news.index'));
 
         $this->assertDatabaseHas('news', ['id' => $news->id, 'title' => 'New title']);
@@ -463,7 +463,7 @@ class NewsControllerTest extends TestCase
             'title' => 'Newer title',
             'slug' => $news->slug,
             'description' => $description.'<p>Ще</p>',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertSessionHasErrors(['description' => 'Опис не може містити зображень: додайте їх у поле зображень новини.']);
 
         $this->assertDatabaseHas('news', ['id' => $news->id, 'title' => 'New title']);
@@ -575,7 +575,7 @@ class NewsControllerTest extends TestCase
             'title' => 'Свято',
             'slug' => '',
             'description' => 'Опис',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertRedirect(route('admin.news.index'));
 
         $this->assertSame(1, News::where('slug', 'sviato-3')->count());
@@ -589,7 +589,7 @@ class NewsControllerTest extends TestCase
             'title' => 'Свято',
             'slug' => '',
             'description' => 'Опис',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertRedirect(route('admin.news.index'));
 
         $this->assertSame('sviato', $news->fresh()->slug);
@@ -603,7 +603,7 @@ class NewsControllerTest extends TestCase
             'title' => mb_substr($title, 0, 150),
             'slug' => '',
             'description' => 'Опис',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertRedirect(route('admin.news.index'));
 
         $slug = News::sole()->slug;
@@ -616,7 +616,7 @@ class NewsControllerTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.news.store'), [
             'title' => '!!!',
             'description' => 'Опис',
-            'redirect_after' => CrudActions::SAVE_AND_CLOSE,
+            'redirect_after' => FormAction::SaveAndClose->value,
         ])->assertRedirect(route('admin.news.index'));
 
         $this->assertMatchesRegularExpression('/^[a-z0-9]{8}$/', News::sole()->slug);

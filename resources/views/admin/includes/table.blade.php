@@ -1,6 +1,8 @@
 @props(['items', 'config'])
 
 @php
+    use App\Enums\TableColumnType;
+
     $routes = $config['routes'];
     $columns = $config['columns'];
     $search = $config['search'];
@@ -8,6 +10,7 @@
 @endphp
 
 @include('admin.includes.action-notification')
+@include('admin.includes.help', ['help' => $config['help']])
 <div class="card">
     <div class="card-header">
         @if(isset($routes['create']))
@@ -78,10 +81,17 @@
                                 {{ data_get($action, 'publish') ? 'Так' : 'Ні' }}
                             @elseif($key === 'publish')
                                 @include('admin.includes.buttons.actions.publish')
-                            @elseif(isset($column['type']) && $column['type'] === 'id')
+                            @elseif(($column['type'] ?? null) === TableColumnType::Id)
                                 {{ ! is_null(data_get($action, 'parent_id')) ? '_' . data_get($action, 'id') : data_get($action, 'id') }}
-                            @elseif(isset($column['type']) && $column['type'] === 'html')
+                            @elseif(($column['type'] ?? null) === TableColumnType::Html)
                                 {{ \App\Support\HtmlText::toPlain(data_get($action, $key)) }}
+                            @elseif(($column['type'] ?? null) === TableColumnType::MenuItem)
+                                @if($action->in_visible_menu)
+                                    {{ $action->menu_title }}
+                                @else
+                                    <span class="badge badge-warning">{{ $action->menu_title === null ? 'Немає в меню' : 'Приховано в меню' }}</span>
+                                    {{ $action->menu_title }}
+                                @endif
                             @else
                                 {{ data_get($action, $key) }}
                             @endif

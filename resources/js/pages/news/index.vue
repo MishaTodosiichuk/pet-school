@@ -4,7 +4,7 @@ import {onMounted} from "vue";
 import {useNewsStore} from "@/modules/news/stores";
 import {NewsSection} from "@/modules/news/components";
 import {useNotify} from "@/modules/app/composables";
-import {BaseSection, Datepicker, Pagination} from "@/modules/app/components";
+import {BaseSection, Breadcrumbs, Datepicker, Pagination} from "@/modules/app/components";
 
 const newsStore = useNewsStore()
 const {errorNotify} = useNotify()
@@ -37,6 +37,7 @@ onMounted(async () => {
 </script>
 
 <template>
+    <Breadcrumbs :items="[{title: 'Новини'}]"/>
     <BaseSection>
         <h1 class="heading-line">Новини</h1>
         <Datepicker

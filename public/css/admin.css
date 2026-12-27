@@ -83,3 +83,40 @@
 .table-col-action {
     width: 100px;
 }
+
+/* Фото в редакторі показуються, як на сайті: не ширші за текст і без спотворення */
+.note-editable img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Поле «URL картинки» у вікні вставлення: приймаються лише завантажені файли (правило UploadedBlockImages) */
+.note-group-image-url {
+    display: none;
+}
+
+/* Картка «Як це працює» розгортається кліком по всьому заголовку */
+.help-header {
+    cursor: pointer;
+}
+
+/* Підказка під полем; застереження — на жовтому тлі, щоб його не пропустили */
+.field-hint {
+    margin-top: 6px;
+    font-size: 14px;
+    color: #495057;
+}
+
+.field-hint-important {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-left: 4px solid #ffc107;
+    border-radius: 4px;
+    background-color: #fff3cd;
+    color: #533f03;
+}
+
+/* Кнопка вибору файлу: у Bootstrap вона підписана «Browse» */
+.custom-file-label::after {
+    content: "Огляд";
+}

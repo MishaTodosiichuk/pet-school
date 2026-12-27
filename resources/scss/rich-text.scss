@@ -57,6 +57,14 @@
         border-left: 3px solid $color-gray-300;
     }
 
+    // inline-block, а не block з preflight: вирівнювання абзацу в редакторі діє й на фото
+    img {
+        display: inline-block;
+        max-width: 100%;
+        height: auto;
+        margin: $space-2 0;
+    }
+
     // Summernote вставляє відео з фіксованою шириною 640px: на телефоні воно не має бути ширшим за екран
     iframe {
         display: block;
@@ -81,6 +89,7 @@
         img {
             width: 100%;
             height: 100%;
+            margin: 0;
             object-fit: cover;
         }
 

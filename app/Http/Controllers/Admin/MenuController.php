@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Data\MenuData;
+use App\Enums\AdminPage;
 use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Menu\RestoreRequest;
@@ -33,7 +34,7 @@ class MenuController extends Controller
      */
     public function index(SearchRequest $request)
     {
-        $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs('index');
+        $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs(AdminPage::Index);
         $trashed = $request->boolean('trashed');
         $menus = $this->menuService->index($request->validated('query'), onlyTrashed: $trashed);
         $tableConfig = $this->integrateManagerMenu->getTableConfig($trashed);
@@ -46,7 +47,7 @@ class MenuController extends Controller
      */
     public function create()
     {
-        $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs('create');
+        $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs(AdminPage::Create);
 
         $formConfig = $this->integrateManagerMenu->getFormConfig();
 
@@ -71,7 +72,7 @@ class MenuController extends Controller
     {
         $menu = $this->menuService->show($menu);
         $pageId = $this->pageService->findExistingId($menu->page_id);
-        $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs('edit', $menu);
+        $breadcrumbs = $this->integrateManagerMenu->getBreadcrumbs(AdminPage::Edit, $menu);
 
         $formConfig = $this->integrateManagerMenu->getFormConfig('patch', $menu);
 

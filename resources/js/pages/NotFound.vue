@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import {EmptyState} from "@/modules/app/components";
+import {Breadcrumbs, EmptyState} from "@/modules/app/components";
 </script>
 
 <template>
+    <Breadcrumbs :items="[{title: 'Сторінку не знайдено'}]"/>
     <EmptyState
         title-tag="h1"
         title="404 - Сторінку не знайдено"

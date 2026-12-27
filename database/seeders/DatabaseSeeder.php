@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\Cache\PublicContentCache;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,7 +13,7 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(): void
+    public function run(PublicContentCache $contentCache): void
     {
         $this->call([
             UserSeeder::class,
@@ -22,5 +23,8 @@ class DatabaseSeeder extends Seeder
             PhotoGallerySeeder::class,
             ContactSeeder::class,
         ]);
+
+        // Сидери пишуть у базу повз сервіси
+        $contentCache->flush();
     }
 }

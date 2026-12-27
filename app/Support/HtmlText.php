@@ -15,6 +15,21 @@ class HtmlText
     private const WORD_BREAKING_TAGS = 'p|div|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|blockquote|pre|br|hr';
 
     /**
+     * Адреси зображень з тексту; порожній рядок — <img> без src.
+     *
+     * @return list<string>
+     */
+    public static function imageSources(?string $html): array
+    {
+        preg_match_all('/<img\b[^>]*>/i', (string) $html, $images);
+
+        return array_values(array_unique(array_map(
+            fn (string $image): string => preg_match('/\ssrc\s*=\s*["\']?([^"\'\s>]+)/i', $image, $matches) ? $matches[1] : '',
+            $images[0],
+        )));
+    }
+
+    /**
      * Текст без тегів і HTML-сутностей в один рядок. Пробіл перед блоковими тегами не дає словам сусідніх абзаців
      * злипнутися, нерозривні пробіли (&nbsp;) теж зводяться до звичайних.
      *

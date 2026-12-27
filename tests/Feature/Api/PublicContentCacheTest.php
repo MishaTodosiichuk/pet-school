@@ -1,0 +1,205 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Contact;
+use App\Models\Feedback;
+use App\Models\Image;
+use App\Models\Menu;
+use App\Models\News;
+use App\Models\Page;
+use App\Models\PageBlock;
+use App\Models\PhotoGallery;
+use App\Models\User;
+use App\Services\Cache\PublicContentCache;
+use App\Services\News\NewsServiceInterface;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class PublicContentCacheTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $cachePath;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Не array: він не серіалізує дані, тож не показав би, що з кешу щось не відновлюється. Тека своя в кожного
+        // тесту, бо тести йдуть паралельно
+        $this->cachePath = storage_path('framework/testing/cache-'.Str::random(12));
+        config(['cache.default' => 'file', 'cache.stores.file.path' => $this->cachePath, 'cache.stores.file.lock_path' => $this->cachePath]);
+        Cache::purge('file');
+
+        $this->actingAs(User::factory()->create());
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->cachePath);
+
+        parent::tearDown();
+    }
+
+    /**
+     * Запити до бази під час відкриття адреси API.
+     *
+     * @return list<string>
+     */
+    private function queriesOf(string $url): array
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->getJson($url)->assertOk();
+        DB::disableQueryLog();
+
+        return array_column(DB::getQueryLog(), 'query');
+    }
+
+    public function test_second_response_is_the_same_and_does_not_read_content_from_database(): void
+    {
+        $image = Image::factory()->create();
+        $news = News::factory()->create(['publish' => true]);
+        $news->images()->attach($image);
+        $page = Page::factory()->create();
+        PageBlock::factory()->create(['page_id' => $page->id, 'title' => 'Блок', 'publish' => true]);
+        $parent = Menu::factory()->create(['publish' => true]);
+        $menu = Menu::factory()->create(['publish' => true, 'page_id' => $page->id]);
+        $menu->appendToNode($parent)->save();
+        Contact::factory()->create();
+
+        foreach (['main_slider', 'page_gallery'] as $key) {
+            PhotoGallery::factory()->create(['key' => $key, 'publish' => true])->images()->attach($image);
+        }
+
+        // Другим числом — скільки запитів лишається: новинам потрібен один, по перегляди
+        $urls = [
+            [route('get-menu'), 0],
+            [route('get-page-info-by-slug', ['slug' => $menu->slug]), 0],
+            [route('get-main-gallery'), 0],
+            [route('get-page-gallery'), 0],
+            [route('get-contact-info'), 0],
+            [route('get.index.news'), 1],
+            [route('get.show.news', ['slug' => $news->slug]), 1],
+        ];
+
+        foreach ($urls as [$url, $queries]) {
+            $first = $this->getJson($url)->assertOk()->json();
+
+            $this->assertCount($queries, $this->queriesOf($url), $url);
+            $this->assertSame($first, $this->getJson($url)->json(), $url);
+        }
+    }
+
+    public function test_changes_in_admin_are_shown_at_once(): void
+    {
+        $page = Page::factory()->create();
+        $menu = Menu::factory()->create(['title' => 'Статут', 'publish' => true, 'page_id' => $page->id]);
+        $pageUrl = route('get-page-info-by-slug', ['slug' => $menu->slug]);
+        $gallery = PhotoGallery::factory()->create(['key' => 'main_slider', 'publish' => true]);
+        $contact = Contact::factory()->create();
+
+        $this->getJson(route('get-menu'))->assertJsonFragment(['title' => 'Статут']);
+        $this->patch(route('admin.menus.update', $menu), ['title' => 'Положення', 'slug' => $menu->slug, 'page_id' => $page->id, 'publish' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->getJson(route('get-menu'))->assertJsonFragment(['title' => 'Положення']);
+
+        $this->getJson($pageUrl)->assertJsonCount(0, 'page.blocks');
+        $this->patch(route('admin.page.update', $page), ['title' => 'Сторінка', 'blocks' => [['title' => 'Новий блок', 'publish' => '1']]])
+            ->assertSessionHasNoErrors();
+        $this->getJson($pageUrl)->assertJsonPath('page.blocks.0.title', 'Новий блок');
+
+        $this->delete(route('admin.page.destroy', $page));
+        $this->getJson($pageUrl)->assertJsonPath('page', null);
+        $this->patch(route('admin.page.restore', $page));
+        $this->getJson($pageUrl)->assertJsonPath('page.title', 'Сторінка');
+
+        $this->getJson(route('get-main-gallery'))->assertOk();
+        $this->postJson(route('admin.gallery.publish', $gallery), ['publish' => false])->assertNoContent();
+        $this->getJson(route('get-main-gallery'))->assertNotFound();
+
+        $this->getJson(route('get-contact-info'))->assertOk();
+        $this->patch(route('admin.contact.update', $contact), [
+            ...$contact->only(['code_edrpou', 'zip_code', 'address', 'schedule', 'email', 'head_institution']),
+            'code_edrpou' => '12345678',
+            'zip_code' => '45000',
+            'phone_number' => '+380501234567',
+            'schedule' => 'Пн–Сб',
+        ])->assertSessionHasNoErrors();
+        $this->getJson(route('get-contact-info'))->assertJsonFragment(['schedule' => 'Пн–Сб']);
+    }
+
+    public function test_news_list_shows_new_news_and_keeps_pagination(): void
+    {
+        News::factory()->count(11)->create(['publish' => true]);
+        $url = route('get.index.news', ['page' => 2]);
+
+        $first = $this->getJson($url)->assertJsonCount(1, 'data')->json();
+        $this->assertSame($first, $this->getJson($url)->json());
+
+        $this->post(route('admin.news.store'), ['title' => 'Свято школи', 'description' => 'Опис', 'publish' => '1'])
+            ->assertSessionHasNoErrors();
+
+        $this->getJson($url)->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 12);
+        $this->getJson(route('get.index.news', ['page' => 99]))->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_views_grow_while_news_is_cached(): void
+    {
+        $news = News::factory()->create(['publish' => true, 'views_count' => 5]);
+        $service = app(NewsServiceInterface::class);
+        $service->getPublishedBySlug($news->slug);
+        $service->getPublishedPage(null, null);
+
+        $this->postJson("/api/news/{$news->slug}/views")->assertNoContent();
+
+        $this->assertSame(6, $service->getPublishedBySlug($news->slug)->views_count);
+        $this->assertSame(6, $service->getPublishedPage(null, null)->first()->views_count);
+        $this->assertNotContains(
+            true,
+            array_map(fn (string $query): bool => str_contains($query, 'description'), $this->queriesOf(route('get.show.news', ['slug' => $news->slug]))),
+        );
+    }
+
+    public function test_feedback_and_rolled_back_change_do_not_flush_cache(): void
+    {
+        $menu = Menu::factory()->create(['publish' => true]);
+        $feedback = Feedback::query()->create(['name' => 'Олена', 'email' => 'olena@example.com', 'message' => 'Вітаю']);
+        $this->getJson(route('get-menu'))->assertOk();
+
+        $this->delete(route('admin.feedback.destroy', $feedback));
+
+        DB::beginTransaction();
+        $this->postJson(route('admin.menus.publish', $menu), ['publish' => false])->assertNoContent();
+        DB::rollBack();
+
+        $this->assertSame([], $this->queriesOf(route('get-menu')));
+    }
+
+    public function test_command_flushes_content_but_keeps_counted_views(): void
+    {
+        $news = News::factory()->create(['publish' => true, 'views_count' => 0]);
+        $this->postJson("/api/news/{$news->slug}/views");
+        $this->getJson(route('get-menu'));
+
+        $this->artisan('content-cache:flush')->assertSuccessful();
+
+        $this->assertNotSame([], $this->queriesOf(route('get-menu')));
+        $this->postJson("/api/news/{$news->slug}/views");
+        $this->assertSame(1, $news->fresh()->views_count);
+    }
+
+    public function test_key_fits_database_store_with_the_longest_slug(): void
+    {
+        config(['cache.default' => 'database']);
+
+        app(PublicContentCache::class)->remember('news:'.str_repeat('я', 255), fn (): array => ['x']);
+
+        $this->assertLessThanOrEqual(255, DB::table('cache')->pluck('key')->map(fn (string $key): int => mb_strlen($key))->max());
+    }
+}

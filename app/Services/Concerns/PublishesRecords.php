@@ -15,7 +15,10 @@ trait PublishesRecords
     public function setPublished(Model $model, bool $publish): void
     {
         $this->repository()->update($model, ['publish' => $publish]);
+        $this->contentChanged();
     }
 
     abstract protected function repository(): BaseRepository;
+
+    abstract protected function contentChanged(): void;
 }

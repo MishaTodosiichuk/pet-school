@@ -6,8 +6,12 @@ namespace App\Repositories;
 
 use App\Models\Image;
 use App\Models\News;
+use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\PhotoGallery;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\LazyCollection;
 
 class ImageRepository extends BaseRepository
@@ -51,19 +55,73 @@ class ImageRepository extends BaseRepository
     }
 
     /**
-     * Зображення з переданих id, які не прив'язані ні до новини, ні до галереї. Прив'язка до видаленої (soft delete)
-     * новини чи галереї теж рахується: запис можна відновити разом із зображеннями.
+     * Зображення з переданих id, які ніде не використовуються.
      *
      * @param  list<int>  $ids
      * @return Collection<int, Image>
      */
     public function orphanedAmong(array $ids): Collection
     {
+        return $this->unused()->whereKey($ids)->get();
+    }
+
+    /**
+     * Невикористані зображення з теки, завантажені до вказаного часу.
+     *
+     * @param  string  $urlPrefix  початок адреси файлів теки
+     * @return Collection<int, Image>
+     */
+    public function unusedUploadedBefore(string $urlPrefix, Carbon $moment): Collection
+    {
+        return $this->unused()
+            ->where('disk', 'public')
+            ->whereLike('url', $urlPrefix.'%')
+            ->where('created_at', '<', $moment)
+            ->get();
+    }
+
+    /**
+     * Зображення, не прив'язані ні до новини, ні до галереї, ні до тексту блоку. Прив'язка до видаленого (soft delete)
+     * запису теж рахується: його можна відновити разом із зображеннями.
+     */
+    private function unused(): Builder
+    {
         return $this->query()
-            ->whereKey($ids)
             ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('image_news'))
             ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('photo_galleries_image'))
-            ->get();
+            ->whereNotIn('id', fn ($query) => $query->select('image_id')->from('page_block_image'));
+    }
+
+    /**
+     * Id зображень за адресами їхніх зменшених копій.
+     *
+     * @param  list<string>  $thumbUrls
+     * @return array<string, int>
+     */
+    public function idsByThumbUrl(array $thumbUrls): array
+    {
+        return $this->query()->whereIn('thumb_url', $thumbUrls)->pluck('id', 'thumb_url')->all();
+    }
+
+    /**
+     * Id зображень з текстів усіх блоків сторінки.
+     *
+     * @return list<int>
+     */
+    public function idsOfPageBlocks(Page $page): array
+    {
+        return $this->query()
+            ->whereHas('pageBlocks', fn ($blocks) => $blocks->where('page_id', $page->id))
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
+     * @param  list<int>  $imageIds
+     */
+    public function syncToBlock(PageBlock $block, array $imageIds): void
+    {
+        $block->images()->sync($imageIds);
     }
 
     /**

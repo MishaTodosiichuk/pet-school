@@ -21,6 +21,7 @@
             name="{{ $name }}"
             id="{{ $uniqueId }}"
             class="custom-file-input"
+            @if(!empty($field['hint'])) aria-describedby="{{ $uniqueId }}-hint" @endif
             accept=".{{ implode(',.', $field['extensions']) }}"
         >
 
@@ -30,6 +31,7 @@
     </div>
 
     <small class="text-muted">PDF, Word або Excel, до {{ intdiv($field['maxKilobytes'], 1024) }} МБ</small>
+    @include('admin.includes.form.fields.hint', ['id' => $uniqueId])
 
     @error($errorName ?? $name)
     <span class="text-danger small">{{ $message }}</span>

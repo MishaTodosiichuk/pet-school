@@ -19,6 +19,8 @@ const emit = defineEmits<{
 
 const textRef = ref<HTMLElement | null>(null)
 const isExpandable = ref(false)
+// Від фото у трьох рядках згорнутого тексту було б видно лише край, тож до розгортання їх сховано
+const hidesPhotos = ref(!props.isOpened)
 
 // Висота згорнутого тексту — приблизно три рядки
 const getCollapsedHeight = (el: HTMLElement) => 4.2 * (parseFloat(getComputedStyle(el).fontSize) || 16)
@@ -35,8 +37,9 @@ const checkTruncation = async () => {
     }
 
     const collapsedHeight = getCollapsedHeight(textRef.value)
+    const hasPhotos = [...textRef.value.querySelectorAll('img')].some((image) => !image.closest('.rich-text-video'))
 
-    isExpandable.value = hasFile || textRef.value.scrollHeight > collapsedHeight + 5
+    isExpandable.value = hasFile || hasPhotos || textRef.value.scrollHeight > collapsedHeight + 5
 
     // Відкритий блок після зміни ширини (поворот екрана) лишається відкритим на всю нову висоту тексту
     gsap.set(textRef.value, {
@@ -56,8 +59,17 @@ const onResize = () => {
 
 watch(
     () => props.isOpened,
-    (opened) => {
+    async (opened) => {
         if (!textRef.value || !isExpandable.value) return
+
+        // Висота відкритого блоку міряється вже з фото, а під час згортання вони ховаються в кінці
+        if (opened) {
+            hidesPhotos.value = false
+            await nextTick()
+
+            // За цей час блок могли згорнути або закрити сторінку
+            if (!textRef.value || !props.isOpened) return
+        }
 
         gsap.to(textRef.value, {
             maxHeight: `${opened ? textRef.value.scrollHeight : getCollapsedHeight(textRef.value)}px`,
@@ -65,6 +77,8 @@ watch(
             ease: MOTION_INOUT_EASE,
             overwrite: true,
             onComplete: () => {
+                if (!opened) hidesPhotos.value = true
+
                 // Блок розгорнуло посилання, що отримало фокус: після зміни висоти воно могло опинитися за екраном
                 if (opened && textRef.value?.contains(document.activeElement)) {
                     document.activeElement?.scrollIntoView({block: 'nearest'})
@@ -148,7 +162,8 @@ onBeforeUnmount(() => {
                 class="page-block-card__text rich-text"
                 :class="{
                     'is-expandable': isExpandable,
-                    'is-collapsed': !isOpened && isExpandable
+                    'is-collapsed': !isOpened && isExpandable,
+                    'hides-photos': hidesPhotos
                 }"
                 v-html="sanitizeHtml(block.text, {label: block.title || pageTitle, headingLevel: 2})"
                 @click="playVideo"
@@ -248,6 +263,13 @@ onBeforeUnmount(() => {
 
 .page-block-card:hover .page-block-card__text.is-collapsed::after {
     background: linear-gradient(to bottom, transparent, $color-gray-100);
+}
+
+// Лише на екрані: у друк блок іде повністю, разом із фото. Прев'ю відео лишається: воно запускається кліком
+@media screen {
+    .page-block-card__text.hides-photos :deep(img:not(.rich-text-video img)) {
+        display: none;
+    }
 }
 
 // Друк: текст блоків повністю, навіть згорнутих. max-height ставить GSAP у style, тому !important

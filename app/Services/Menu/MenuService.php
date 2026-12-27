@@ -9,6 +9,8 @@ use App\Data\OptionData;
 use App\Models\Menu;
 use App\Repositories\MenuRepository;
 use App\Services\BaseService;
+use App\Services\Cache\PublicContentCache;
+use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\GeneratesSlugFromTitle;
 use App\Services\Concerns\KeepsUnavailableOption;
 use App\Services\Concerns\PublishesRecords;
@@ -19,10 +21,11 @@ use Spatie\LaravelData\Data;
 
 class MenuService extends BaseService implements MenuServiceInterface
 {
-    use GeneratesSlugFromTitle, KeepsUnavailableOption, PublishesRecords, RestoresRecords;
+    use ClearsPublicContentCache, GeneratesSlugFromTitle, KeepsUnavailableOption, PublishesRecords, RestoresRecords;
 
     public function __construct(
         private readonly MenuRepository $menuRepository,
+        private readonly PublicContentCache $contentCache,
     ) {
         parent::__construct($menuRepository);
     }
@@ -55,7 +58,11 @@ class MenuService extends BaseService implements MenuServiceInterface
 
     public function getPublishedTree(): Collection
     {
-        return MenuData::collect($this->menuRepository->publishedRootsWithChildren(), Collection::class);
+        $tree = $this->contentCache->remember('menu', fn (): array => $this->menuRepository->publishedRootsWithChildren()
+            ->map(fn (Menu $menu): array => MenuData::from($menu)->toArray())
+            ->all());
+
+        return MenuData::collect(collect($tree), Collection::class);
     }
 
     public function getParentOptions(?int $exceptMenuId = null, ?int $currentParentId = null): Collection
@@ -88,7 +95,10 @@ class MenuService extends BaseService implements MenuServiceInterface
 
     public function getWithPublishedPageBySlug(string $slug): MenuData
     {
-        return MenuData::from($this->menuRepository->findPublishedBySlugWithPublishedPageBlocksOrFail($slug));
+        return MenuData::from($this->contentCache->remember(
+            "page:{$slug}",
+            fn (): array => MenuData::from($this->menuRepository->findPublishedBySlugWithPublishedPageBlocksOrFail($slug))->toArray(),
+        ));
     }
 
     protected function slugExists(string $slug, ?int $exceptId): bool

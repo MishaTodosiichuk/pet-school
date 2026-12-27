@@ -39,7 +39,7 @@ abstract class BaseRepository
      */
     public function paginate(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator
     {
-        $query = $this->query();
+        $query = $this->listQuery();
 
         if ($onlyTrashed) {
             $query->onlyTrashed();
@@ -74,6 +74,14 @@ abstract class BaseRepository
         }
 
         return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Запит адмінського списку; модуль, якому в списку потрібні зв'язки, перевизначає метод.
+     */
+    protected function listQuery(): Builder
+    {
+        return $this->query();
     }
 
     /**

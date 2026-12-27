@@ -5,11 +5,13 @@ import {usePageStore} from "@/modules/infoPage/stores/pageStore";
 import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
-import {BaseLine, BaseSection, EmptyState} from "@/modules/app/components";
+import {BaseLine, BaseSection, Breadcrumbs, EmptyState} from "@/modules/app/components";
+import {useMenuStore} from "@/modules/menu/stores";
 import {useReveal} from "@/modules/app/composables";
 import {setPageTitle, showNotFound} from "@/modules/app/utils";
 
 const pageStore = usePageStore();
+const menuStore = useMenuStore();
 const route = useRoute();
 const router = useRouter();
 const {pageInfo, pageError} = storeToRefs(pageStore);
@@ -24,6 +26,15 @@ const blocks = computed(() => {
 // Після збою заголовок каже, що не вдалося завантажити, а не лишається порожнім
 const heading = computed(() => {
     return pageInfo.value?.title ?? (pageError.value === 'failed' ? 'Не вдалося завантажити сторінку' : '');
+});
+
+// Розділ меню — без посилання: на сайті він лише розгортає список своїх сторінок
+const breadcrumbs = computed(() => {
+    if (!pageInfo.value) return [];
+
+    const section = menuStore.sectionOf(route.params.slug as string);
+
+    return [...(section ? [{title: section.title}] : []), {title: pageInfo.value.title}];
 });
 
 const fetchPageData = async (currentSlug: string) => {
@@ -67,6 +78,7 @@ fetchPageData(route.params.slug as string);
 </script>
 
 <template>
+    <Breadcrumbs :items="breadcrumbs"/>
     <BaseSection>
         <!-- Поки дані вантажаться, порожній заголовок тримає місце (без зсуву розкладки), але схований від екранних
              читалок -->

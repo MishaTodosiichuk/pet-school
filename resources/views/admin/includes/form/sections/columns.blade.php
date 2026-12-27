@@ -3,8 +3,14 @@
     $fields — поля з менеджера модуля; $prefix — ім'я блоку в запиті (blocks[0]), лише для динамічних блоків.
 --}}
 @php
-    $columnClasses = ['full' => 'col-12', 'main' => 'col-md-8', 'side' => 'col-md-4'];
-    $fieldsByColumn = collect($fields)->groupBy(fn (array $field) => $field['column'] ?? 'full', preserveKeys: true);
+    use App\Enums\FieldColumn;
+
+    $columnClasses = [
+        FieldColumn::Full->value => 'col-12',
+        FieldColumn::Main->value => 'col-md-8',
+        FieldColumn::Side->value => 'col-md-4',
+    ];
+    $fieldsByColumn = collect($fields)->groupBy(fn (array $field) => ($field['column'] ?? FieldColumn::Full)->value, preserveKeys: true);
 @endphp
 
 @foreach($columnClasses as $column => $columnClass)
@@ -15,7 +21,7 @@
             <div class="card-body">
                 @foreach($fieldsByColumn[$column] as $name => $field)
                     @includeIf(
-                        "admin.includes.form.fields." . $field['type'],
+                        "admin.includes.form.fields." . $field['type']->value,
                         array_merge(
                             [
                                 'name' => isset($prefix)

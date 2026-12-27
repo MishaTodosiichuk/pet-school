@@ -5,6 +5,8 @@
 @endsection
 
 @section('content')
+    @include('admin.includes.help', ['help' => $help, 'collapsed' => false])
+
     <div class="row">
         @foreach($sidebarMenu as $item)
             <div class="col-lg-3 col-6">

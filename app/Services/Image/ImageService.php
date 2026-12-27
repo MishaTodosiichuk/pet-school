@@ -7,9 +7,14 @@ namespace App\Services\Image;
 use App\Data\ImageData;
 use App\Models\Image;
 use App\Models\News;
+use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\PhotoGallery;
 use App\Repositories\ImageRepository;
 use App\Services\BaseService;
+use App\Services\Concerns\ClearsPublicContentCache;
+use App\Support\HtmlText;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +30,8 @@ use Throwable;
 
 class ImageService extends BaseService implements ImageServiceInterface
 {
+    use ClearsPublicContentCache;
+
     /**
      * Найбільша сторона зменшеної копії: для слайдера на головній і широких екранів.
      */
@@ -42,6 +49,16 @@ class ImageService extends BaseService implements ImageServiceInterface
      * Якість оригіналу, який перезаписується без метаданих.
      */
     private const ORIGINAL_QUALITY = 90;
+
+    /**
+     * Тека фото з текстів блоків інфосторінок на диску public.
+     */
+    private const EDITOR_IMAGES_DIRECTORY = 'uploads/page-blocks';
+
+    /**
+     * Скільки днів невикористане фото з редактора чекає на збереження форми.
+     */
+    private const UNUSED_EDITOR_IMAGE_DAYS = 2;
 
     /**
      * Ознаки метаданих (EXIF, XMP, IPTC) у вмісті JPEG, PNG і WebP: серед них бувають координати зйомки.
@@ -86,41 +103,71 @@ class ImageService extends BaseService implements ImageServiceInterface
             });
 
             foreach ($uploads as $file) {
-                $this->restartTimeLimit();
-
-                // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
-                // x.html інакше ліг би як .html і відкривався б на домені сайту.
-                $path = "{$directory}/".Str::uuid().'.'.$file->extension();
-
-                // Шляхи реєструються до запису: файл, записаний перед збоєм, теж буде прибрано
-                array_push($storedPaths, $path, ...$this->thumbPaths($path));
-
-                Storage::disk('public')->putFileAs($directory, $file, basename($path));
-
-                // Правила image і mimes перевіряють лише тип: анімований WebP чи обрізаний PNG GD не розпаковує
-                try {
-                    $thumb = $this->storeThumb($path);
-                } catch (ImageDecoderException) {
-                    throw ValidationException::withMessages([
-                        'images_uploads' => "Фото «{$file->getClientOriginalName()}» пошкоджене або анімоване. Збережіть його як звичайний JPG чи PNG.",
-                    ]);
-                }
-
-                $uploadedIds[] = $this->imageRepository->create([
-                    'url' => Storage::disk('public')->url($path),
-                    'alt' => $owner->title ?? basename($path),
-                    'disk' => 'public',
-                    'mime_type' => $file->getMimeType(),
-                    ...$thumb,
-                ])->id;
+                $uploadedIds[] = $this->storeUpload($file, $directory, 'images_uploads', $owner->title, $storedPaths)->id;
             }
 
             $imageIds = array_merge($keptImageIds, $addedMeanwhile, $uploadedIds);
 
             $this->imageRepository->syncToOwner($owner, $imageIds);
 
-            $this->deleteOrphans(array_values(array_diff($previousIds, $imageIds)));
+            $this->deleteUnused(array_values(array_diff($previousIds, $imageIds)));
         });
+    }
+
+    public function storeEditorImage(UploadedFile $file): ImageData
+    {
+        return DB::transaction(function () use ($file): ImageData {
+            $storedPaths = [];
+
+            DB::afterRollBack(function () use (&$storedPaths): void {
+                Storage::disk('public')->delete($storedPaths);
+            });
+
+            return ImageData::from($this->storeUpload($file, self::EDITOR_IMAGES_DIRECTORY, 'image', null, $storedPaths));
+        });
+    }
+
+    public function editorImageIds(array $sources): array
+    {
+        $urls = [];
+
+        foreach ($sources as $source) {
+            $host = parse_url($source, PHP_URL_HOST);
+
+            // Скопійоване в редакторі фото браузер вставляє з повною адресою цього ж сайту
+            if ($host === null || $host === request()->getHost()) {
+                $urls[$source] = (string) parse_url($source, PHP_URL_PATH);
+            }
+        }
+
+        $prefix = $this->editorImagesUrl();
+        $urls = array_filter($urls, fn (string $url): bool => str_starts_with($url, $prefix));
+        $ids = $this->imageRepository->idsByThumbUrl(array_values($urls));
+
+        return array_filter(array_map(fn (string $url): ?int => $ids[$url] ?? null, $urls));
+    }
+
+    public function pageImageIds(Page $page): array
+    {
+        return $this->imageRepository->idsOfPageBlocks($page);
+    }
+
+    public function syncBlockImages(PageBlock $block): void
+    {
+        $ids = $this->editorImageIds(HtmlText::imageSources($block->text));
+
+        $this->imageRepository->syncToBlock($block, array_values(array_unique($ids)));
+    }
+
+    public function pruneUnusedEditorImages(): int
+    {
+        $ids = $this->imageRepository
+            ->unusedUploadedBefore($this->editorImagesUrl(), now()->subDays(self::UNUSED_EDITOR_IMAGE_DAYS))
+            ->modelKeys();
+
+        DB::transaction(fn () => $this->deleteUnused($ids));
+
+        return count($ids);
     }
 
     public function updateAltAfterRename(News|PhotoGallery $owner, string $previousTitle): void
@@ -153,6 +200,9 @@ class ImageService extends BaseService implements ImageServiceInterface
             }
         }
 
+        // Сайт віддає адреси й ширини копій
+        $this->contentChanged();
+
         return $optimized;
     }
 
@@ -175,7 +225,54 @@ class ImageService extends BaseService implements ImageServiceInterface
             }
         }
 
+        $this->contentChanged();
+
         return $stripped;
+    }
+
+    /**
+     * Зберігає файл з копіями й створює запис зображення.
+     *
+     * @param  string  $errorField  поле форми для помилки, якщо файл не розпакувався
+     * @param  list<string>  $storedPaths  сюди додаються шляхи файлів, які треба прибрати після відкату транзакції
+     */
+    private function storeUpload(UploadedFile $file, string $directory, string $errorField, ?string $alt, array &$storedPaths): Image
+    {
+        $this->restartTimeLimit();
+
+        // Розширення — за вмістом (валідація пропускає лише jpg/png/webp), а не від клієнта: PNG з іменем
+        // x.html інакше ліг би як .html і відкривався б на домені сайту.
+        $path = "{$directory}/".Str::uuid().'.'.$file->extension();
+
+        // Шляхи реєструються до запису: файл, записаний перед збоєм, теж буде прибрано
+        array_push($storedPaths, $path, ...$this->thumbPaths($path));
+
+        Storage::disk('public')->putFileAs($directory, $file, basename($path));
+
+        // Правила image і mimes перевіряють лише тип: анімований WebP чи обрізаний PNG GD не розпаковує
+        try {
+            $thumb = $this->storeThumb($path);
+        } catch (ImageDecoderException) {
+            throw ValidationException::withMessages([
+                $errorField => "Фото «{$file->getClientOriginalName()}» пошкоджене або анімоване. Збережіть його як звичайний JPG чи PNG.",
+            ]);
+        }
+
+        return $this->imageRepository->create([
+            'url' => Storage::disk('public')->url($path),
+            'alt' => $alt ?? basename($path),
+            'disk' => 'public',
+            'mime_type' => $file->getMimeType(),
+            ...$thumb,
+        ]);
+    }
+
+    /**
+     * Початок адреси фото з текстів блоків.
+     */
+    private function editorImagesUrl(): string
+    {
+        return Storage::disk('public')->url(self::EDITOR_IMAGES_DIRECTORY).'/';
     }
 
     /**
@@ -344,16 +441,14 @@ class ImageService extends BaseService implements ImageServiceInterface
      * Відв'язані зображення, які більше ніде не використовуються, видаляються з бази й диска: бібліотеки зображень
      * в адмінці немає, тож інакше вони лишалися б на диску й серед випадкових зображень на сайті. Файли видаляються
      * лише після коміту транзакції викликача: якщо збереження відкотиться, запис повернеться разом із файлом.
-     *
-     * @param  list<int>  $detachedIds
      */
-    private function deleteOrphans(array $detachedIds): void
+    public function deleteUnused(array $ids): void
     {
-        if ($detachedIds === []) {
+        if ($ids === []) {
             return;
         }
 
-        foreach ($this->imageRepository->orphanedAmong($detachedIds) as $image) {
+        foreach ($this->imageRepository->orphanedAmong($ids) as $image) {
             $this->imageRepository->delete($image);
 
             // Файли лежать на диску public лише для завантажених через адмінку зображень (/storage/uploads/...)

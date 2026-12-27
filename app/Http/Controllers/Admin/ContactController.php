@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Data\ContactData;
+use App\Enums\AdminPage;
 use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Contact\UpdateRequest;
@@ -27,7 +28,7 @@ class ContactController extends Controller
      */
     public function index(SearchRequest $request)
     {
-        $breadcrumbs = $this->integrateManagerContacts->getBreadcrumbs('index');
+        $breadcrumbs = $this->integrateManagerContacts->getBreadcrumbs(AdminPage::Index);
         $contacts = $this->contactService->index($request->validated('query'));
         $tableConfig = $this->integrateManagerContacts->getTableConfig();
 
@@ -40,7 +41,7 @@ class ContactController extends Controller
     public function edit(Contact $contact)
     {
         $contact = $this->contactService->show($contact);
-        $breadcrumbs = $this->integrateManagerContacts->getBreadcrumbs('edit', $contact);
+        $breadcrumbs = $this->integrateManagerContacts->getBreadcrumbs(AdminPage::Edit, $contact);
 
         $formConfig = $this->integrateManagerContacts->getFormConfig('patch', $contact);
 

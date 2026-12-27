@@ -8,6 +8,7 @@ use App\Models\Page;
 use App\Models\PageBlock;
 use App\Services\Menu\MenuServiceInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -25,6 +26,8 @@ class MenuAndPageSeeder extends Seeder
     public function run(MenuServiceInterface $menuService): void
     {
         Schema::withoutForeignKeyConstraints(function (): void {
+            // truncate() не видаляє зв'язків: нові блоки з тими самими id отримали б старі фото
+            DB::table('page_block_image')->truncate();
             PageBlock::truncate();
             Menu::truncate();
             Page::truncate();

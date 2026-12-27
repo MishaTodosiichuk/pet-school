@@ -3,7 +3,7 @@ import {useGalleryStore} from "@/modules/gallery/stores/galleryStore";
 import {storeToRefs} from "pinia";
 import {onMounted} from "vue";
 import {GridImages} from "@/modules/image/components";
-import {BaseSection, EmptyState} from "@/modules/app/components";
+import {BaseSection, Breadcrumbs, EmptyState} from "@/modules/app/components";
 
 const galleryStore = useGalleryStore()
 
@@ -15,6 +15,7 @@ onMounted(async () => {
 </script>
 
 <template>
+    <Breadcrumbs :items="[{title: 'Фотогалерея'}]"/>
     <BaseSection>
         <h1 class="heading-line">Фотогалерея</h1>
     </BaseSection>

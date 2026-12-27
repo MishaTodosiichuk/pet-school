@@ -6,13 +6,18 @@ namespace App\Services\Page;
 
 use App\Data\OptionData;
 use App\Data\PageData;
+use App\Enums\DocumentExtension;
+use App\Models\Menu;
 use App\Models\Page;
 use App\Repositories\PageRepository;
 use App\Services\BaseService;
+use App\Services\Concerns\ClearsPublicContentCache;
 use App\Services\Concerns\KeepsUnavailableOption;
 use App\Services\Concerns\RestoresRecords;
+use App\Services\Image\ImageServiceInterface;
 use App\Support\HtmlText;
 use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -25,7 +30,7 @@ use Spatie\LaravelData\Data;
 
 class PageService extends BaseService implements PageServiceInterface
 {
-    use KeepsUnavailableOption, RestoresRecords;
+    use ClearsPublicContentCache, KeepsUnavailableOption, RestoresRecords;
 
     /**
      * Каталог файлів блоків на диску public.
@@ -34,6 +39,7 @@ class PageService extends BaseService implements PageServiceInterface
 
     public function __construct(
         private readonly PageRepository $pageRepository,
+        private readonly ImageServiceInterface $imageService,
     ) {
         parent::__construct($pageRepository);
     }
@@ -41,6 +47,28 @@ class PageService extends BaseService implements PageServiceInterface
     protected function dataClass(): string
     {
         return PageData::class;
+    }
+
+    public function index(?string $search = null, int $perPage = 10, bool $onlyTrashed = false): LengthAwarePaginator
+    {
+        return $this->pageRepository->paginate($search, $perPage, $onlyTrashed)->through(function (Page $page): PageData {
+            $visibleMenu = $page->menus->first($this->isVisibleOnSite(...));
+
+            return PageData::from([
+                'id' => $page->id,
+                'title' => $page->title,
+                'menu_title' => ($visibleMenu ?? $page->menus->first())?->title,
+                'in_visible_menu' => $visibleMenu !== null,
+            ]);
+        });
+    }
+
+    /**
+     * Пункт меню видно на сайті, якщо опубліковано і його, і розділ, у якому він лежить.
+     */
+    private function isVisibleOnSite(Menu $menu): bool
+    {
+        return $menu->publish && ($menu->parent_id === null || $menu->parent?->publish);
     }
 
     public function show(Model $model): PageData
@@ -123,13 +151,14 @@ class PageService extends BaseService implements PageServiceInterface
             $obsoleteFiles = $this->syncBlocks($page, $blocks, $storedFiles, $loadedBlockIds);
 
             DB::afterCommit(fn () => $this->deleteBlockFiles($obsoleteFiles));
+            $this->contentChanged();
 
             return $page;
         });
     }
 
     /**
-     * Новий блок без назви, тексту й файлу: форма завжди показує хоча б один блок, і незаповнений не зберігається.
+     * Новий блок без назви, тексту, фото й файлу: форма завжди показує хоча б один блок, і незаповнений не зберігається.
      * Порожній редактор надсилає розмітку на кшталт <p><br></p>, а відео — це <iframe> чи <video> (посилання на файл) без тексту.
      *
      * @param  array<string, mixed>  $block
@@ -138,7 +167,7 @@ class PageService extends BaseService implements PageServiceInterface
     {
         return empty($block['id'])
             && blank($block['title'] ?? null)
-            && HtmlText::toPlain($block['text'] ?? null, '<iframe><video>') === ''
+            && HtmlText::toPlain($block['text'] ?? null, '<iframe><video><img>') === ''
             && ! (($block['file'] ?? null) instanceof UploadedFile);
     }
 
@@ -158,6 +187,8 @@ class PageService extends BaseService implements PageServiceInterface
         $obsoleteFiles = [];
 
         $existingBlocks = $this->pageRepository->blocksOf($page)->keyBy('id');
+        // До видалення блоків: разом з блоком зникають і його зв'язки з фото
+        $previousImageIds = $this->imageService->pageImageIds($page);
 
         $submittedIds = collect($blocks)
             ->pluck('id')
@@ -186,7 +217,7 @@ class PageService extends BaseService implements PageServiceInterface
             if ($existingBlock === null) {
                 $attributes['file'] = $storedFile;
 
-                $this->pageRepository->createBlock($page, $attributes);
+                $this->imageService->syncBlockImages($this->pageRepository->createBlock($page, $attributes));
 
                 continue;
             }
@@ -196,8 +227,11 @@ class PageService extends BaseService implements PageServiceInterface
                 $attributes['file'] = $storedFile;
             }
 
-            $this->pageRepository->updateBlock($existingBlock, $attributes);
+            $this->imageService->syncBlockImages($this->pageRepository->updateBlock($existingBlock, $attributes));
         }
+
+        // Після всіх блоків: фото, перенесене з одного блоку в інший, лишається
+        $this->imageService->deleteUnused($previousImageIds);
 
         return array_values(array_filter($obsoleteFiles));
     }
@@ -211,7 +245,7 @@ class PageService extends BaseService implements PageServiceInterface
     {
         $extension = strtolower($file->getClientOriginalExtension());
 
-        if (! in_array($extension, self::BLOCK_FILE_EXTENSIONS, true)) {
+        if (DocumentExtension::tryFrom($extension) === null) {
             throw new InvalidArgumentException("Недопустиме розширення документа блоку: {$extension}");
         }
 

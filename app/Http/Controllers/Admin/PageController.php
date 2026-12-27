@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Data\PageData;
+use App\Enums\AdminPage;
 use App\Http\Controllers\Admin\Concerns\RedirectsAfterSave;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Page\StoreImageRequest;
 use App\Http\Requests\Page\StoreRequest;
 use App\Http\Requests\Page\UpdateRequest;
 use App\Http\Requests\SearchRequest;
+use App\Http\Resources\EditorImageResource;
 use App\Managers\IntegrateManagerPage;
 use App\Models\Page;
+use App\Services\Image\ImageServiceInterface;
 use App\Services\Page\PageServiceInterface;
 
 class PageController extends Controller
@@ -28,7 +32,7 @@ class PageController extends Controller
      */
     public function index(SearchRequest $request)
     {
-        $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs('index');
+        $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs(AdminPage::Index);
         $trashed = $request->boolean('trashed');
         $pages = $this->pageService->index($request->validated('query'), onlyTrashed: $trashed);
         $tableConfig = $this->integrateManagerPage->getTableConfig($trashed);
@@ -41,7 +45,7 @@ class PageController extends Controller
      */
     public function create()
     {
-        $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs('create');
+        $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs(AdminPage::Create);
 
         $formConfig = $this->integrateManagerPage->getFormConfig();
 
@@ -68,7 +72,7 @@ class PageController extends Controller
     public function edit(Page $page)
     {
         $page = $this->pageService->show($page);
-        $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs('edit', $page);
+        $breadcrumbs = $this->integrateManagerPage->getBreadcrumbs(AdminPage::Edit, $page);
 
         $formConfig = $this->integrateManagerPage->getFormConfig('patch', $page);
 
@@ -100,6 +104,14 @@ class PageController extends Controller
 
         return redirect()->route('admin.page.index')
             ->with('success', 'Сторінку успішно видалено!');
+    }
+
+    /**
+     * Фото для тексту блоку: AJAX-запит редактора (public/js/admin.js), у відповіді адреса й розміри для <img>.
+     */
+    public function storeImage(StoreImageRequest $request, ImageServiceInterface $imageService): EditorImageResource
+    {
+        return new EditorImageResource($imageService->storeEditorImage($request->file('image')));
     }
 
     public function restore(Page $page)

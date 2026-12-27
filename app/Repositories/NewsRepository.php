@@ -56,6 +56,17 @@ class NewsRepository extends BaseRepository
         return $news->load('images');
     }
 
+    /**
+     * Кількість переглядів новин за їхніми id.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, int>
+     */
+    public function viewsCounts(array $ids): array
+    {
+        return $this->query()->whereKey($ids)->pluck('views_count', 'id')->all();
+    }
+
     public function incrementViews(News $news): void
     {
         $news->increment('views_count');

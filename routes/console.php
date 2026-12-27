@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Cache\PublicContentCache;
 use App\Services\Feedback\FeedbackServiceInterface;
 use App\Services\Image\ImageServiceInterface;
 use Illuminate\Support\Facades\Artisan;
@@ -31,6 +32,18 @@ Artisan::command('images:strip-metadata', function (ImageServiceInterface $image
 Artisan::command('feedback:prune', function (FeedbackServiceInterface $feedbackService) {
     $this->info('Остаточно видалено повідомлень: '.$feedbackService->pruneDeleted());
 })->purpose('Permanently delete feedback that has been in the trash longer than the retention period');
+
+// Запускається під час кожного деплою: фото, додані в текст блоку, якщо форму так і не зберегли
+Artisan::command('images:prune-unused', function (ImageServiceInterface $imageService) {
+    $this->info('Видалено невикористаних фото: '.$imageService->pruneUnusedEditorImages());
+})->purpose('Delete photos uploaded in the page editor that were never saved');
+
+// Запускається під час кожного деплою й після змін у базі повз адмінку: новий код може читати з кешу інші поля.
+// cache:clear не підходить: скинув би й позначки «новину вже переглянуто»
+Artisan::command('content-cache:flush', function (PublicContentCache $contentCache) {
+    $contentCache->flush();
+    $this->info('Кеш вмісту сайту скинуто.');
+})->purpose('Flush cached public site content');
 
 // Запускається під час кожного деплою: драйвер database прибирає прострочений рядок, лише коли його ключ читають знову,
 // тож ключі переглядів новин і обмежень частоти накопичувалися б. cache:clear не підходить: скинув би й чинні ключі

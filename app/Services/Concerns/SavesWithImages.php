@@ -35,6 +35,7 @@ trait SavesWithImages
             $owner = $this->repository()->create($this->attributes($data));
 
             $this->imageService()->syncImages($owner, $keptImageIds, $uploads);
+            $this->contentChanged();
 
             return ($this->dataClass())::from($owner);
         });
@@ -55,6 +56,7 @@ trait SavesWithImages
 
             $this->imageService()->syncImages($owner, $keptImageIds, $uploads, $loadedImageIds);
             $this->imageService()->updateAltAfterRename($owner, $previousTitle);
+            $this->contentChanged();
 
             return ($this->dataClass())::from($owner);
         });
@@ -70,4 +72,6 @@ trait SavesWithImages
     abstract protected function attributes(Data $data, ?Model $model = null): array;
 
     abstract protected function imageService(): ImageServiceInterface;
+
+    abstract protected function contentChanged(): void;
 }

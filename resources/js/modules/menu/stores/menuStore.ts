@@ -8,13 +8,18 @@ export const useMenuStore = defineStore('menus', {
         menus: [] as MenuType[],
         staticMenu: [
             { title: 'Головна', link: '/' },
-            { title: 'Оголошення', link: '/news' },
+            { title: 'Новини', link: '/news' },
             { title: 'Фотогалерея', link: '/gallery' },
             { title: 'Контакти', link: '/contacts' }
         ] as StaticMenuType[],
         isSideMenuOpen: false,
         isLoading: false
     }),
+
+    getters: {
+        // Пункт верхнього рівня, у якому лежить сторінка; сторінка верхнього рівня розділу не має
+        sectionOf: (state) => (slug: string) => state.menus.find(menu => menu.children?.some(child => child.slug === slug)),
+    },
 
     actions: {
         openSideMenu() {

@@ -187,15 +187,17 @@ jobs:
             echo "Database backup: $BACKUP.gz"
 
             /usr/bin/php8.4 artisan migrate --force
-            # cache:clear не викликаємо: у кеші лише ключі «новину переглянуто за 24 год», і їх скидання на кожному
-            # деплої дає повторний підрахунок переглядів
+            # cache:clear не викликаємо: у кеші є ключі «новину переглянуто за 24 год», і їх скидання на кожному
+            # деплої дає повторний підрахунок переглядів. Кеш вмісту сайту скидається окремо, нижче
             /usr/bin/php8.4 artisan view:cache
             /usr/bin/php8.4 artisan config:cache
             /usr/bin/php8.4 artisan route:cache
+            /usr/bin/php8.4 artisan content-cache:flush
             /usr/bin/php8.4 artisan up
             # Планувальника на сервері немає, тож прострочені дані прибираються з кожним деплоєм
             /usr/bin/php8.4 artisan cache:prune-expired
             /usr/bin/php8.4 artisan feedback:prune
+            /usr/bin/php8.4 artisan images:prune-unused
             # Прев'ю й ширини копій для зображень, яким їх бракує; нові отримують їх під час завантаження. Запуск
             # після up: сайт працює й без копій (зображення без srcset), тож обробка не подовжує простій і її збій
             # не лишає сайт у режимі обслуговування

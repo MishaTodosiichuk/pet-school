@@ -21,6 +21,8 @@
                id="{{ $uploadsName }}"
                class="custom-file-input preview-trigger"
                multiple
+               @if(!empty($field['hint'])) aria-describedby="{{ $uploadsName }}-hint" @endif
+               data-max-image-kilobytes="{{ $field['maxImageKilobytes'] }}"
                data-max-files="{{ $field['maxUploads'] }}"
                accept="image/jpeg,image/png,image/webp"
                data-preview-container="#preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}">
@@ -28,9 +30,11 @@
     </div>
 
     <small class="text-muted d-block mb-3">
-        JPG, PNG або WebP, кожен до 2 МБ, за один раз не більше ніж {{ $field['maxUploads'] }}. @if($formConfig['maxRequestBytes'])Разом — до {{ intdiv($formConfig['maxRequestBytes'], 1024 * 1024) }} МБ. @endif
-        Решту додайте наступним збереженням.
+        JPG, PNG або WebP, за один раз не більше ніж {{ $field['maxUploads'] }}. @if($formConfig['maxRequestBytes'])Разом — до {{ intdiv($formConfig['maxRequestBytes'], 1024 * 1024) }} МБ. @endif
+        Решту додайте наступним збереженням. Великі фото зменшаться самі.
     </small>
+
+    @include('admin.includes.form.fields.hint', ['id' => $uploadsName])
 
     <div id="preview-{{ str_replace(['[', ']', '__INDEX__'], ['-', '', 'index'], $name) }}" class="row">
         @if(isset($field['images']))

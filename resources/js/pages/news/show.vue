@@ -7,7 +7,7 @@ import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages} from "@/modules/image/components";
 import {BaseSection, BaseLine, EmptyState, FaIcon} from "@/modules/app/components";
-import {gsap, isReducedMotion, sanitizeHtml} from "@/modules/app/composables";
+import {gsap, isReducedMotion, playVideo, sanitizeHtml} from "@/modules/app/composables";
 import {setPageTitle, showNotFound} from "@/modules/app/utils";
 import {imageSrcset} from "@/modules/image/composables";
 
@@ -118,7 +118,11 @@ onMounted(async () => {
             <BaseLine v-if="singleNews.image"/>
 
             <BaseSection>
-                <div class="news-page__description rich-text" v-html="sanitizeHtml(singleNews?.description)"></div>
+                <div
+                    class="news-page__description rich-text"
+                    v-html="sanitizeHtml(singleNews?.description, {label: singleNews?.title})"
+                    @click="playVideo"
+                ></div>
             </BaseSection>
 
             <template v-if="singleNews.images.length">

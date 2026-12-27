@@ -66,6 +66,49 @@
         margin: $space-4 0;
     }
 
+    // Прев'ю відео до кліку (useSanitizeHtml): розмір як у плеєра, що стане на його місце
+    .rich-text-video {
+        position: relative;
+        display: block;
+        width: 640px;
+        max-width: 100%;
+        aspect-ratio: 16 / 9;
+        margin: $space-4 0;
+        overflow: hidden;
+        background: $color-black;
+        cursor: pointer;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        // Кнопка відтворення: коло з трикутником
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        &::before {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: $color-primary;
+        }
+
+        &::after {
+            margin-left: 3px;
+            border-style: solid;
+            border-width: 12px 0 12px 20px;
+            border-color: transparent transparent transparent $color-white;
+        }
+    }
+
     table {
         width: 100%;
         border-collapse: collapse;

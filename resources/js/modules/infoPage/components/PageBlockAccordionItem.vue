@@ -4,11 +4,12 @@ import {ArrowDown} from '@element-plus/icons-vue'
 import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
 import type {PageBlockType} from '@/modules/infoPage/types'
-import {gsap, motionDuration, MOTION_INOUT_EASE, sanitizeHtml} from '@/modules/app/composables'
+import {gsap, motionDuration, MOTION_INOUT_EASE, playVideo, sanitizeHtml} from '@/modules/app/composables'
 import BlockDocument from './BlockDocument.vue'
 
 const props = defineProps<{
     block: PageBlockType
+    pageTitle: string
     isOpened: boolean
 }>()
 
@@ -82,6 +83,8 @@ const handleItemClick = () => {
 // завершується кліком: блок лишається відкритим, щоб текст можна було скопіювати
 const handleCardClick = (event: MouseEvent) => {
     if (event.target instanceof Element && event.target.closest('a')) return
+    // Клік по відео запускає його: згорнутий блок розгортається, а відкритий лишається відкритим
+    if (props.isOpened && event.target instanceof Element && event.target.closest('.rich-text-video')) return
     if (window.getSelection()?.toString()) return
 
     handleItemClick()
@@ -121,7 +124,7 @@ onBeforeUnmount(() => {
         @click="handleCardClick"
     >
         <div class="page-block-card__header">
-            <h3>{{ block.title }}</h3>
+            <h2>{{ block.title }}</h2>
 
             <button
                 v-if="isExpandable"
@@ -147,7 +150,8 @@ onBeforeUnmount(() => {
                     'is-expandable': isExpandable,
                     'is-collapsed': !isOpened && isExpandable
                 }"
-                v-html="sanitizeHtml(block.text)"
+                v-html="sanitizeHtml(block.text, {label: block.title || pageTitle, headingLevel: 2})"
+                @click="playVideo"
                 @focusin="handleTextFocus"
             />
 
@@ -180,7 +184,7 @@ onBeforeUnmount(() => {
         background-color: $color-gray-100;
 
         // $color-accent на світлому фоні має контраст 2:1
-        h3,
+        h2,
         .accordion-arrow {
             color: $color-accent-on-light;
         }
@@ -200,7 +204,7 @@ onBeforeUnmount(() => {
         justify-content: space-between;
         gap: $space-3;
 
-        h3 {
+        h2 {
             margin: 0;
             font-size: $font-size-lg;
             font-weight: 700;

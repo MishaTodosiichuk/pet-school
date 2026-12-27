@@ -647,6 +647,19 @@ class ImageServiceTest extends TestCase
         }
     }
 
+    public function test_png_color_profile_that_unpacks_into_too_much_memory_is_ignored(): void
+    {
+        ob_start();
+        imagepng(imagecreatetruecolor(2, 2));
+        $png = ob_get_clean();
+
+        // Нулі стискаються до кількох кілобайтів, а розпаковуються в 5 МБ
+        $image = ColorProfile::embed($png, $this->colorProfile().str_repeat("\0", 5 * 1024 * 1024));
+
+        $this->assertLessThan(20 * 1024, strlen($image));
+        $this->assertNull(ColorProfile::extract($image));
+    }
+
     public function test_color_profile_of_other_color_space_is_ignored(): void
     {
         ob_start();

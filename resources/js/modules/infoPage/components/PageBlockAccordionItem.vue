@@ -242,8 +242,7 @@ onBeforeUnmount(() => {
     }
 }
 
-.page-block-card:hover .page-block-card__text.is-collapsed::after,
-.page-block-card.is-opened .page-block-card__text.is-collapsed::after {
+.page-block-card:hover .page-block-card__text.is-collapsed::after {
     background: linear-gradient(to bottom, transparent, $color-gray-100);
 }
 

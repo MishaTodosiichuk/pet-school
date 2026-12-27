@@ -22,6 +22,12 @@ class ColorProfile
     private const JPEG_CHUNK_SIZE = 65519;
 
     /**
+     * Найбільший розпакований профіль із PNG. Там він стиснений, і невеликий файл міг би розгорнутися в гігабайти та
+     * вичерпати пам'ять PHP. Справжні профілі важать до кількох мегабайтів.
+     */
+    private const PNG_PROFILE_MAX_BYTES = 4 * 1024 * 1024;
+
+    /**
      * Профіль із вмісту JPEG, PNG чи WebP або null. Лише RGB: GD завжди віддає RGB, тож профіль CMYK чи відтінків сірого
      * зіпсував би кольори.
      */
@@ -106,7 +112,7 @@ class ColorProfile
             if ($type === 'iCCP') {
                 // Назва профілю, нульовий байт, байт способу стиснення, стиснений профіль
                 $data = substr($image, $offset + 8, $length);
-                $profile = @gzuncompress(substr($data, (int) strpos($data, "\0") + 2));
+                $profile = @gzuncompress(substr($data, (int) strpos($data, "\0") + 2), self::PNG_PROFILE_MAX_BYTES);
 
                 return $profile === false ? null : $profile;
             }

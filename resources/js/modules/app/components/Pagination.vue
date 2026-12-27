@@ -81,10 +81,5 @@ const loadMore = async () => {
         border-color: #bd7905;
         box-shadow: $shadow-lg;
     }
-
-    &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
 }
 </style>

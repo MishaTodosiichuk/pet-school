@@ -5,7 +5,7 @@ use App\Services\Image\ImageServiceInterface;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
-// Разовий запуск після деплою: зменшені WebP-копії й розміри для зображень, завантажених до появи thumb_url.
+// Запускається під час кожного деплою: зменшені WebP-копії й розміри для зображень, яким їх бракує.
 // Повторний запуск безпечний — обробляє лише зображення без копії. Зображення, обробка яких уже впала, пропускаються;
 // --retry-failed обробляє й їх (наприклад, після заміни пошкодженого файлу)
 Artisan::command('images:optimize {--retry-failed}', function (ImageServiceInterface $imageService) {

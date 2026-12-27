@@ -76,12 +76,13 @@ fetchPageData(route.params.slug as string);
     <BaseSection>
         <EmptyState v-if="pageError === 'failed'" text="Спробуйте оновити сторінку"/>
 
-        <PageBlockSingle v-else-if="pageInfo && blocks.length <= 1" :blocks="blocks"/>
+        <PageBlockSingle v-else-if="pageInfo && blocks.length <= 1" :blocks="blocks" :page-title="heading"/>
 
         <div v-else-if="pageInfo" ref="blocksRef" class="page-blocks">
             <template v-for="block in blocks" :key="block.uuid">
                 <PageBlockAccordionItem
                     :block="block"
+                    :page-title="heading"
                     :is-opened="openedBlockId === block.uuid"
                     @toggle="toggleBlock(block.uuid)"
                 />

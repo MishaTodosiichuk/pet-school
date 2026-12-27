@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {PageBlockType} from "@/modules/infoPage/types";
-import {sanitizeHtml} from "@/modules/app/composables";
+import {playVideo, sanitizeHtml} from "@/modules/app/composables";
 import {EmptyState} from "@/modules/app/components";
 import BlockDocument from "./BlockDocument.vue";
 
 const props = defineProps<{
     blocks: PageBlockType[]
+    pageTitle: string
 }>()
 
 const singleBlock = computed(() => {
@@ -36,7 +37,11 @@ const singleBlock = computed(() => {
                 <div
                     v-if="singleBlock.text"
                     class="description rich-text"
-                    v-html="sanitizeHtml(singleBlock.text)"
+                    v-html="sanitizeHtml(singleBlock.text, {
+                        label: singleBlock.title || pageTitle,
+                        headingLevel: singleBlock.title ? 2 : 1
+                    })"
+                    @click="playVideo"
                 />
 
                 <BlockDocument

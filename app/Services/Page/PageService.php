@@ -103,7 +103,8 @@ class PageService extends BaseService implements PageServiceInterface
      */
     private function saveWithBlocks(Closure $savePage, array $blocks, array $loadedBlockIds = []): Page
     {
-        $blocks = array_filter($blocks, fn (array $block): bool => ! $this->isBlankNewBlock($block));
+        // Номери від 0: індекс стає sort_order, а ключ із підробленого запиту може бути не числом
+        $blocks = array_values(array_filter($blocks, fn (array $block): bool => ! $this->isBlankNewBlock($block)));
 
         return DB::transaction(function () use ($savePage, $blocks, $loadedBlockIds): Page {
             $storedFiles = [];

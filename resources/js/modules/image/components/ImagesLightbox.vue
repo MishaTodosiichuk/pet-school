@@ -97,7 +97,8 @@ watch(() => props.modelValue, (index) => {
     top: 0;
     left: 0;
     width: 100vw;
-    height: 100vh;
+    // dvh, а не vh: 100vh у мобільному браузері не враховує його панелей, і низ вікна ховався б під ними
+    height: 100dvh;
     background: rgba(0, 0, 0, 0.6);
     z-index: 9999;
     display: flex;

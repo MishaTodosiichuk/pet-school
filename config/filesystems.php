@@ -41,7 +41,8 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Відносна: URL фото зберігаються в базі й не мають залежати від домену сайту
+            'url' => '/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

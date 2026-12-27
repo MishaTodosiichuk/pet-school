@@ -9,8 +9,6 @@ const props = defineProps<{
     blocks: PageBlockType[]
 }>()
 
-const hasBlocks = computed(() => props.blocks.length > 0)
-
 const singleBlock = computed(() => {
     return props.blocks.length === 1
         ? props.blocks[0]
@@ -20,7 +18,7 @@ const singleBlock = computed(() => {
 
 <template>
     <div class="page-blocks-single">
-        <template v-if="hasBlocks && singleBlock">
+        <template v-if="singleBlock">
             <div class="page-blocks__single-item">
                 <div class="header-block">
                     <h2 v-if="singleBlock.title">

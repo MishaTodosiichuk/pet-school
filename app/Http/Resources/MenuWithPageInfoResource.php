@@ -29,7 +29,7 @@ class MenuWithPageInfoResource extends JsonResource
                     'uuid' => $block->uuid,
                     'title' => $block->title,
                     'text' => $block->text,
-                    'filePath' => $block->file ? Storage::url($block->file) : null,
+                    'filePath' => $block->file ? Storage::disk('public')->url($block->file) : null,
                     'published' => $this->publishedDate($block->created_at),
                 ])->all(),
             ] : null,

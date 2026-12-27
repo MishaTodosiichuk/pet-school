@@ -87,4 +87,3 @@ export const useNewsStore = defineStore('news', {
         }
     }
 })
-export default useNewsStore

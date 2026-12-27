@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Admin | Dashboard</title>
+    <title>@yield('title') | {{ config('app.name') }}</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
     <link rel="stylesheet" href="{{asset('plugins/fontawesome-free/css/all.min.css')}}">
     <link rel="stylesheet" href="{{asset('dist/css/adminlte.min.css')}}">
@@ -36,7 +36,7 @@
     </div>
 
     <footer class="main-footer">
-        <strong>Copyright &copy; {{now()->year}} <a href="http://t.me/MishaTodosiichuk">Todosiichuk M</a>.</strong>
+        <strong>Copyright &copy; {{now()->year}} <a href="https://t.me/MishaTodosiichuk">Todosiichuk M</a>.</strong>
         Всі права захищені.
         <div class="float-right d-none d-sm-inline-block">
             <b>Version</b> 0.1

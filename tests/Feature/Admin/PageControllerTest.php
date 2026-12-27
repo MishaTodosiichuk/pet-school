@@ -68,11 +68,48 @@ class PageControllerTest extends TestCase
         $this->assertSame(['Перший блок', 'Другий блок'], $response->viewData('page')->blocks->pluck('title')->all());
         $this->assertContainsOnlyInstancesOf(PageBlockData::class, $response->viewData('page')->blocks);
         $response->assertSeeInOrder(['value="Перший блок"', 'value="Другий блок"'], false);
-        $response->assertSee('href="'.Storage::url('page-blocks/b.pdf').'"', false);
+        $response->assertSee('href="'.Storage::disk('public')->url('page-blocks/b.pdf').'"', false);
         $response->assertDontSee('[old_file]', false);
         $response->assertSee('name="blocks[0][id]" value="'.$first->id.'"', false);
         $response->assertSee('name="blocks[1][id]" value="'.$second->id.'"', false);
         $response->assertDontSee('name="blocks[__INDEX__][id]"', false);
+    }
+
+    public function test_document_links_do_not_depend_on_default_disk(): void
+    {
+        config(['filesystems.default' => 's3']);
+
+        $page = Page::factory()->create();
+        PageBlock::factory()->create(['page_id' => $page->id, 'publish' => true, 'file' => 'page-blocks/statut.pdf']);
+        Menu::factory()->create(['slug' => 'statut', 'page_id' => $page->id, 'publish' => true]);
+
+        $this->actingAs($this->admin)->get(route('admin.page.edit', $page))
+            ->assertOk()
+            ->assertSee('href="/storage/page-blocks/statut.pdf"', false);
+        $this->getJson(route('get-page-info-by-slug', ['slug' => 'statut']))
+            ->assertJsonPath('page.blocks.0.filePath', '/storage/page-blocks/statut.pdf');
+    }
+
+    public function test_block_order_outside_database_range_is_rejected_instead_of_server_error(): void
+    {
+        foreach (['-1', '2147483648'] as $order) {
+            $this->actingAs($this->admin)->post(route('admin.page.store'), [
+                'title' => 'Документи',
+                'blocks' => [['title' => 'Статут', 'sort_order' => $order]],
+            ])->assertSessionHasErrors('blocks.0.sort_order');
+        }
+
+        $this->assertDatabaseCount('pages', 0);
+    }
+
+    public function test_block_with_non_numeric_key_gets_numeric_order(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.page.store'), [
+            'title' => 'Документи',
+            'blocks' => ['abc' => ['title' => 'Перший'], 'x' => ['title' => 'Другий']],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(['Перший' => 0, 'Другий' => 1], PageBlock::query()->orderBy('id')->pluck('sort_order', 'title')->all());
     }
 
     public function test_edit_form_of_page_without_blocks_renders_one_empty_block(): void
@@ -311,7 +348,7 @@ class PageControllerTest extends TestCase
         $response->assertSee('data-index="2"', false);
         $response->assertSee('name="blocks[2][id]" value="'.$last->id.'"', false);
         // Файли не потрапляють в old(): поточний файл наявного блоку береться зі збереженої сторінки
-        $response->assertSee(Storage::url('page-blocks/statut.pdf'), false);
+        $response->assertSee(Storage::disk('public')->url('page-blocks/statut.pdf'), false);
     }
 
     public function test_block_text_with_image_is_rejected(): void

@@ -89,7 +89,8 @@ onUnmounted(() => {
     left: 0;
     width: 100%;
     max-width: 30%;
-    height: 100vh;
+    // dvh, а не vh: 100vh у мобільному браузері не враховує його панелей, і низ вікна ховався б під ними
+    height: 100dvh;
     background: $color-white;
     z-index: 1002;
     display: flex;

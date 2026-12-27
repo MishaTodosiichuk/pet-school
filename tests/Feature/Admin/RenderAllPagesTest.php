@@ -26,6 +26,15 @@ class RenderAllPagesTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_browser_tab_shows_title_of_current_page(): void
+    {
+        $this->actingAs($this->admin);
+
+        foreach (['admin.home' => 'Головна', 'admin.news.index' => 'Новини', 'admin.feedback.index' => 'Зворотний звʼязок'] as $route => $title) {
+            $this->get(route($route))->assertSee("<title>{$title} | ".config('app.name').'</title>', false);
+        }
+    }
+
     public function test_home_shows_section_tiles_instead_of_demo_content(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.home'));

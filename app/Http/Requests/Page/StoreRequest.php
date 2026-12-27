@@ -36,7 +36,8 @@ class StoreRequest extends FormRequest
             // Обмеження тексту — у withValidator(): лише для нових і змінених блоків
             'blocks.*.text' => ['nullable', 'string'],
             'blocks.*.publish' => ['nullable', 'boolean'],
-            'blocks.*.sort_order' => ['nullable', 'integer'],
+            // max — межа колонки INT у MySQL: більше число дало б помилку бази
+            'blocks.*.sort_order' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             // extensions — розширення від клієнта (з ним файл і зберігається), mimetypes — фактичний вміст: HTML, SVG чи
             // PHP під іменем .pdf не проходять. application/zip — так PHP часто розпізнає справжні docx/xlsx.
             'blocks.*.file' => [

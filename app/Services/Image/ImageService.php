@@ -107,7 +107,7 @@ class ImageService extends BaseService implements ImageServiceInterface
                 }
 
                 $uploadedIds[] = $this->imageRepository->create([
-                    'url' => Storage::url($path),
+                    'url' => Storage::disk('public')->url($path),
                     'alt' => $owner->title ?? basename($path),
                     'disk' => 'public',
                     'mime_type' => $file->getMimeType(),
@@ -229,8 +229,8 @@ class ImageService extends BaseService implements ImageServiceInterface
             'size' => $disk->size($path),
             'width' => $width,
             'height' => $height,
-            'thumb_url' => Storage::url($thumbPath),
-            'thumb_small_url' => Storage::url($thumbSmallPath),
+            'thumb_url' => Storage::disk('public')->url($thumbPath),
+            'thumb_small_url' => Storage::disk('public')->url($thumbSmallPath),
             'thumb_width' => $thumbWidth,
             'thumb_small_width' => $thumbSmallWidth,
         ];
@@ -305,7 +305,7 @@ class ImageService extends BaseService implements ImageServiceInterface
         $disk = Storage::disk('public');
 
         if ($image->width === null || $image->height === null
-            || $image->thumb_url !== Storage::url($thumbPath) || $image->thumb_small_url !== Storage::url($thumbSmallPath)
+            || $image->thumb_url !== Storage::disk('public')->url($thumbPath) || $image->thumb_small_url !== Storage::disk('public')->url($thumbSmallPath)
             || ! $disk->exists($thumbPath) || ! $disk->exists($thumbSmallPath)) {
             return null;
         }

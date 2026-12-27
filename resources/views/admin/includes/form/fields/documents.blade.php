@@ -9,7 +9,7 @@
 
     @if($fileValue)
         <div class="mb-2">
-            <a href="{{ Storage::url($fileValue) }}" target="_blank" class="btn btn-xs btn-outline-info">
+            <a href="{{ Storage::disk('public')->url($fileValue) }}" target="_blank" class="btn btn-xs btn-outline-info">
                 Поточний файл
             </a>
         </div>

@@ -379,7 +379,7 @@ class PublicApiControllerTest extends TestCase
             'page' => [
                 'title' => 'Статут',
                 'blocks' => [
-                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::url('page-blocks/statut.pdf'), 'published' => $first->created_at->timezone('Europe/Kyiv')->format('d.m.Y H:i')],
+                    ['uuid' => $first->uuid, 'title' => 'Перший', 'text' => $first->text, 'filePath' => Storage::disk('public')->url('page-blocks/statut.pdf'), 'published' => $first->created_at->timezone('Europe/Kyiv')->format('d.m.Y H:i')],
                     ['uuid' => $second->uuid, 'title' => 'Другий', 'text' => $second->text, 'filePath' => null, 'published' => $second->created_at->timezone('Europe/Kyiv')->format('d.m.Y H:i')],
                 ],
             ],

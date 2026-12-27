@@ -111,6 +111,23 @@ class ImageServiceTest extends TestCase
         $this->assertStringNotContainsString("uploads/photo_galleries/{$gallery->id}/", $image->url);
     }
 
+    public function test_image_urls_are_relative_and_do_not_depend_on_default_disk(): void
+    {
+        config(['filesystems.default' => 's3', 'app.url' => 'https://school.example']);
+        Storage::fake('public');
+
+        $news = News::factory()->create();
+        $this->imageService->syncImages($news, [], [UploadedFile::fake()->image('event.jpg')]);
+
+        $image = $news->fresh()->images->sole();
+
+        foreach ([$image->url, $image->thumb_url, $image->thumb_small_url] as $url) {
+            $this->assertStringStartsWith("/storage/uploads/news/{$news->uuid}/", $url);
+        }
+
+        $this->assertSame('/storage', config('filesystems.disks.public.url'));
+    }
+
     public function test_it_attaches_uploads_to_news_in_news_folder(): void
     {
         Storage::fake('public');

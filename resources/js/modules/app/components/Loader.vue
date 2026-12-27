@@ -39,7 +39,8 @@ onBeforeUnmount(() => {
     position: fixed;
     top: 0;
     width: 100vw;
-    height: 100vh;
+    // dvh, а не vh: 100vh у мобільному браузері не враховує його панелей, і низ вікна ховався б під ними
+    height: 100dvh;
     z-index: 10000;
     background-color: rgba(0, 0, 0, 0.5);
 }

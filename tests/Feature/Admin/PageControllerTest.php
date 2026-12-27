@@ -600,4 +600,26 @@ class PageControllerTest extends TestCase
 
         $this->assertSame(1, $page->blocks()->count());
     }
+
+    public function test_array_instead_of_block_value_gives_form_error_instead_of_server_error(): void
+    {
+        $page = Page::factory()->create();
+
+        foreach (['id', 'title', 'text', 'publish'] as $field) {
+            $this->actingAs($this->admin)
+                ->from(route('admin.page.edit', $page))
+                ->followingRedirects()
+                ->patch(route('admin.page.update', $page), ['title' => 'Документи', 'blocks' => [[$field => ['x']]]])
+                ->assertOk()
+                ->assertViewIs('admin.pages.page.edit')
+                ->assertViewHas('errors', fn ($errors) => $errors->has("blocks.0.{$field}"));
+        }
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.page.edit', $page))
+            ->followingRedirects()
+            ->patch(route('admin.page.update', $page), ['title' => 'Документи', 'loaded_blocks' => ['1']])
+            ->assertOk()
+            ->assertViewHas('errors', fn ($errors) => $errors->has('loaded_blocks'));
+    }
 }

@@ -567,4 +567,17 @@ class MenuControllerTest extends TestCase
         $this->assertDatabaseCount('menus', 1);
         $this->assertTrue($record->fresh()->publish);
     }
+
+    public function test_array_instead_of_value_gives_form_error_instead_of_server_error(): void
+    {
+        foreach (['title', 'slug', 'parent_id', 'page_id'] as $field) {
+            $this->actingAs($this->admin)
+                ->from(route('admin.menus.create'))
+                ->followingRedirects()
+                ->post(route('admin.menus.store'), ['title' => 'Розділ', $field => ['x']])
+                ->assertOk()
+                ->assertViewIs('admin.pages.menu.create')
+                ->assertViewHas('errors', fn ($errors) => $errors->has($field));
+        }
+    }
 }

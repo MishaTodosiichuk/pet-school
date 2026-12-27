@@ -123,6 +123,13 @@ class ImageService extends BaseService implements ImageServiceInterface
         });
     }
 
+    public function updateAltAfterRename(News|PhotoGallery $owner, string $previousTitle): void
+    {
+        if ($owner->title !== $previousTitle) {
+            $this->imageRepository->replaceAltOfOwner($owner, $previousTitle, $owner->title);
+        }
+    }
+
     public function optimizeStoredImages(bool $retryFailed = false): int
     {
         $optimized = 0;

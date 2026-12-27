@@ -53,6 +53,12 @@ interface ImageServiceInterface
     public function syncImages(News|PhotoGallery $owner, array $keptImageIds, array $uploads, array $loadedImageIds = []): void;
 
     /**
+     * Оновлює опис (alt) зображень після перейменування власника: під час завантаження опис береться з назви, а окремого
+     * поля для нього в адмінці немає. Опис, який зі старою назвою не збігається, не змінюється.
+     */
+    public function updateAltAfterRename(News|PhotoGallery $owner, string $previousTitle): void;
+
+    /**
      * Створює зменшені копії й записує розміри для завантажених раніше зображень, яким бракує хоча б однієї копії
      * чи її ширини.
      * Повторний запуск обробляє лише ті, що лишилися. Помилка на окремому зображенні звітується (report), не

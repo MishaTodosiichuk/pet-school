@@ -83,4 +83,15 @@ class AuthenticationTest extends TestCase
         $this->get('/verify-email')->assertNotFound();
         $this->get('/confirm-password')->assertNotFound();
     }
+
+    public function test_array_instead_of_email_gives_form_error_instead_of_server_error(): void
+    {
+        $this->from('/login')
+            ->followingRedirects()
+            ->post('/login', ['email' => ['x'], 'password' => 'password'])
+            ->assertOk()
+            ->assertViewIs('auth.login');
+
+        $this->assertGuest();
+    }
 }

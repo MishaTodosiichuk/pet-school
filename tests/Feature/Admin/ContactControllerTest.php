@@ -165,4 +165,32 @@ class ContactControllerTest extends TestCase
 
         $this->assertDatabaseHas('contacts', ['id' => $contact->id, 'code_edrpou' => '55555555']);
     }
+
+    public function test_contact_with_empty_fields_is_shown_and_can_be_filled_in(): void
+    {
+        $contact = Contact::factory()->create([
+            'zip_code' => null, 'address' => null, 'schedule' => null, 'email' => null, 'phone_number' => null, 'head_institution' => null,
+        ]);
+
+        $this->getJson(route('get-contact-info'))->assertOk()->assertJsonPath('data.address', null);
+        $this->actingAs($this->admin)->get(route('admin.contact.index'))->assertOk();
+        $this->actingAs($this->admin)->get(route('admin.contact.edit', $contact))->assertOk();
+
+        $this->actingAs($this->admin)->patch(route('admin.contact.update', $contact), $this->validPayload())
+            ->assertSessionHasNoErrors();
+
+        $this->getJson(route('get-contact-info'))->assertJsonPath('data.address', 'вул. Шкільна, 1, с. Васловівці');
+    }
+
+    public function test_array_instead_of_text_gives_form_error_instead_of_server_error(): void
+    {
+        $contact = Contact::factory()->create();
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.contact.edit', $contact))
+            ->followingRedirects()
+            ->patch(route('admin.contact.update', $contact), $this->validPayload(['address' => ['x']]))
+            ->assertOk()
+            ->assertSee('Поле «Адреса» має бути текстом.');
+    }
 }

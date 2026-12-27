@@ -43,6 +43,14 @@ class ImageRepository extends BaseRepository
     }
 
     /**
+     * Змінює опис (alt) зображень власника, у яких він дорівнює $from.
+     */
+    public function replaceAltOfOwner(News|PhotoGallery $owner, string $from, string $to): void
+    {
+        $this->query()->whereKey($this->idsOfOwner($owner))->where('alt', $from)->update(['alt' => $to]);
+    }
+
+    /**
      * Зображення з переданих id, які не прив'язані ні до новини, ні до галереї. Прив'язка до видаленої (soft delete)
      * новини чи галереї теж рахується: запис можна відновити разом із зображеннями.
      *

@@ -78,9 +78,11 @@ const handleItemClick = () => {
     emit('toggle')
 }
 
-// Посилання в тексті блоку (v-html) відкриваються, а не згортають і розгортають картку
+// Посилання в тексті блоку (v-html) відкриваються, а не згортають і розгортають картку. Виділення тексту мишею теж
+// завершується кліком: блок лишається відкритим, щоб текст можна було скопіювати
 const handleCardClick = (event: MouseEvent) => {
     if (event.target instanceof Element && event.target.closest('a')) return
+    if (window.getSelection()?.toString()) return
 
     handleItemClick()
 }

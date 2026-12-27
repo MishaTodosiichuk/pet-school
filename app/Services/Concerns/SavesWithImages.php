@@ -49,9 +49,12 @@ trait SavesWithImages
     protected function updateWithImages(Model $model, Data $data, array $keptImageIds, array $uploads, array $loadedImageIds): Data
     {
         return DB::transaction(function () use ($model, $data, $keptImageIds, $uploads, $loadedImageIds): Data {
+            // До збереження: update() змінює цю саму модель
+            $previousTitle = $model->title;
             $owner = $this->repository()->update($model, $this->attributes($data, $model));
 
             $this->imageService()->syncImages($owner, $keptImageIds, $uploads, $loadedImageIds);
+            $this->imageService()->updateAltAfterRename($owner, $previousTitle);
 
             return ($this->dataClass())::from($owner);
         });

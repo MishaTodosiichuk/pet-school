@@ -475,4 +475,27 @@ class PhotoGalleryControllerTest extends TestCase
 
         $this->assertSame([$b->id, $a->id, $added->id], $gallery->fresh()->images->pluck('id')->all());
     }
+
+    public function test_renamed_gallery_gets_new_description_of_its_photos(): void
+    {
+        $gallery = PhotoGallery::factory()->create(['title' => 'Стара назва']);
+        $image = Image::factory()->create(['alt' => 'Стара назва']);
+        $gallery->images()->attach($image->id);
+
+        $this->actingAs($this->admin)->patch(route('admin.gallery.update', $gallery), [
+            'title' => 'Нова назва', 'key' => $gallery->key, 'images' => [$image->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Нова назва', $image->fresh()->alt);
+    }
+
+    public function test_array_instead_of_key_gives_form_error_instead_of_server_error(): void
+    {
+        $this->actingAs($this->admin)
+            ->from(route('admin.gallery.create'))
+            ->followingRedirects()
+            ->post(route('admin.gallery.store'), ['title' => 'Галерея', 'key' => ['x']])
+            ->assertOk()
+            ->assertViewHas('errors', fn ($errors) => $errors->has('key'));
+    }
 }

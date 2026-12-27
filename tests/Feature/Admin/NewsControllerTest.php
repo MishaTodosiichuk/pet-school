@@ -841,4 +841,52 @@ class NewsControllerTest extends TestCase
         $this->assertDatabaseCount('images', 0);
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
+
+    public function test_renamed_news_gets_new_description_of_its_photos_but_keeps_custom_one(): void
+    {
+        $news = News::factory()->create(['title' => 'Свято букавря']);
+        $fromTitle = Image::factory()->create(['alt' => 'Свято букавря']);
+        $custom = Image::factory()->create(['alt' => 'Перший клас']);
+        $foreign = Image::factory()->create(['alt' => 'Свято букавря']);
+        $news->images()->attach([$fromTitle->id, $custom->id]);
+
+        $this->actingAs($this->admin)->patch(route('admin.news.update', $news), [
+            'title' => 'Свято букваря',
+            'slug' => $news->slug,
+            'description' => 'Опис',
+            'images' => [$fromTitle->id, $custom->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Свято букваря', $fromTitle->fresh()->alt);
+        $this->assertSame('Перший клас', $custom->fresh()->alt);
+        $this->assertSame('Свято букавря', $foreign->fresh()->alt);
+    }
+
+    public function test_array_instead_of_text_gives_form_error_instead_of_server_error(): void
+    {
+        $news = News::factory()->create();
+
+        foreach (['title', 'slug', 'description', 'publish', 'loaded_images'] as $field) {
+            $this->actingAs($this->admin)
+                ->from(route('admin.news.edit', $news))
+                ->followingRedirects()
+                ->patch(route('admin.news.update', $news), ['title' => 'Новина', 'description' => 'Опис', $field => ['x']])
+                ->assertOk()
+                ->assertViewIs('admin.pages.news.edit')
+                ->assertViewHas('errors', fn ($errors) => $errors->has($field));
+        }
+    }
+
+    public function test_empty_list_says_there_are_no_records(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.news.index'))
+            ->assertSee('Записів немає')
+            ->assertDontSee('Показано від');
+
+        News::factory()->create();
+
+        $this->actingAs($this->admin)->get(route('admin.news.index'))
+            ->assertSee('Показано від 1 до 1 з 1')
+            ->assertDontSee('Записів немає');
+    }
 }

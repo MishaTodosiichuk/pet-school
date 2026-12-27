@@ -1,11 +1,11 @@
 export interface ContactType {
-    code_edrpou?: string,
-    zip_code?: string,
-    address?: string,
-    schedule?: string,
-    email?: string,
-    phone_number?: string,
-    head_institution?: string,
+    code_edrpou: string,
+    zip_code: string | null,
+    address: string | null,
+    schedule: string | null,
+    email: string | null,
+    phone_number: string | null,
+    head_institution: string | null,
 }
 
 export interface ContactResponse {

@@ -99,7 +99,16 @@ abstract class BaseIntegrateManager
      */
     private function loadedIds(string $name, mixed $saved): ?string
     {
-        return old($name, session()->hasOldInput() ? null : collect($saved)->pluck('id')->implode(','));
+        return $this->scalarOrNull(old($name, session()->hasOldInput() ? null : collect($saved)->pluck('id')->implode(',')));
+    }
+
+    /**
+     * Значення для поля форми. Масив замість рядка (підроблений запит) валідація відхиляє, але після повернення на форму
+     * його віддає old(), а вивести масив Blade не може.
+     */
+    private function scalarOrNull(mixed $value): mixed
+    {
+        return is_array($value) ? null : $value;
     }
 
     public function getDynamicRelation(): ?string
@@ -171,14 +180,14 @@ abstract class BaseIntegrateManager
     private function oldDynamicItem(array $fields, mixed $input, Collection $saved): array
     {
         $input = is_array($input) ? $input : [];
-        $id = $input['id'] ?? null;
+        $id = $this->scalarOrNull($input['id'] ?? null);
         $item = $this->dynamicItem($fields, $id === null ? null : $saved->firstWhere('id', (int) $id));
 
         return [
             'id' => $id,
             'fields' => Arr::map($item['fields'], fn (array $field, string $name) => [
                 ...$field,
-                'value' => array_key_exists($name, $input) ? $input[$name] : $field['value'],
+                'value' => array_key_exists($name, $input) ? $this->scalarOrNull($input[$name]) : $field['value'],
             ]),
         ];
     }
@@ -281,7 +290,10 @@ abstract class BaseIntegrateManager
             'maxRequestFiles' => (int) ini_get('max_file_uploads'),
             'maxRequestFields' => (int) ini_get('max_input_vars'),
             'actions' => $this->getFormActions(),
-            'fields' => $this->getFields($model),
+            // Список id — законне значення лише для поля зображень
+            'fields' => Arr::map($this->getFields($model), fn (array $field) => $field['type'] === 'images'
+                ? $field
+                : [...$field, 'value' => $this->scalarOrNull($field['value'] ?? null)]),
             'dynamicFields' => $this->getDynamicFields($model),
             'dynamicName' => $this->getDynamicName(),
             'dynamicItems' => $this->getDynamicItems($model),

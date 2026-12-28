@@ -31,6 +31,8 @@ const breadcrumbs = computed(() => [
     ...(singleNews.value ? [{title: singleNews.value.title}] : []),
 ])
 
+const isBreadcrumbsLoading = computed(() => !singleNews.value && singleNewsError.value !== 'failed')
+
 const slug = route.params.slug as string
 const path = route.path
 
@@ -59,7 +61,7 @@ loadNews()
 </script>
 
 <template>
-    <Breadcrumbs :items="breadcrumbs" :is-loading="!singleNews && singleNewsError !== 'failed'"/>
+    <Breadcrumbs :items="breadcrumbs" :is-loading="isBreadcrumbsLoading"/>
     <BaseSection>
         <Transition :css="false" @enter="onEnter">
             <div v-if="singleNews" class="news-page">

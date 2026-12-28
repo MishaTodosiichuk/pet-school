@@ -22,7 +22,7 @@ export const useGalleryStore = defineStore('gallery', {
         async fetchGallery(
             endpoint: 'main-gallery' | 'page-gallery',
             target: 'mainGallery' | 'pageGallery',
-            onError?: (error: LoadErrorType) => void,
+            onError: (error: LoadErrorType) => void,
         ) {
             const res = await useRequest(apiGallery.fetchGallery(endpoint), `Помилка завантаження ${endpoint}:`, onError)
 
@@ -36,7 +36,10 @@ export const useGalleryStore = defineStore('gallery', {
 
             this.isLoading = true
 
-            await this.fetchGallery('main-gallery', 'mainGallery')
+            await this.fetchGallery('main-gallery', 'mainGallery', (error) => {
+                // Галерею зняли з публікації: фото з попереднього перегляду теж прибираємо
+                if (request === lastMainRequest && error === 'not-found') this.mainGallery = null
+            })
 
             if (request === lastMainRequest) this.isLoading = false
         },
@@ -47,7 +50,12 @@ export const useGalleryStore = defineStore('gallery', {
             this.pageGalleryError = null
 
             await this.fetchGallery('page-gallery', 'pageGallery', (error) => {
-                if (request === lastPageRequest) this.pageGalleryError = error
+                if (request !== lastPageRequest) return
+
+                this.pageGalleryError = error
+
+                // Як і в слайдері: зняті з публікації фото не лишаються на екрані
+                if (error === 'not-found') this.pageGallery = null
             })
         }
     }

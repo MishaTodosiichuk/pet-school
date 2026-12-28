@@ -38,8 +38,9 @@ const fetchNewsPage = async (page: number, append: boolean, applyAfter?: Promise
     notifyIfFailed(await newsStore.getNews(page, append, undefined, applyAfter))
 }
 
-// Datepicker на новій сторінці порожній, тож і фільтр стору скидаємо. Ще в setup: стор синхронно вмикає isLoading, тож
-// перший рендер уже зі скелетонами, а не з новинами попереднього перегляду
+// Datepicker на новій сторінці порожній, тож скидаємо й фільтр з новинами попереднього перегляду: після збою вони
+// лишилися б на екрані. Ще в setup: стор синхронно вмикає isLoading, тож перший рендер уже зі скелетонами
+newsStore.$reset()
 fetchNews(1, false, null)
 </script>
 

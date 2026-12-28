@@ -27,25 +27,27 @@ useReveal(gridRef, '.image-item', () => props.isLoading ? null : props.images);
         <template v-if="isLoading">
             <Skeleton v-for="index in 10" :key="index" class="aspect-square"/>
         </template>
-        <!-- Кнопка, а не div: лайтбокс відкривається й з клавіатури -->
-        <button
-            v-for="(image, index) in (isLoading ? [] : images)"
-            :key="image.url"
-            type="button"
-            class="image-item"
-            :aria-label="`Відкрити фото ${index + 1}${image.alt ? `: ${image.alt}` : ''}`"
-            @click="activeIndex = index"
-        >
-            <LoadingImage
-                loading="lazy"
-                :src="image.thumbUrl ?? image.url"
-                :srcset="imageSrcset(image)"
-                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 220px"
-                :alt="image.alt ?? undefined"
-                width="150"
-                height="150"
-            />
-        </button>
+        <template v-else>
+            <!-- Кнопка, а не div: лайтбокс відкривається й з клавіатури -->
+            <button
+                v-for="(image, index) in images"
+                :key="image.url"
+                type="button"
+                class="image-item"
+                :aria-label="`Відкрити фото ${index + 1}${image.alt ? `: ${image.alt}` : ''}`"
+                @click="activeIndex = index"
+            >
+                <LoadingImage
+                    loading="lazy"
+                    :src="image.thumbUrl ?? image.url"
+                    :srcset="imageSrcset(image)"
+                    sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 220px"
+                    :alt="image.alt ?? undefined"
+                    width="150"
+                    height="150"
+                />
+            </button>
+        </template>
     </div>
     <ImagesLightbox
         v-if="images?.length"

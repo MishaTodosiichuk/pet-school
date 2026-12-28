@@ -1,5 +1,6 @@
 import {onScopeDispose, ref} from 'vue'
 import {isNavigationFailure, NavigationFailureType, START_LOCATION, useRouter} from 'vue-router'
+import {isPendingNavigation} from '@/modules/app/utils/pendingNavigation'
 
 // Код сторінки зазвичай приходить швидше: скелетон на коротку мить лише блимав би
 const PAGE_LOADING_DELAY_MS = 300
@@ -37,7 +38,10 @@ export function usePageLoading() {
 
             finishLoading()
         }),
-        router.onError((_error, _to, from) => {
+        router.onError((_error, to, from) => {
+            // Не завантажилася сторінка, від якої відвідувач уже відмовився: стан належить новішому переходу
+            if (!isPendingNavigation(to)) return
+
             finishLoading()
             isLoadFailed.value = from === START_LOCATION
         }),

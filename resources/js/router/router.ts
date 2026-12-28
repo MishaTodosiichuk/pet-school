@@ -4,7 +4,7 @@ import {newsRoutes} from "@/modules/news/routes";
 import {galleryRoutes} from "@/modules/gallery/routes";
 import {contactRoutes} from "@/modules/contact/routes";
 import {infoPageRoutes} from "@/modules/infoPage/routes";
-import {setPageTitle} from "@/modules/app/utils";
+import {isPendingNavigation, setPageTitle, trackPendingNavigation} from "@/modules/app/utils";
 import {motionDuration, PAGE_LEAVE_DURATION} from "@/modules/app/composables/useGsap";
 import {scrollToTop} from "@/modules/app/composables/useScrollTo";
 
@@ -48,10 +48,13 @@ const router = createRouter({
     }
 });
 
+trackPendingNavigation(router);
+
 // Після деплою файлів старої збірки вже немає, і в давно відкритій вкладці чанк сторінки не завантажується: відкриваємо
-// адресу звичайним переходом, з новою збіркою. Перше відкриття не повторюємо, щоб не зациклитись
+// адресу звичайним переходом, з новою збіркою. Перше відкриття не повторюємо, щоб не зациклитись,
+// а збій сторінки, від якої відвідувач уже відмовився, не перериває його нового вибору
 router.onError((error, to, from) => {
-    if (from !== START_LOCATION) window.location.assign(to.fullPath);
+    if (isPendingNavigation(to) && from !== START_LOCATION) window.location.assign(to.fullPath);
 });
 
 router.afterEach((to) => setPageTitle(to.meta.title));

@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import NotFound from '@/pages/NotFound.vue'
 
 export const appRoutes: RouteRecordRaw[] = [
     {
@@ -9,7 +10,8 @@ export const appRoutes: RouteRecordRaw[] = [
     {
         path: '/:pathMatch(.*)*',
         name: 'not-found',
-        component: () => import('@/pages/NotFound.vue'),
+        // Без окремого файлу: якби він не завантажився, сторінка неіснуючого запису перезавантажувалася б без кінця
+        component: NotFound,
         meta: {title: 'Сторінку не знайдено'},
     }
 ]

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {useGalleryStore} from "@/modules/gallery/stores/galleryStore";
 import {storeToRefs} from "pinia";
-import {onMounted} from "vue";
+import {computed, onMounted} from "vue";
 import {GridImages} from "@/modules/image/components";
 import {BaseSection, Breadcrumbs, EmptyState} from "@/modules/app/components";
 
 const galleryStore = useGalleryStore()
 
 const {pageGallery, pageGalleryError} = storeToRefs(galleryStore)
+const isLoading = computed(() => !pageGallery.value && !pageGalleryError.value)
 
 onMounted(async () => {
     await galleryStore.getPageGallery()
@@ -21,9 +22,9 @@ onMounted(async () => {
     </BaseSection>
     <BaseSection>
         <GridImages
-            v-if="pageGallery?.images.length || (!pageGallery && !pageGalleryError)"
+            v-if="isLoading || pageGallery?.images.length"
             :images="pageGallery?.images ?? []"
-            :is-loading="!pageGallery"
+            :is-loading="isLoading"
         />
         <EmptyState
             v-else-if="pageGalleryError === 'failed'"

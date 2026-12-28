@@ -2,7 +2,7 @@
 import {vMaska} from "maska/vue"
 import {useContactStore} from "@/modules/contact/stores/contactStore"
 import {storeToRefs} from "pinia"
-import {onUnmounted, reactive, ref} from "vue"
+import {nextTick, onUnmounted, reactive, ref} from "vue"
 import {useNotify} from '@/modules/app/composables/useNotify'
 import {loadRecaptcha, removeRecaptcha, useRecaptcha} from '@/modules/app/composables/useRecaptcha'
 import {BaseSection} from "@/modules/app/components";
@@ -14,6 +14,9 @@ const {executeRecaptcha} = useRecaptcha()
 
 const contactStore = useContactStore()
 const {errors} = storeToRefs(contactStore)
+
+// Помилки живуть у сторі, і відповідь могла прийти вже після виходу зі сторінки: нова форма починає без них
+errors.value = {}
 
 const isSubmitting = ref(false)
 
@@ -43,8 +46,6 @@ const onFormFocus = () => {
 
 onUnmounted(() => {
     removeRecaptcha()
-    // Помилки живуть у сторі: без очищення вони показалися б на порожній формі після повернення на сторінку
-    errors.value = {}
 })
 
 const submitFeedback = async () => {
@@ -73,12 +74,20 @@ const submitFeedback = async () => {
 const handleSubmit = async () => {
     if (isSubmitting.value) return
 
+    const focused = document.activeElement
+
     isSubmitting.value = true
 
     try {
         await submitFeedback()
     } finally {
         isSubmitting.value = false
+        await nextTick()
+
+        // Заблоковане на час відправки поле губить фокус: повертаємо, якщо відвідувач не перейшов деінде
+        if (focused instanceof HTMLElement && document.activeElement === document.body) {
+            focused.focus({preventScroll: true})
+        }
     }
 }
 </script>

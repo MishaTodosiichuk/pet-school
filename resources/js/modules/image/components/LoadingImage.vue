@@ -48,6 +48,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <Skeleton v-if="isLoading" class="absolute inset-0" :class="skeletonClass"/>
+    <Skeleton v-if="isLoading" tag="span" class="absolute inset-0" :class="skeletonClass"/>
     <img ref="imageRef" v-bind="$attrs" data-loading-image @load="show" @error="show">
 </template>

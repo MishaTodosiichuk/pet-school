@@ -139,17 +139,33 @@ loadNews()
                 text="Спробуйте оновити сторінку"
             />
 
-            <Skeleton v-else class="flex flex-col">
-                <div class="mb-5 h-10 w-3/4 rounded bg-gray-200"></div>
-                <div class="mb-8 mt-4 flex flex-col gap-2 md:flex-row md:justify-between">
-                    <div class="h-6 w-36 rounded bg-gray-200"></div>
-                    <div class="h-6 w-44 rounded bg-gray-200"></div>
-                    <div class="h-6 w-36 rounded bg-gray-200"></div>
-                </div>
-                <div class="mx-auto mb-8 h-[450px] w-full max-w-[600px] rounded bg-gray-200"></div>
-                <div class="flex flex-col gap-3">
-                    <SkeletonLines/>
-                </div>
+            <!-- Розмітка й класи — ті самі, що в новини: розкладка скелетона збігається з нею на будь-якій ширині -->
+            <Skeleton v-else>
+                <h1 class="heading-line">
+                    <span class="block h-[1lh] w-3/4 rounded bg-gray-200"></span>
+                </h1>
+
+                <BaseSection>
+                    <div class="news-page__info">
+                        <div class="h-6 w-36 rounded bg-gray-200"></div>
+                        <div class="h-6 w-44 rounded bg-gray-200"></div>
+                        <div class="h-[35px] w-36 rounded bg-gray-200"></div>
+                    </div>
+                </BaseSection>
+
+                <BaseLine/>
+
+                <BaseSection>
+                    <div class="mx-auto h-[450px] max-w-[600px] rounded bg-gray-200"></div>
+                </BaseSection>
+
+                <BaseLine/>
+
+                <BaseSection>
+                    <div class="flex flex-col gap-3">
+                        <SkeletonLines/>
+                    </div>
+                </BaseSection>
             </Skeleton>
         </Transition>
     </BaseSection>

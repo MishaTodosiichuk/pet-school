@@ -66,7 +66,7 @@ export const loadRecaptcha = (siteKey: string): Promise<void> => {
     return promise;
 };
 
-export const removeRecaptcha = () => {
+const removeRecaptcha = () => {
     loading = null;
 
     const script = document.querySelector(`script[src*="recaptcha/api.js"]`);
@@ -76,6 +76,21 @@ export const removeRecaptcha = () => {
     if (badge) badge.remove();
 
     delete window.grecaptcha;
+};
+
+// Скільки форм зараз потребують reCAPTCHA. Форма, з якої пішли під час відправки, теж рахується: без скрипта й бейджа
+// Google не видасть токен, і повідомлення мовчки не надіслалося б
+let holders = 0;
+
+export const holdRecaptcha = () => {
+    holders++;
+};
+
+/** Скрипт і бейдж прибираються, коли reCAPTCHA не потрібна вже жодній формі. */
+export const releaseRecaptcha = () => {
+    holders--;
+
+    if (holders === 0) removeRecaptcha();
 };
 
 export function useRecaptcha() {

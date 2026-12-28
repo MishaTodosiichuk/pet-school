@@ -6,6 +6,8 @@ import type {LoadErrorType} from "@/modules/app/types";
 
 // Номер останнього запиту слайдера: завершення старішого не прибирає заглушку, поки йде новіший
 let lastMainRequest = 0
+// Те саме для сторінки «Фотогалерея»: збій старішого запиту не показує помилку, поки йде новіший
+let lastPageRequest = 0
 
 export const useGalleryStore = defineStore('gallery', {
     state: () => ({
@@ -40,10 +42,12 @@ export const useGalleryStore = defineStore('gallery', {
         },
 
         async getPageGallery() {
+            const request = ++lastPageRequest
+
             this.pageGalleryError = null
 
             await this.fetchGallery('page-gallery', 'pageGallery', (error) => {
-                this.pageGalleryError = error
+                if (request === lastPageRequest) this.pageGalleryError = error
             })
         }
     }

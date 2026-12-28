@@ -3,7 +3,7 @@ import {vMaska} from "maska/vue"
 import {useContactStore} from "@/modules/contact/stores/contactStore"
 import {nextTick, onUnmounted, reactive, ref} from "vue"
 import {useNotify} from '@/modules/app/composables/useNotify'
-import {loadRecaptcha, removeRecaptcha, useRecaptcha} from '@/modules/app/composables/useRecaptcha'
+import {holdRecaptcha, loadRecaptcha, releaseRecaptcha, useRecaptcha} from '@/modules/app/composables/useRecaptcha'
 import {BaseSection} from "@/modules/app/components";
 import FormGroup from "./formBlocks/FormGroup.vue";
 import Textarea from "./formBlocks/Textarea.vue";
@@ -42,9 +42,13 @@ const onFormFocus = () => {
 // Відвідувач пішов зі сторінки, поки повідомлення надсилалося: помилок під полями він уже не побачить
 let isLeft = false
 
+holdRecaptcha()
+
 onUnmounted(() => {
     isLeft = true
-    removeRecaptcha()
+
+    // Повідомлення ще надсилається: reCAPTCHA звільнить handleSubmit
+    if (!isSubmitting.value) releaseRecaptcha()
 })
 
 const submitFeedback = async () => {
@@ -87,6 +91,9 @@ const handleSubmit = async () => {
         await submitFeedback()
     } finally {
         isSubmitting.value = false
+
+        if (isLeft) releaseRecaptcha()
+
         await nextTick()
 
         // Заблоковане на час відправки поле губить фокус: повертаємо, якщо відвідувач не перейшов деінде

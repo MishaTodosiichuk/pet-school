@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed} from 'vue'
 import {Skeleton} from '@/modules/app/components'
+import {useLoadingTimeout} from '@/modules/app/composables'
 import {isPdfFile} from '@/modules/infoPage/utils'
 
 const props = defineProps<{
@@ -10,20 +11,24 @@ const props = defineProps<{
 }>()
 
 const isPdf = computed(() => isPdfFile(props.filePath))
-const isLoading = ref(true)
+
+// Мобільний браузер може не показати PDF в iframe, а завантажити файлом, і тоді події load не буде
+const {status, startLoading, finishLoading} = useLoadingTimeout()
+
+if (isPdf.value) startLoading()
 </script>
 
 <template>
     <div class="w-full mt-3 rounded-lg overflow-hidden bg-gray-200">
         <div v-if="isPdf" class="relative">
-            <Skeleton v-if="isLoading" class="absolute inset-0 !bg-gray-300"/>
+            <Skeleton v-if="status === 'loading'" class="absolute inset-0 !bg-gray-300"/>
             <iframe
                 class="relative"
                 :src="`${filePath}#toolbar=0`"
                 :title="title ?? 'Документ'"
                 width="100%"
                 :height="height"
-                @load="isLoading = false"
+                @load="finishLoading"
             />
         </div>
 

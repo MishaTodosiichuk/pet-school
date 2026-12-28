@@ -88,48 +88,50 @@ const handleSubmit = async () => {
         <h2 class="heading-line">Контактна форма</h2>
 
         <form @submit.prevent="handleSubmit" @focusin.once="onFormFocus" class="contact-form">
-            <FormGroup
-                id="name"
-                label="Прізвище та ініціали"
-                :is-required="true"
-                placeholder="Введіть дані"
-                v-model="form.name"
-                :errors="errors.name"
-            />
+            <!-- Після відправки форма очищається: текст, дописаний тим часом, зник би ненадісланим -->
+            <fieldset :disabled="isSubmitting" class="contents">
+                <FormGroup
+                    id="name"
+                    label="Прізвище та ініціали"
+                    :is-required="true"
+                    placeholder="Введіть дані"
+                    v-model="form.name"
+                    :errors="errors.name"
+                />
 
-            <FormGroup
-                id="email"
-                type="email"
-                label="Адреса електронної пошти"
-                :is-required="true"
-                placeholder="Введіть дані"
-                v-model="form.email"
-                :errors="errors.email"
-            />
+                <FormGroup
+                    id="email"
+                    type="email"
+                    label="Адреса електронної пошти"
+                    :is-required="true"
+                    placeholder="Введіть дані"
+                    v-model="form.email"
+                    :errors="errors.email"
+                />
 
-            <!-- Директива на компоненті: maska сама знаходить input усередині -->
-            <FormGroup
-                v-maska="'+38 (###) ###-##-##'"
-                id="phone"
-                label="Контактний телефон"
-                placeholder="+38 (0__) ___-__-__"
-                v-model="form.phone"
-                :errors="errors.phone"
-            />
+                <!-- Директива на компоненті: maska сама знаходить input усередині -->
+                <FormGroup
+                    v-maska="'+38 (###) ###-##-##'"
+                    id="phone"
+                    label="Контактний телефон"
+                    placeholder="+38 (0__) ___-__-__"
+                    v-model="form.phone"
+                    :errors="errors.phone"
+                />
 
-            <Textarea
-                v-model="form.message"
-                :errors="errors.message"
-            />
+                <Textarea
+                    v-model="form.message"
+                    :errors="errors.message"
+                />
 
-            <button
-                type="submit"
-                :disabled="isSubmitting"
-                class="el-button el-button--warning is-round"
-            >
-                <span v-if="isSubmitting">Надсилання...</span>
-                <span v-else>Надіслати</span>
-            </button>
+                <button
+                    type="submit"
+                    class="el-button el-button--warning is-round"
+                >
+                    <span v-if="isSubmitting">Надсилання...</span>
+                    <span v-else>Надіслати</span>
+                </button>
+            </fieldset>
         </form>
     </BaseSection>
 </template>

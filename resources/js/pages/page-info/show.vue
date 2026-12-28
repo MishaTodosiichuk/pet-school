@@ -5,7 +5,7 @@ import {usePageStore} from "@/modules/infoPage/stores/pageStore";
 import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
-import {BaseLine, BaseSection, Breadcrumbs, EmptyState, Skeleton} from "@/modules/app/components";
+import {BaseLine, BaseSection, Breadcrumbs, EmptyState, Skeleton, SkeletonLines} from "@/modules/app/components";
 import {useMenuStore} from "@/modules/menu/stores";
 import {useReveal} from "@/modules/app/composables";
 import {setPageTitle, showNotFound} from "@/modules/app/utils";
@@ -109,9 +109,7 @@ fetchPageData(route.params.slug as string);
             <Skeleton v-else class="flex flex-col gap-8 py-4">
                 <div v-for="index in 4" :key="index" class="flex flex-col gap-3">
                     <div class="h-6 w-1/2 rounded bg-gray-200"></div>
-                    <div class="h-4 w-full rounded bg-gray-200"></div>
-                    <div class="h-4 w-11/12 rounded bg-gray-200"></div>
-                    <div class="h-4 w-2/3 rounded bg-gray-200"></div>
+                    <SkeletonLines/>
                 </div>
             </Skeleton>
         </div>

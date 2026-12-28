@@ -6,7 +6,7 @@ import {useNewsStore} from "@/modules/news/stores/";
 import {storeToRefs} from "pinia";
 import {useShare} from "@/modules/news/composables/useShare";
 import {GridImages, LoadingImage} from "@/modules/image/components";
-import {BaseSection, BaseLine, Breadcrumbs, EmptyState, FaIcon, Skeleton} from "@/modules/app/components";
+import {BaseSection, BaseLine, Breadcrumbs, EmptyState, FaIcon, Skeleton, SkeletonLines} from "@/modules/app/components";
 import {playVideo, sanitizeHtml, useGsapTransition} from "@/modules/app/composables";
 import {setPageTitle, showNotFound} from "@/modules/app/utils";
 import {imageSrcset} from "@/modules/image/composables";
@@ -147,9 +147,9 @@ loadNews()
                     <div class="h-6 w-36 rounded bg-gray-200"></div>
                 </div>
                 <div class="mx-auto mb-8 h-[450px] w-full max-w-[600px] rounded bg-gray-200"></div>
-                <div class="mb-3 h-4 w-full rounded bg-gray-200"></div>
-                <div class="mb-3 h-4 w-11/12 rounded bg-gray-200"></div>
-                <div class="h-4 w-2/3 rounded bg-gray-200"></div>
+                <div class="flex flex-col gap-3">
+                    <SkeletonLines/>
+                </div>
             </Skeleton>
         </Transition>
     </BaseSection>

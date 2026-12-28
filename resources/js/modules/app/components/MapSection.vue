@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {CustomMarker, GoogleMap} from "vue3-google-map";
 import {onBeforeUnmount, onMounted, ref, watch} from "vue";
-import {BaseSection, Skeleton} from "@/modules/app/components";
-import {gsap, isReducedMotion} from "@/modules/app/composables";
+import {BaseSection, EmptyState, Skeleton} from "@/modules/app/components";
+import {gsap, isReducedMotion, useLoadingTimeout} from "@/modules/app/composables";
 
 const center = {lat: 48.4494, lng: 25.919}
 
@@ -19,16 +19,14 @@ declare global {
 
 const mapKey = window.mapApiKey;
 
-// Маркер монтується лише після завантаження карти, тому пульс стартує, коли з'являється сам елемент
+// Маркер монтується разом з GoogleMap, коли карта наближається до екрана, тому пульс стартує з появою елемента.
+// Готовності карти це не означає: до її завантаження маркер схований
 const pulseRef = ref<HTMLElement | null>(null);
-const isMapReady = ref(false);
 let pulseTween: gsap.core.Tween | null = null;
 
 watch(pulseRef, (el) => {
     pulseTween?.kill();
     pulseTween = null;
-
-    if (el) isMapReady.value = true;
 
     if (!el || isReducedMotion()) return;
 
@@ -42,6 +40,7 @@ watch(pulseRef, (el) => {
 // більшість відвідувачів контактів до неї не гортає. Блок до того тримає ту саму висоту, тож нічого не зсувається
 const mapRef = ref<HTMLElement | null>(null);
 const isMapVisible = ref(false);
+const {status: mapStatus, startLoading, finishLoading} = useLoadingTimeout();
 let mapObserver: IntersectionObserver | null = null;
 
 onMounted(() => {
@@ -50,6 +49,7 @@ onMounted(() => {
     mapObserver = new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting) {
             isMapVisible.value = true;
+            startLoading();
             mapObserver?.disconnect();
             mapObserver = null;
         }
@@ -69,7 +69,14 @@ onBeforeUnmount(() => {
         <h2 class="heading-line">Карта</h2>
 
         <div ref="mapRef" class="relative w-full h-[450px] rounded-xl overflow-hidden">
-            <Skeleton v-if="!isMapReady" class="absolute inset-0"/>
+            <Skeleton v-if="mapStatus === 'loading'" class="absolute inset-0"/>
+            <!-- Під картою: якщо вона завантажиться із запізненням, то перекриє повідомлення -->
+            <EmptyState
+                v-else-if="mapStatus === 'timeout'"
+                class="absolute inset-0"
+                title="Не вдалося завантажити карту"
+                text="Спробуйте оновити сторінку"
+            />
             <GoogleMap
                 v-if="isMapVisible"
                 :api-key="mapKey"
@@ -77,6 +84,7 @@ onBeforeUnmount(() => {
                 :center="center"
                 :zoom="15"
                 :options="mapOptions"
+                @tilesloaded="finishLoading"
             >
                 <CustomMarker :options="{ position: center }">
                     <div class="map-marker-wrapper">

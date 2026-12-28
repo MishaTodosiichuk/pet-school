@@ -28,9 +28,12 @@ const heading = computed(() => {
     return pageInfo.value?.title ?? (pageError.value === 'failed' ? 'Не вдалося завантажити сторінку' : '');
 });
 
+// Розділ крихт береться з меню: без очікування на нього він вставлявся б у вже показані крихти
+const isBreadcrumbsLoading = computed(() => pageError.value !== 'failed' && (!pageInfo.value || menuStore.isLoading));
+
 // Розділ меню — без посилання: на сайті він лише розгортає список своїх сторінок
 const breadcrumbs = computed(() => {
-    if (!pageInfo.value) return [];
+    if (!pageInfo.value || isBreadcrumbsLoading.value) return [];
 
     const section = menuStore.sectionOf(route.params.slug as string);
 
@@ -78,7 +81,7 @@ fetchPageData(route.params.slug as string);
 </script>
 
 <template>
-    <Breadcrumbs :items="breadcrumbs" :is-loading="!pageInfo && pageError !== 'failed'"/>
+    <Breadcrumbs :items="breadcrumbs" :is-loading="isBreadcrumbsLoading"/>
     <BaseSection>
         <!-- Поки дані вантажаться, заголовок зі скелетоном тримає місце (без зсуву розкладки), але схований від
              екранних читалок -->

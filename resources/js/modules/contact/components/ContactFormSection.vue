@@ -39,7 +39,11 @@ const onFormFocus = () => {
     }
 }
 
+// Відвідувач пішов зі сторінки, поки повідомлення надсилалося: помилок під полями він уже не побачить
+let isLeft = false
+
 onUnmounted(() => {
+    isLeft = true
     removeRecaptcha()
 })
 
@@ -65,6 +69,8 @@ const submitFeedback = async () => {
         errorNotify(errors.value.captcha[0])
     } else if (Object.keys(errors.value).length === 0) {
         errorNotify('Сталася помилка на сервері. Спробуйте пізніше.')
+    } else if (isLeft) {
+        errorNotify('Повідомлення не надіслано: форму заповнено з помилками.')
     }
 }
 

@@ -82,6 +82,11 @@ withDefaults(defineProps<{
             max-width: 100%;
             min-height: 100%;
             max-height: 100%;
+
+            // Старе фото без збережених розмірів: без пропорції скелетон мав би нульову висоту
+            :deep(img:not([width])) {
+                aspect-ratio: 3 / 2;
+            }
         }
     }
 

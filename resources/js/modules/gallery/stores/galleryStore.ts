@@ -4,6 +4,9 @@ import {GalleryType} from "@/modules/gallery/types";
 import {apiGallery} from "@/modules/gallery/api";
 import type {LoadErrorType} from "@/modules/app/types";
 
+// Номер останнього запиту слайдера: завершення старішого не прибирає заглушку, поки йде новіший
+let lastMainRequest = 0
+
 export const useGalleryStore = defineStore('gallery', {
     state: () => ({
         mainGallery: null as GalleryType | null,
@@ -27,11 +30,13 @@ export const useGalleryStore = defineStore('gallery', {
         },
 
         async getMainGallery() {
+            const request = ++lastMainRequest
+
             this.isLoading = true
 
             await this.fetchGallery('main-gallery', 'mainGallery')
 
-            this.isLoading = false
+            if (request === lastMainRequest) this.isLoading = false
         },
 
         async getPageGallery() {

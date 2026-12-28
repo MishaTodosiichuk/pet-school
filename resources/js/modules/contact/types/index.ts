@@ -1,5 +1,6 @@
 export type {
     ContactType,
     ContactResponse,
-    FeedbackFormType
+    FeedbackFormType,
+    FeedbackResultType
 } from './contact'

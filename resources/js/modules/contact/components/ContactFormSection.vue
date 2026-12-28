@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {vMaska} from "maska/vue"
 import {useContactStore} from "@/modules/contact/stores/contactStore"
-import {storeToRefs} from "pinia"
 import {nextTick, onUnmounted, reactive, ref} from "vue"
 import {useNotify} from '@/modules/app/composables/useNotify'
 import {loadRecaptcha, removeRecaptcha, useRecaptcha} from '@/modules/app/composables/useRecaptcha'
@@ -13,11 +12,7 @@ const {successNotify, errorNotify} = useNotify()
 const {executeRecaptcha} = useRecaptcha()
 
 const contactStore = useContactStore()
-const {errors} = storeToRefs(contactStore)
-
-// Помилки живуть у сторі, і відповідь могла прийти вже після виходу зі сторінки: нова форма починає без них
-errors.value = {}
-
+const errors = ref<Record<string, string[]>>({})
 const isSubmitting = ref(false)
 
 const form = reactive({
@@ -53,12 +48,16 @@ const submitFeedback = async () => {
 
     if (!token) return
 
-    const success = await contactStore.sendFeedback({
+    errors.value = {}
+
+    const result = await contactStore.sendFeedback({
         ...form,
         captcha: token
     })
 
-    if (success) {
+    errors.value = result.errors
+
+    if (result.isSent) {
         successNotify('Дякуємо! Повідомлення успішно надіслано!')
         clearForm()
     } else if (errors.value.captcha?.length) {

@@ -28,7 +28,7 @@ export const useNewsStore = defineStore('news', {
 
     actions: {
         // applyAfter — дані застосовуються лише після нього (наприклад, прокрутки вгору), хоч запит іде одразу
-        async getNews(page = 1, append = false, dates?: string[] | null, applyAfter?: Promise<void>) {
+        async getNews(page = 1, append = false, dates?: string[] | null, applyAfter?: Promise<void>): Promise<LoadErrorType | null> {
             // Новий період запам'ятовується лише разом зі своїми новинами: після збою лишаються старі, і «Показати ще»
             // має довантажувати їх, а не новини нового періоду
             const period = dates === undefined ? this.filters.dates : dates
@@ -49,7 +49,7 @@ export const useNewsStore = defineStore('news', {
 
             await applyAfter
 
-            if (request !== lastListRequest) return
+            if (request !== lastListRequest) return null
 
             this.newsError = requestError
 
@@ -63,6 +63,8 @@ export const useNewsStore = defineStore('news', {
             }
 
             this.isLoading = false
+
+            return requestError
         },
 
         async getNewsBySlug(slug: string) {

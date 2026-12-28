@@ -41,6 +41,11 @@ const router = createRouter({
             });
         }
 
+        // Якір у тексті сторінки: до нього вже прокрутив браузер
+        if (to.hash && to.path === from.path) {
+            return false;
+        }
+
         // Нова сторінка: плавно вгору через GSAP, роутер сам не прокручує
         scrollToTop();
 
@@ -57,6 +62,9 @@ router.onError((error, to, from) => {
     if (isPendingNavigation(to) && from !== START_LOCATION) window.location.assign(to.fullPath);
 });
 
-router.afterEach((to) => setPageTitle(to.meta.title));
+// Повторний чи скасований перехід, зміна лише query або hash сторінку не міняють: назву, яку вона задала сама, лишаємо
+router.afterEach((to, from, failure) => {
+    if (!failure && (to.meta.title || to.path !== from.path)) setPageTitle(to.meta.title);
+});
 
 export default router;

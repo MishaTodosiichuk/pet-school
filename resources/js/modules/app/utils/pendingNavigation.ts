@@ -15,3 +15,6 @@ export const trackPendingNavigation = (router: Router) => {
 
 /** Чи цей перехід досі очікується: код сторінки, від якої відвідувач відмовився, теж може не завантажитися. */
 export const isPendingNavigation = (to: RouteLocationNormalized): boolean => to === pending
+
+/** Чи відвідувач уже вибрав іншу сторінку, код якої ще вантажиться. */
+export const hasPendingNavigation = (): boolean => pending !== null

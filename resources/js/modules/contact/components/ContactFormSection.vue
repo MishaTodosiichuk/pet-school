@@ -4,6 +4,7 @@ import {useContactStore} from "@/modules/contact/stores/contactStore"
 import {nextTick, onUnmounted, reactive, ref} from "vue"
 import {useNotify} from '@/modules/app/composables/useNotify'
 import {holdRecaptcha, loadRecaptcha, releaseRecaptcha, useRecaptcha} from '@/modules/app/composables/useRecaptcha'
+import {hasPendingNavigation} from '@/modules/app/utils/pendingNavigation'
 import {BaseSection} from "@/modules/app/components";
 import FormGroup from "./formBlocks/FormGroup.vue";
 import Textarea from "./formBlocks/Textarea.vue";
@@ -73,7 +74,7 @@ const submitFeedback = async () => {
         errorNotify(errors.value.captcha[0])
     } else if (Object.keys(errors.value).length === 0) {
         errorNotify('Сталася помилка на сервері. Спробуйте пізніше.')
-    } else if (isLeft) {
+    } else if (isLeft || hasPendingNavigation()) {
         errorNotify('Повідомлення не надіслано: форму заповнено з помилками.')
     }
 }

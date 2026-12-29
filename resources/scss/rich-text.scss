@@ -79,6 +79,13 @@
         &[style*='float: right'] {
             margin-left: $space-4;
         }
+
+        // Скелетон, поки файл вантажиться (useTextImages); alt до того не показуємо
+        &.is-loading {
+            background: $color-gray-300;
+            border-radius: 4px;
+            color: transparent;
+        }
     }
 
     // Summernote вставляє відео з фіксованою шириною 640px: на телефоні воно не має бути ширшим за екран

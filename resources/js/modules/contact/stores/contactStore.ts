@@ -1,15 +1,12 @@
 import {defineStore} from 'pinia'
 import axios from 'axios'
-import {ContactType, FeedbackFormType} from "@/modules/contact/types/contact";
-import {useLoading, useRequest} from '@/modules/app/composables'
+import {ContactType, FeedbackFormType, FeedbackResultType} from "@/modules/contact/types/contact";
+import {useRequest} from '@/modules/app/composables'
 import {apiContact} from "@/modules/contact/api";
-
-const {wrap} = useLoading()
 
 export const useContactStore = defineStore('contact', {
     state: () => ({
         contact: null as ContactType | null,
-        errors: {} as Record<string, string[]>,
     }),
 
     actions: {
@@ -20,18 +17,20 @@ export const useContactStore = defineStore('contact', {
                 this.contact = res.data
             }
         },
-        // Не через useRequest: сторінці потрібні помилки валідації (422) з відповіді
-        async sendFeedback(formData: FeedbackFormType) {
-            this.errors = {};
+        // Не через useRequest: формі потрібні помилки валідації (422) з відповіді. Вони повертаються, а не лежать у
+        // сторі: відповідь, що прийшла після виходу зі сторінки, не має потрапити на нову форму
+        async sendFeedback(formData: FeedbackFormType): Promise<FeedbackResultType> {
             try {
-                await wrap(() => apiContact.sendFeedback(formData));
-                return true;
+                await apiContact.sendFeedback(formData);
+                return {isSent: true, errors: {}};
             } catch (error: unknown) {
-                if (axios.isAxiosError<{ errors: Record<string, string[]> }>(error) && error.response?.status === 422) {
-                    this.errors = error.response.data.errors;
-                }
                 console.error('Помилка відправки', error);
-                return false;
+
+                if (axios.isAxiosError<{ errors: Record<string, string[]> }>(error) && error.response?.status === 422) {
+                    return {isSent: false, errors: error.response.data.errors};
+                }
+
+                return {isSent: false, errors: {}};
             }
         }
     }

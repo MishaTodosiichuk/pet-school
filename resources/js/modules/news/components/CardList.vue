@@ -1,33 +1,48 @@
 <script setup lang="ts">
 
-import {ref} from "vue";
+import {computed, ref} from "vue";
 import {NewsType} from "@/modules/news/types/news";
 import {useReveal} from "@/modules/app/composables";
 import {EmptyState} from "@/modules/app/components";
 import Card from "./Card.vue";
+import CardSkeleton from "./CardSkeleton.vue";
 
 const props = withDefaults(defineProps<{
     news: NewsType[] | null,
     isFiltered?: boolean,
     isLoading?: boolean,
+    // Довантаження: скелетони йдуть після наявних новин, а не замість них
+    isAppending?: boolean,
+    skeletonCount?: number,
     isFailed?: boolean,
     headingTag?: 'h2' | 'h3'
 }>(), {
     news: () => [],
     isFiltered: false,
     isLoading: false,
+    isAppending: false,
+    skeletonCount: 10,
     isFailed: false,
     headingTag: 'h3',
 })
 
 const listRef = ref<HTMLElement | null>(null)
 
-useReveal(listRef, 'article', () => props.news)
+const isReplacing = computed(() => props.isLoading && !props.isAppending)
+
+// Поки замість списку скелетони, карток немає: після них список обробляється заново
+useReveal(listRef, 'article', () => isReplacing.value ? null : props.news)
 
 </script>
 
 <template>
-    <div v-if="news?.length" ref="listRef" class="news-list">
+    <div v-if="isReplacing" class="news-list">
+        <div v-for="index in skeletonCount" :key="index">
+            <CardSkeleton/>
+            <div class="hr"></div>
+        </div>
+    </div>
+    <div v-else-if="news?.length" ref="listRef" class="news-list">
         <article
             v-for="item in news"
             :key="item.slug"
@@ -35,9 +50,13 @@ useReveal(listRef, 'article', () => props.news)
             <Card :news="item" :heading-tag="headingTag"/>
             <div class="hr"></div>
         </article>
+        <template v-if="isLoading">
+            <div v-for="index in skeletonCount" :key="`skeleton-${index}`">
+                <CardSkeleton/>
+                <div class="hr"></div>
+            </div>
+        </template>
     </div>
-    <!-- Поки новини вантажаться, блок лише тримає місце: без цього спершу блимало «Новин поки немає» -->
-    <EmptyState v-else-if="isLoading"/>
     <EmptyState v-else-if="isFailed" title="Не вдалося завантажити новини" text="Спробуйте оновити сторінку"/>
     <EmptyState
         v-else-if="isFiltered"

@@ -7,19 +7,25 @@ import {scrollToTop} from "@/modules/app/composables";
 
 const props = withDefaults(defineProps<{
     meta: MetaType | null
+    isLoading?: boolean
     // applyAfter — дані застосовуються лише після нього, хоч запит іде одразу
     fetchData: (page: number, append: boolean, applyAfter?: Promise<void>) => Promise<void>
 }>(), {
     meta: null,
+    isLoading: false,
 })
 // Запит і прокрутка вгору йдуть паралельно, а нові записи рендеряться лише після прокрутки: інакше вони з'являлися б,
 // поки сторінка ще внизу, точку появи всіх уже пройдено, і анімація відпрацьовувала б невидимо для користувача
 const handlePageChange = async (page: number) => {
+    // Новий період стор запам'ятовує лише разом з новинами: клік до відповіді пішов би зі старим і скасував би фільтр
+    if (props.isLoading) return
+
     await props.fetchData(page, false, scrollToTop())
 }
 
 const loadMore = async () => {
-    if (!props.meta) return
+    // Повторний клік, поки новини вантажаться, надіслав би той самий запит ще раз
+    if (!props.meta || props.isLoading) return
 
     if (props.meta.current_page < props.meta.last_page) {
         await props.fetchData(props.meta.current_page + 1, true)
@@ -44,6 +50,7 @@ const loadMore = async () => {
             v-if="meta && meta.current_page < meta.last_page"
             type="button"
             class="load-more-btn"
+            :aria-disabled="isLoading"
             @click="loadMore"
         >
             <span>Показати ще</span>
@@ -80,6 +87,12 @@ const loadMore = async () => {
         color: $color-black;
         border-color: #bd7905;
         box-shadow: $shadow-lg;
+    }
+
+    // aria-disabled, а не disabled: кнопка не губить фокус клавіатури, поки новини вантажаться
+    &[aria-disabled='true'] {
+        opacity: 0.6;
+        cursor: progress;
     }
 }
 </style>

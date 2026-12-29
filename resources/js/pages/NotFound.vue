@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import {Breadcrumbs, EmptyState} from "@/modules/app/components";
+// Сторінка входить у головний файл, тож імпорт напряму: спільний index.ts потягнув би туди зайві компоненти
+import Breadcrumbs from "@/modules/app/components/Breadcrumbs.vue";
+import EmptyState from "@/modules/app/components/EmptyState.vue";
 </script>
 
 <template>

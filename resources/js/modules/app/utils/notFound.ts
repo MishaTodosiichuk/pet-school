@@ -1,3 +1,4 @@
+import {hasPendingNavigation} from './pendingNavigation'
 import type {RouteLocationNormalizedLoaded, Router} from 'vue-router'
 
 // route.path уже закодований, а роутер кодує params сам: без розкодування кирилиця кодувалася б двічі. Некоректну
@@ -15,6 +16,9 @@ const decodeSegment = (segment: string): string => {
  * публікації.
  */
 export const showNotFound = (router: Router, route: RouteLocationNormalizedLoaded) => {
+    // Відвідувач уже вибрав іншу сторінку, її код ще вантажиться: replace скасував би цей вибір
+    if (hasPendingNavigation()) return
+
     return router.replace({
         name: 'not-found',
         params: {pathMatch: route.path.substring(1).split('/').map(decodeSegment)},

@@ -5,7 +5,7 @@ import {usePageStore} from "@/modules/infoPage/stores/pageStore";
 import {useRoute, useRouter} from "vue-router";
 import {PageBlockAccordionItem} from "@/modules/infoPage/components";
 import {PageBlockSingle} from "@/modules/infoPage/components";
-import {BaseLine, BaseSection, Breadcrumbs, EmptyState} from "@/modules/app/components";
+import {BaseLine, BaseSection, Breadcrumbs, EmptyState, Skeleton, SkeletonLines} from "@/modules/app/components";
 import {useMenuStore} from "@/modules/menu/stores";
 import {useReveal} from "@/modules/app/composables";
 import {setPageTitle, showNotFound} from "@/modules/app/utils";
@@ -28,9 +28,12 @@ const heading = computed(() => {
     return pageInfo.value?.title ?? (pageError.value === 'failed' ? 'Не вдалося завантажити сторінку' : '');
 });
 
+// Розділ крихт береться з меню: без очікування на нього він вставлявся б у вже показані крихти
+const isBreadcrumbsLoading = computed(() => pageError.value !== 'failed' && (!pageInfo.value || menuStore.isLoading));
+
 // Розділ меню — без посилання: на сайті він лише розгортає список своїх сторінок
 const breadcrumbs = computed(() => {
-    if (!pageInfo.value) return [];
+    if (!pageInfo.value || isBreadcrumbsLoading.value) return [];
 
     const section = menuStore.sectionOf(route.params.slug as string);
 
@@ -63,7 +66,7 @@ watch(pageInfo, (info) => {
     if (info) setPageTitle(info.title);
 });
 
-useReveal(blocksRef, '.page-block-card', () => blocks.value);
+useReveal(blocksRef, '.page-block-card, .page-blocks-single', () => blocks.value);
 
 const toggleBlock = (uuid: string) => {
     openedBlockId.value = openedBlockId.value === uuid ? null : uuid;
@@ -78,28 +81,40 @@ fetchPageData(route.params.slug as string);
 </script>
 
 <template>
-    <Breadcrumbs :items="breadcrumbs"/>
+    <Breadcrumbs :items="breadcrumbs" :is-loading="isBreadcrumbsLoading"/>
     <BaseSection>
-        <!-- Поки дані вантажаться, порожній заголовок тримає місце (без зсуву розкладки), але схований від екранних
-             читалок -->
-        <h1 class="heading-line" :aria-hidden="heading ? undefined : 'true'">{{ heading }}</h1>
+        <!-- Поки дані вантажаться, заголовок зі скелетоном тримає місце (без зсуву розкладки), але схований від
+             екранних читалок -->
+        <h1 class="heading-line" :aria-hidden="heading ? undefined : 'true'">
+            <Skeleton v-if="!heading" tag="span" class="block h-[1lh] w-1/2"/>
+            <template v-else>{{ heading }}</template>
+        </h1>
     </BaseSection>
 
     <BaseSection>
-        <EmptyState v-if="pageError === 'failed'" text="Спробуйте оновити сторінку"/>
+        <div ref="blocksRef">
+            <EmptyState v-if="pageError === 'failed'" text="Спробуйте оновити сторінку"/>
 
-        <PageBlockSingle v-else-if="pageInfo && blocks.length <= 1" :blocks="blocks" :page-title="heading"/>
+            <PageBlockSingle v-else-if="pageInfo && blocks.length <= 1" :blocks="blocks" :page-title="heading"/>
 
-        <div v-else-if="pageInfo" ref="blocksRef" class="page-blocks">
-            <template v-for="block in blocks" :key="block.uuid">
-                <PageBlockAccordionItem
-                    :block="block"
-                    :page-title="heading"
-                    :is-opened="openedBlockId === block.uuid"
-                    @toggle="toggleBlock(block.uuid)"
-                />
-                <BaseLine />
-            </template>
+            <div v-else-if="pageInfo" class="page-blocks">
+                <template v-for="block in blocks" :key="block.uuid">
+                    <PageBlockAccordionItem
+                        :block="block"
+                        :page-title="heading"
+                        :is-opened="openedBlockId === block.uuid"
+                        @toggle="toggleBlock(block.uuid)"
+                    />
+                    <BaseLine />
+                </template>
+            </div>
+
+            <Skeleton v-else class="flex flex-col gap-8 py-4">
+                <div v-for="index in 4" :key="index" class="flex flex-col gap-3">
+                    <div class="h-6 w-1/2 rounded bg-gray-200"></div>
+                    <SkeletonLines/>
+                </div>
+            </Skeleton>
         </div>
     </BaseSection>
 </template>

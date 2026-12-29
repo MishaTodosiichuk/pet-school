@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {PageBlockType} from "@/modules/infoPage/types";
 import {playVideo, sanitizeHtml} from "@/modules/app/composables";
 import {EmptyState} from "@/modules/app/components";
+import {useTextImages} from "@/modules/infoPage/composables";
 import BlockDocument from "./BlockDocument.vue";
 
 const props = defineProps<{
@@ -15,6 +16,10 @@ const singleBlock = computed(() => {
         ? props.blocks[0]
         : null
 })
+
+const textRef = ref<HTMLElement | null>(null)
+
+useTextImages(textRef, () => singleBlock.value?.text)
 </script>
 
 <template>
@@ -36,6 +41,7 @@ const singleBlock = computed(() => {
 
                 <div
                     v-if="singleBlock.text"
+                    ref="textRef"
                     class="description rich-text"
                     v-html="sanitizeHtml(singleBlock.text, {
                         label: singleBlock.title || pageTitle,

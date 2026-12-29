@@ -3,41 +3,51 @@ import ImagesLightbox from "./ImagesLightbox.vue";
 import {ref} from "vue";
 import {ImageType} from "@/modules/image/types";
 import {useReveal} from "@/modules/app/composables";
+import Skeleton from "@/modules/app/components/Skeleton.vue";
+import LoadingImage from "./LoadingImage.vue";
 import {imageSrcset} from "@/modules/image/composables/useImageSrcset";
 
 const props = withDefaults(defineProps<{
     images: ImageType[] | null
+    isLoading?: boolean
 }>(),{
     images: () => [],
+    isLoading: false,
 })
 
 const activeIndex = ref<number | null>(null);
 const gridRef = ref<HTMLElement | null>(null);
 
-useReveal(gridRef, '.image-item', () => props.images);
+// Фото з'являються в сітці, коли зникають скелетони
+useReveal(gridRef, '.image-item', () => props.isLoading ? null : props.images);
 </script>
 
 <template>
     <div ref="gridRef" class="images-block">
-        <!-- Кнопка, а не div: лайтбокс відкривається й з клавіатури -->
-        <button
-            v-for="(image, index) in images"
-            :key="image.url"
-            type="button"
-            class="image-item"
-            :aria-label="`Відкрити фото ${index + 1}${image.alt ? `: ${image.alt}` : ''}`"
-            @click="activeIndex = index"
-        >
-            <img
-                loading="lazy"
-                :src="image.thumbUrl ?? image.url"
-                :srcset="imageSrcset(image)"
-                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 220px"
-                :alt="image.alt ?? undefined"
-                width="150"
-                height="150"
+        <template v-if="isLoading">
+            <Skeleton v-for="index in 10" :key="index" class="aspect-square"/>
+        </template>
+        <template v-else>
+            <!-- Кнопка, а не div: лайтбокс відкривається й з клавіатури -->
+            <button
+                v-for="(image, index) in images"
+                :key="image.url"
+                type="button"
+                class="image-item"
+                :aria-label="`Відкрити фото ${index + 1}${image.alt ? `: ${image.alt}` : ''}`"
+                @click="activeIndex = index"
             >
-        </button>
+                <LoadingImage
+                    loading="lazy"
+                    :src="image.thumbUrl ?? image.url"
+                    :srcset="imageSrcset(image)"
+                    sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 220px"
+                    :alt="image.alt ?? undefined"
+                    width="150"
+                    height="150"
+                />
+            </button>
+        </template>
     </div>
     <ImagesLightbox
         v-if="images?.length"
@@ -62,6 +72,7 @@ useReveal(gridRef, '.image-item', () => props.images);
 
     .image-item {
         display: block;
+        position: relative;
         // Квадрат ще до завантаження фото: інакше висота йшла б за фото й сторінка зсувалася
         aspect-ratio: 1;
         padding: 0;
@@ -74,12 +85,13 @@ useReveal(gridRef, '.image-item', () => props.images);
         }
     }
 
-    img {
+    :deep(img) {
         width: 100%;
         height: 100%;
         object-fit: cover;
         cursor: pointer;
-        transition: 0.3s ease;
+        // Без opacity: її анімує GSAP, коли фото завантажилось
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
 
         &:hover {
             box-shadow: $shadow-lg;

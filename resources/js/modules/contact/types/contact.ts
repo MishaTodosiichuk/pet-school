@@ -19,3 +19,9 @@ export interface FeedbackFormType {
     message: string,
     captcha: string,
 }
+
+// errors — помилки валідації за полями; порожні після успіху та збою сервера
+export interface FeedbackResultType {
+    isSent: boolean,
+    errors: Record<string, string[]>,
+}

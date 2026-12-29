@@ -7,12 +7,16 @@ withDefaults(defineProps<{
     withTitle?: boolean,
     isFiltered?: boolean,
     isLoading?: boolean,
+    isAppending?: boolean,
+    skeletonCount?: number,
     isFailed?: boolean,
     news: NewsType[] | null
 }>(), {
     withTitle: true,
     isFiltered: false,
     isLoading: false,
+    isAppending: false,
+    skeletonCount: 10,
     isFailed: false,
 })
 </script>
@@ -24,6 +28,8 @@ withDefaults(defineProps<{
             :news="news"
             :is-filtered="isFiltered"
             :is-loading="isLoading"
+            :is-appending="isAppending"
+            :skeleton-count="skeletonCount"
             :is-failed="isFailed"
             :heading-tag="withTitle ? 'h3' : 'h2'"
         />

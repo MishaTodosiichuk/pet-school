@@ -1,0 +1,1 @@
+export {useTextImages} from './useTextImages'

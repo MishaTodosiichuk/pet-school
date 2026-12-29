@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {NewsType} from "@/modules/news/types/news";
 import {imageSrcset} from "@/modules/image/composables/useImageSrcset";
+import LoadingImage from "@/modules/image/components/LoadingImage.vue";
 
 withDefaults(defineProps<{
     news: NewsType | null,
@@ -15,14 +16,16 @@ withDefaults(defineProps<{
 <template>
     <RouterLink v-if="news" class="news-item" :to="{ name: 'news-show', params: { slug: news.slug } }">
         <div v-if="news.image" class="news-item__image">
-            <img
+            <LoadingImage
+                skeleton-class="rounded-lg"
                 loading="lazy"
                 :src="news.image.thumbUrl ?? news.image.url"
                 :srcset="imageSrcset(news.image)"
                 sizes="(max-width: 640px) 100vw, 281px"
                 :alt="news.image.alt ?? undefined"
                 :width="news.image.width ?? undefined"
-                :height="news.image.height ?? undefined">
+                :height="news.image.height ?? undefined"
+            />
         </div>
 
         <div class="news-item__info">
@@ -68,6 +71,7 @@ withDefaults(defineProps<{
     }
 
     &__image {
+        position: relative;
         min-width: 281px;
         max-width: 281px;
         min-height: 187px;
@@ -78,10 +82,15 @@ withDefaults(defineProps<{
             max-width: 100%;
             min-height: 100%;
             max-height: 100%;
+
+            // Старе фото без збережених розмірів: без пропорції скелетон мав би нульову висоту
+            :deep(img:not([width])) {
+                aspect-ratio: 3 / 2;
+            }
         }
     }
 
-    img {
+    :deep(img) {
         width: 100%;
         height: 100%;
         object-fit: cover;

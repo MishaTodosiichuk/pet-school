@@ -5,6 +5,7 @@ import {ElIcon} from 'element-plus'
 import 'element-plus/es/components/icon/style/css'
 import type {PageBlockType} from '@/modules/infoPage/types'
 import {gsap, motionDuration, MOTION_INOUT_EASE, playVideo, sanitizeHtml} from '@/modules/app/composables'
+import {useTextImages} from '@/modules/infoPage/composables'
 import BlockDocument from './BlockDocument.vue'
 
 const props = defineProps<{
@@ -19,6 +20,9 @@ const emit = defineEmits<{
 
 const textRef = ref<HTMLElement | null>(null)
 const isExpandable = ref(false)
+
+useTextImages(textRef, () => props.block.text)
+
 // Від фото у трьох рядках згорнутого тексту було б видно лише край, тож до розгортання їх сховано
 const hidesPhotos = ref(!props.isOpened)
 

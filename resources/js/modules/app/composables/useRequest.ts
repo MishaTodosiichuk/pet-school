@@ -1,9 +1,8 @@
 import axios from "axios";
-import {useLoading} from "@/modules/app/composables/useLoading";
 import type {LoadErrorType} from "@/modules/app/types";
 
 /**
- * Виконує запит з індикатором завантаження й повертає тіло відповіді. Помилку (404, 500, мережа) логує й повертає
+ * Виконує запит і повертає тіло відповіді. Помилку (404, 500, мережа) логує й повертає
  * null — рішення, що показати користувачу, лишається за сторінкою. onError отримує, чого саме бракує: запису (404)
  * чи відповіді взагалі, щоб сторінка не показувала «не знайдено» на збій сервера.
  */
@@ -12,10 +11,8 @@ export const useRequest = async <T>(
     errorMessage: string,
     onError?: (error: LoadErrorType) => void,
 ): Promise<T | null> => {
-    const {wrap} = useLoading()
-
     try {
-        return (await wrap(() => request)).data
+        return (await request).data
     } catch (error) {
         console.error(errorMessage, error)
 
